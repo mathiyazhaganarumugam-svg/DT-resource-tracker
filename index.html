@@ -6,7 +6,6 @@
   <title>DT(eBook) - Productivity Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <!-- SheetJS library to read & write .xls and .xlsx Excel files directly in browser -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -24,23 +23,26 @@
       color: #0f172a;
       font-weight: 700;
       border: 1px solid #94a3b8;
-      padding: 8px 10px;
+      padding: 6px 5px;
       text-align: center;
-      white-space: nowrap;
-      font-size: 12px;
+      font-size: 11px;
+      line-height: 1.2;
+      word-wrap: break-word;
     }
     .excel-td {
       border: 1px solid #cbd5e1;
-      padding: 6px 8px;
+      padding: 4px 4px;
       background-color: #ffffff;
       vertical-align: middle;
+      font-size: 11px;
+      word-wrap: break-word;
     }
     .excel-input, .excel-select {
       width: 100%;
       border: 1px solid #cbd5e1;
       border-radius: 4px;
-      padding: 5px 8px;
-      font-size: 12px;
+      padding: 4px 4px;
+      font-size: 11px;
       background-color: #ffffff;
       color: #0f172a;
       outline: none;
@@ -101,7 +103,7 @@
   <div id="appShell" class="hidden min-h-screen flex flex-col">
     <!-- Top Navbar -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-      <div class="max-w-[1650px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="w-full mx-auto px-3 sm:px-5 h-16 flex items-center justify-between">
         <div class="flex items-center gap-3">
           <div class="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-sm">DT</div>
           <div>
@@ -151,11 +153,11 @@
       </div>
     </header>
 
-    <!-- Main Content Container -->
-    <main class="flex-1 max-w-[1650px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+    <!-- Main Content Container (Full Width - No Horizontal Clipping) -->
+    <main class="flex-1 w-full mx-auto px-2 sm:px-4 py-4 space-y-4">
 
       <!-- ==================== TAB 1: TASK WORKSPACE ==================== -->
-      <section id="tab-workspace" class="space-y-5">
+      <section id="tab-workspace" class="space-y-4">
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div class="bg-white px-4 py-3 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
             <div>
@@ -186,51 +188,51 @@
           </div>
         </div>
 
-        <!-- ==================== EXCEL-STYLE SINGLE HORIZONTAL ENTRY BAR ==================== -->
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <!-- ==================== FULL-VISIBLE SINGLE HORIZONTAL ENTRY BAR ==================== -->
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
             <div>
-              <h3 class="text-base font-bold text-slate-900">Task Entry Sheet (Single Horizontal Row)</h3>
-              <p class="text-xs text-slate-500">All non-completed Inventory titles appear automatically sorted by **Client Due Date**. Existing Status loads automatically.</p>
+              <h3 class="text-sm font-bold text-slate-900">Task Entry Sheet (Single Horizontal Row)</h3>
+              <p class="text-[11px] text-slate-500">All non-completed Inventory titles appear automatically sorted by <strong>Client Due Date</strong>. Existing Status loads automatically.</p>
             </div>
             <div class="flex items-center gap-2">
               <span class="text-xs text-slate-500">1-Shift Target: <strong id="infoTargetInline" class="text-slate-800">-</strong></span>
             </div>
           </div>
 
-          <div class="overflow-x-auto pb-2">
-            <table class="w-full border-collapse min-w-[1560px]">
+          <div class="w-full overflow-x-auto">
+            <table class="w-full border-collapse table-fixed">
               <thead>
                 <tr>
-                  <th class="excel-th" style="width: 15%;">Project Name</th>
-                  <th class="excel-th" style="width: 10%;">Ebook_ISBN</th>
-                  <th class="excel-th" style="width: 14%;">Title Name</th>
-                  <th class="excel-th" style="width: 8%;">Type</th>
-                  <th class="excel-th" style="width: 6%;">Total UOM</th>
-                  <th class="excel-th" style="width: 7%;">Stage</th>
-                  <th class="excel-th" style="width: 11%;">Task</th>
-                  <th class="excel-th" style="width: 8%;">Client Due Date</th>
-                  <th class="excel-th" style="width: 7%;">Assignee</th>
-                  <th class="excel-th" style="width: 5%;">Start Time</th>
+                  <th class="excel-th" style="width: 13%;">Project Name</th>
+                  <th class="excel-th" style="width: 9%;">Ebook_ISBN</th>
+                  <th class="excel-th" style="width: 12%;">Title Name</th>
+                  <th class="excel-th" style="width: 7.5%;">Type</th>
+                  <th class="excel-th" style="width: 5.5%;">Total UOM</th>
+                  <th class="excel-th" style="width: 6.5%;">Stage</th>
+                  <th class="excel-th" style="width: 9.5%;">Task</th>
+                  <th class="excel-th" style="width: 8.5%;">Client Due Date</th>
+                  <th class="excel-th" style="width: 8%;">Assignee</th>
+                  <th class="excel-th" style="width: 6%;">Start Time</th>
                   <th class="excel-th" style="width: 7%;">Status</th>
-                  <th class="excel-th" style="width: 7%;">End Time / Action</th>
+                  <th class="excel-th" style="width: 7.5%;">Action</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
                   <td class="excel-td">
-                    <select id="selProject" onchange="onProjectChange()" class="excel-select">
-                      <option value="">-- Select Project --</option>
+                    <select id="selProject" onchange="onProjectChange()" class="excel-select" title="Select Project">
+                      <option value="">-- Project --</option>
                     </select>
                   </td>
                   <td class="excel-td">
-                    <select id="selIsbn" onchange="onIsbnChange()" class="excel-select font-mono">
-                      <option value="">-- Select ISBN --</option>
+                    <select id="selIsbn" onchange="onIsbnChange()" class="excel-select font-mono" title="Select ISBN">
+                      <option value="">-- ISBN --</option>
                     </select>
                   </td>
                   <td class="excel-td">
-                    <select id="selTitleItem" onchange="onTitleItemChange()" class="excel-select">
-                      <option value="">-- Select Title --</option>
+                    <select id="selTitleItem" onchange="onTitleItemChange()" class="excel-select" title="Select Title">
+                      <option value="">-- Title --</option>
                     </select>
                   </td>
                   <td class="excel-td">
@@ -246,12 +248,12 @@
                     <select id="selTaskType" class="excel-select"></select>
                   </td>
                   <td class="excel-td">
-                    <input type="date" id="inpDueDate" class="excel-input text-xs" />
+                    <input type="date" id="inpDueDate" class="excel-input" />
                   </td>
                   <td class="excel-td">
                     <select id="taskResourceSelect" onchange="onAssigneeChange()" class="excel-select font-semibold bg-slate-50"></select>
                   </td>
-                  <td class="excel-td text-center font-mono text-xs font-semibold text-slate-700" id="cellStartTime">
+                  <td class="excel-td text-center font-mono font-semibold text-slate-700" id="cellStartTime">
                     --:--:--
                   </td>
                   <td class="excel-td">
@@ -265,11 +267,11 @@
                   </td>
                   <td class="excel-td text-center">
                     <button type="button" id="btnStartTask" onclick="startTask()" disabled
-                      class="w-full py-1.5 px-2.5 bg-blue-600 disabled:bg-slate-300 disabled:cursor-not-allowed hover:bg-blue-700 text-white font-semibold rounded text-xs transition whitespace-nowrap">
+                      class="w-full py-1.5 px-1.5 bg-blue-600 disabled:bg-slate-300 disabled:cursor-not-allowed hover:bg-blue-700 text-white font-semibold rounded text-[11px] transition">
                       Start Task
                     </button>
                     <button type="button" id="btnCompleteTask" onclick="completeActiveTask()"
-                      class="hidden w-full py-1.5 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded text-xs transition whitespace-nowrap">
+                      class="hidden w-full py-1.5 px-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded text-[11px] transition">
                       Save &amp; End
                     </button>
                   </td>
@@ -279,7 +281,7 @@
           </div>
 
           <!-- Active Timer & Remarks Strip -->
-          <div id="runningTaskStrip" class="hidden mt-3 px-4 py-2.5 rounded-lg bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-4 text-xs">
+          <div id="runningTaskStrip" class="hidden mt-3 px-4 py-2 rounded-lg bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-4 text-xs">
             <div class="flex items-center gap-3">
               <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold animate-pulse">● Running</span>
               <span id="runSummaryText" class="font-medium text-slate-800">-</span>
@@ -291,32 +293,32 @@
           </div>
         </div>
 
-        <!-- ==================== BOTTOM SECTION: LIVE TEAM OCCUPANCY (OCCUPIED VS IDLE) ==================== -->
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-          <div class="flex items-center justify-between mb-3">
+        <!-- ==================== BOTTOM SECTION: FULL-VISIBLE TEAM OCCUPANCY ==================== -->
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-2.5">
             <div>
-              <h3 class="text-base font-bold text-slate-900">Live Team Occupancy (Occupied vs Idle)</h3>
-              <p class="text-xs text-slate-500">Real-time status of all assignees across the production team</p>
+              <h3 class="text-sm font-bold text-slate-900">Live Team Occupancy (Occupied vs Idle)</h3>
+              <p class="text-[11px] text-slate-500">Real-time status of all assignees across the production team</p>
             </div>
           </div>
-          <div class="overflow-x-auto">
-            <table class="w-full border-collapse text-xs">
+          <div class="w-full overflow-x-auto">
+            <table class="w-full border-collapse table-fixed">
               <thead>
                 <tr>
-                  <th class="excel-th text-left">Assignee</th>
-                  <th class="excel-th">Role</th>
-                  <th class="excel-th">Occupancy</th>
-                  <th class="excel-th">Project Name</th>
-                  <th class="excel-th">Ebook_ISBN</th>
-                  <th class="excel-th">Title Name</th>
-                  <th class="excel-th">Type</th>
-                  <th class="excel-th">Total UOM</th>
-                  <th class="excel-th">Stage</th>
-                  <th class="excel-th">Task</th>
-                  <th class="excel-th">Client Due Date</th>
-                  <th class="excel-th">Start Time</th>
-                  <th class="excel-th">Status</th>
-                  <th class="excel-th">Live Timer</th>
+                  <th class="excel-th text-left" style="width: 8%;">Assignee</th>
+                  <th class="excel-th" style="width: 6.5%;">Role</th>
+                  <th class="excel-th" style="width: 6.5%;">Occupancy</th>
+                  <th class="excel-th" style="width: 12.5%;">Project Name</th>
+                  <th class="excel-th" style="width: 8.5%;">Ebook_ISBN</th>
+                  <th class="excel-th" style="width: 12%;">Title Name</th>
+                  <th class="excel-th" style="width: 6.5%;">Type</th>
+                  <th class="excel-th" style="width: 5.5%;">Total UOM</th>
+                  <th class="excel-th" style="width: 5.5%;">Stage</th>
+                  <th class="excel-th" style="width: 8.5%;">Task</th>
+                  <th class="excel-th" style="width: 7%;">Due Date</th>
+                  <th class="excel-th" style="width: 5.5%;">Start</th>
+                  <th class="excel-th" style="width: 6%;">Status</th>
+                  <th class="excel-th" style="width: 6.5%;">Live Timer</th>
                 </tr>
               </thead>
               <tbody id="teamOccupancyTableBody"></tbody>
@@ -326,12 +328,12 @@
       </section>
 
       <!-- ==================== TAB 2: INVENTORY SHEET (XLS / XLSX / CSV + GOOGLE SHEET) ==================== -->
-      <section id="tab-inventory" class="hidden space-y-5">
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+      <section id="tab-inventory" class="hidden space-y-4">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
             <div>
-              <h2 class="text-lg font-bold text-slate-900">Production Inventory Sheet (Sorted by Client Due Date)</h2>
-              <p class="text-xs text-slate-500">Upload **Excel (.xls / .xlsx)** or **CSV (.csv)** files directly — sorted automatically by earliest **Client Due Date**.</p>
+              <h2 class="text-base font-bold text-slate-900">Production Inventory Sheet (Sorted by Client Due Date)</h2>
+              <p class="text-xs text-slate-500">Upload <strong>Excel (.xls / .xlsx)</strong> or <strong>CSV (.csv)</strong> files directly — sorted automatically by earliest <strong>Client Due Date</strong>.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" onclick="downloadExcelTemplate()" class="px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg border border-slate-300">
@@ -383,23 +385,23 @@
             </select>
           </div>
 
-          <div class="overflow-x-auto">
-            <table class="w-full border-collapse text-xs">
+          <div class="w-full overflow-x-auto">
+            <table class="w-full border-collapse table-fixed">
               <thead>
                 <tr>
-                  <th class="excel-th">Client Due Date ▲</th>
-                  <th class="excel-th">Project Name</th>
-                  <th class="excel-th">Ebook_ISBN</th>
-                  <th class="excel-th">Title Name</th>
-                  <th class="excel-th">Type</th>
-                  <th class="excel-th">Total UOM</th>
-                  <th class="excel-th">Stage</th>
-                  <th class="excel-th">Task</th>
-                  <th class="excel-th">Assignee</th>
-                  <th class="excel-th">Start Time</th>
-                  <th class="excel-th">End Time</th>
-                  <th class="excel-th">Status</th>
-                  <th class="excel-th">Action</th>
+                  <th class="excel-th" style="width: 7.5%;">Client Due Date ▲</th>
+                  <th class="excel-th" style="width: 13%;">Project Name</th>
+                  <th class="excel-th" style="width: 8.5%;">Ebook_ISBN</th>
+                  <th class="excel-th" style="width: 12.5%;">Title Name</th>
+                  <th class="excel-th" style="width: 7%;">Type</th>
+                  <th class="excel-th" style="width: 5.5%;">Total UOM</th>
+                  <th class="excel-th" style="width: 6%;">Stage</th>
+                  <th class="excel-th" style="width: 9%;">Task</th>
+                  <th class="excel-th" style="width: 7.5%;">Assignee</th>
+                  <th class="excel-th" style="width: 5.5%;">Start</th>
+                  <th class="excel-th" style="width: 5.5%;">End</th>
+                  <th class="excel-th" style="width: 7.5%;">Status</th>
+                  <th class="excel-th" style="width: 5%;">Action</th>
                 </tr>
               </thead>
               <tbody id="inventoryTableBody"></tbody>
@@ -409,11 +411,11 @@
       </section>
 
       <!-- ==================== TAB 3: PROJECT & TASK MASTER (ADMIN ONLY) ==================== -->
-      <section id="tab-projects" class="hidden space-y-5">
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+      <section id="tab-projects" class="hidden space-y-4">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
             <div>
-              <h2 class="text-lg font-bold text-slate-900">Project &amp; Task Master Configuration (Admin Only)</h2>
+              <h2 class="text-base font-bold text-slate-900">Project &amp; Task Master Configuration (Admin Only)</h2>
               <p class="text-xs text-slate-500">Define which Tasks appear in the dropdown for each Project Name. Regular resources cannot modify this list.</p>
             </div>
             <button type="button" onclick="toggleProjectModal(true)" class="px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm">
@@ -421,7 +423,7 @@
             </button>
           </div>
 
-          <div class="overflow-x-auto">
+          <div class="w-full overflow-x-auto">
             <table class="w-full border-collapse text-xs">
               <thead>
                 <tr>
@@ -438,11 +440,11 @@
       </section>
 
       <!-- ==================== TAB 4: PRODUCTIVITY REPORTS ==================== -->
-      <section id="tab-reports" class="hidden space-y-5">
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+      <section id="tab-reports" class="hidden space-y-4">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
             <div>
-              <h2 class="text-lg font-bold text-slate-900">Assignee Productivity Report (Daily / Weekly / Monthly)</h2>
+              <h2 class="text-base font-bold text-slate-900">Assignee Productivity Report (Daily / Weekly / Monthly)</h2>
               <p class="text-xs text-slate-500">Efficiency % = (Actual UOM / Expected UOM for Hours Worked) &times; 100</p>
             </div>
 
@@ -510,23 +512,23 @@
 
           <div>
             <h3 class="text-xs font-bold uppercase text-slate-600 mb-3">Detailed Task Start / End Audit Log</h3>
-            <div class="overflow-x-auto">
-              <table class="w-full border-collapse text-xs">
+            <div class="w-full overflow-x-auto">
+              <table class="w-full border-collapse table-fixed">
                 <thead>
                   <tr>
-                    <th class="excel-th">Project Name</th>
-                    <th class="excel-th">Ebook_ISBN</th>
-                    <th class="excel-th">Title Name</th>
-                    <th class="excel-th">Type</th>
-                    <th class="excel-th">Total UOM</th>
-                    <th class="excel-th">Stage</th>
-                    <th class="excel-th">Task</th>
-                    <th class="excel-th">Client Due Date</th>
-                    <th class="excel-th">Assignee</th>
-                    <th class="excel-th">Start Time</th>
-                    <th class="excel-th">End Time</th>
-                    <th class="excel-th">Status</th>
-                    <th class="excel-th">Efficiency</th>
+                    <th class="excel-th" style="width: 13%;">Project Name</th>
+                    <th class="excel-th" style="width: 8.5%;">Ebook_ISBN</th>
+                    <th class="excel-th" style="width: 12%;">Title Name</th>
+                    <th class="excel-th" style="width: 6.5%;">Type</th>
+                    <th class="excel-th" style="width: 5.5%;">Total UOM</th>
+                    <th class="excel-th" style="width: 5.5%;">Stage</th>
+                    <th class="excel-th" style="width: 8.5%;">Task</th>
+                    <th class="excel-th" style="width: 7.5%;">Due Date</th>
+                    <th class="excel-th" style="width: 7.5%;">Assignee</th>
+                    <th class="excel-th" style="width: 5.5%;">Start</th>
+                    <th class="excel-th" style="width: 5.5%;">End</th>
+                    <th class="excel-th" style="width: 7.5%;">Status</th>
+                    <th class="excel-th" style="width: 7%;">Efficiency</th>
                   </tr>
                 </thead>
                 <tbody id="detailedLogBody"></tbody>
@@ -561,7 +563,7 @@
       <div class="flex items-center justify-between mb-3">
         <div>
           <h3 class="text-base font-bold text-slate-900">Import Inventory from Google Sheet Link</h3>
-          <p class="text-xs text-slate-500">Fills inventory automatically &amp; sorts by earliest **Client Due Date**</p>
+          <p class="text-xs text-slate-500">Fills inventory automatically &amp; sorts by earliest <strong>Client Due Date</strong></p>
         </div>
         <button type="button" onclick="toggleGoogleSheetModal(false)" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
       </div>
@@ -653,7 +655,7 @@
       <div class="flex items-center justify-between mb-3">
         <div>
           <h3 class="text-base font-bold text-slate-900">Bulk Import ISBNs &amp; Titles (Copy-Paste from Excel)</h3>
-          <p class="text-xs text-slate-500">Automatically sorted by earliest **Client Due Date**</p>
+          <p class="text-xs text-slate-500">Automatically sorted by earliest <strong>Client Due Date</strong></p>
         </div>
         <button type="button" onclick="toggleBulkModal(false)" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
       </div>
@@ -948,7 +950,6 @@
       const pm = getProjectMaster();
       const el = document.getElementById(selectElementId);
       el.innerHTML = "";
-      // Match project name case-insensitively or trimmed
       const matchedKey = Object.keys(pm).find(k => k.trim().toLowerCase() === (projectName || "").trim().toLowerCase());
       const tasks = (matchedKey && pm[matchedKey].tasks) ? [...pm[matchedKey].tasks] : ["Pagination"];
       if (selectedTaskValue && !tasks.includes(selectedTaskValue)) {
@@ -1063,7 +1064,6 @@
       return "bg-slate-100 text-slate-700";
     }
 
-    // Show ALL inventory items except Completed & In Progress so uploaded rows always appear!
     function isPickableItem(item) {
       const st = (item.status || "Pending").trim();
       return st !== "Completed" && st !== "In Progress";
@@ -1076,7 +1076,7 @@
 
       const selProj = document.getElementById("selProject");
       const prevVal = selProj.value;
-      selProj.innerHTML = `<option value="">-- Select Project --</option>`;
+      selProj.innerHTML = `<option value="">-- Project --</option>`;
       allProjects.forEach(p => {
         const opt = document.createElement("option");
         opt.value = p;
@@ -1112,8 +1112,8 @@
       const proj = document.getElementById("selProject").value;
       const selIsbn = document.getElementById("selIsbn");
       const selTitle = document.getElementById("selTitleItem");
-      selIsbn.innerHTML = `<option value="">-- Select ISBN --</option>`;
-      selTitle.innerHTML = `<option value="">-- Select Title --</option>`;
+      selIsbn.innerHTML = `<option value="">-- ISBN --</option>`;
+      selTitle.innerHTML = `<option value="">-- Title --</option>`;
       document.getElementById("inpTotalUom").value = "";
       document.getElementById("inpDueDate").value = "";
       document.getElementById("infoTargetInline").textContent = "-";
@@ -1144,7 +1144,7 @@
       const proj = document.getElementById("selProject").value;
       const isbn = document.getElementById("selIsbn").value;
       const selTitle = document.getElementById("selTitleItem");
-      selTitle.innerHTML = `<option value="">-- Select Title --</option>`;
+      selTitle.innerHTML = `<option value="">-- Title --</option>`;
       document.getElementById("inpTotalUom").value = "";
       document.getElementById("inpDueDate").value = "";
       document.getElementById("btnStartTask").disabled = true;
@@ -1181,7 +1181,6 @@
       document.getElementById("inpDueDate").value = item.dueDate || "";
       document.getElementById("infoTargetInline").textContent = `${item.target} / shift`;
 
-      // Automatically load the exact Status from the Inventory row!
       const selStatus = document.getElementById("selStatus");
       const currentStatus = item.status || "Pending";
       if (![...selStatus.options].some(o => o.value === currentStatus)) {
@@ -1416,7 +1415,7 @@
           <td class="excel-td font-bold text-slate-900">${name}</td>
           <td class="excel-td text-center text-slate-500">${roleTxt}</td>
           <td class="excel-td text-center">
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${isOccupied ? "badge-occupied" : "badge-idle"}">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${isOccupied ? "badge-occupied" : "badge-idle"}">
               ${isOccupied ? "Occupied" : "Idle"}
             </span>
           </td>
@@ -1430,7 +1429,7 @@
           <td class="excel-td text-center text-slate-600">${isOccupied ? (task.dueDate || "-") : "-"}</td>
           <td class="excel-td text-center text-slate-600">${stFmt}</td>
           <td class="excel-td text-center">
-            ${isOccupied ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold badge-inprogress">In Progress</span>' : "-"}
+            ${isOccupied ? '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold badge-inprogress">In Progress</span>' : "-"}
           </td>
           <td class="excel-td text-right font-mono font-bold ${isOccupied ? "text-blue-700" : "text-slate-400"}">${timerTxt}</td>
         `;
@@ -1444,7 +1443,6 @@
       document.getElementById("kpiIdle").textContent = idleCount;
     }
 
-    // ==================== DATE & SPREADSHEET ROW MAPPER (.XLS, .XLSX, .CSV) ====================
     function normalizeDateString(rawDate) {
       if (rawDate === null || rawDate === undefined || rawDate === "") return "";
       if (typeof rawDate === "number" && rawDate > 20000) {
@@ -1480,7 +1478,7 @@
       if (lower === "rejected" || lower === "reject") return "Rejected";
       if (lower === "in progress") return "In Progress";
       if (lower === "pending") return "Pending";
-      return s; // Preserve exact status text if custom
+      return s;
     }
 
     function mapRowsToInventory(rows2D, sourcePrefix) {
@@ -1584,7 +1582,6 @@
       XLSX.writeFile(wb, "DT_eBook_Inventory_Template.xlsx");
     }
 
-    // ==================== GOOGLE SHEET LINK IMPORT ====================
     function toggleGoogleSheetModal(show) {
       document.getElementById("googleSheetModal").classList.toggle("hidden", !show);
       document.getElementById("gsheetStatusMsg").classList.add("hidden");
@@ -1719,11 +1716,11 @@
           <td class="excel-td text-center text-slate-600">${stFmt}</td>
           <td class="excel-td text-center text-slate-600">${etFmt}</td>
           <td class="excel-td text-center">
-            <select onchange="updateInventoryRowStatus('${item.id}', this.value)" class="px-2 py-1 rounded text-[11px] font-semibold border border-slate-300 ${getStatusBadgeClass(item.status)}">
+            <select onchange="updateInventoryRowStatus('${item.id}', this.value)" class="px-1.5 py-1 rounded text-[10px] font-semibold border border-slate-300 ${getStatusBadgeClass(item.status)}">
               ${optionsHtml}
             </select>
           </td>
-          <td class="excel-td text-center whitespace-nowrap">
+          <td class="excel-td text-center">
             <button type="button" onclick="deleteInventoryItem('${item.id}')" class="text-red-600 hover:underline font-medium">Delete</button>
           </td>
         `;
@@ -2015,7 +2012,7 @@
           <td class="excel-td text-center text-slate-600">${st}</td>
           <td class="excel-td text-center text-slate-600">${et}</td>
           <td class="excel-td text-center">
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${getStatusBadgeClass(l.status)}">${l.status || "Completed"}</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${getStatusBadgeClass(l.status)}">${l.status || "Completed"}</span>
           </td>
           <td class="excel-td text-right font-bold ${l.efficiency >= 100 ? "text-emerald-600" : "text-amber-600"}">${l.efficiency}%</td>
         `;
