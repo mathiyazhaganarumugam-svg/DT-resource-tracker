@@ -191,7 +191,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
               <h3 class="text-base font-bold text-slate-900">Task Entry Sheet (Single Horizontal Row)</h3>
-              <p class="text-xs text-slate-500">Sorted automatically by earliest **Client Due Date**. Select **Status** (`RFD` / `Completed` / `HOLD` / `Rejected`) when finishing a task.</p>
+              <p class="text-xs text-slate-500">All non-completed Inventory titles appear automatically sorted by **Client Due Date**. Existing Status loads automatically.</p>
             </div>
             <div class="flex items-center gap-2">
               <span class="text-xs text-slate-500">1-Shift Target: <strong id="infoTargetInline" class="text-slate-800">-</strong></span>
@@ -202,7 +202,7 @@
             <table class="w-full border-collapse min-w-[1560px]">
               <thead>
                 <tr>
-                  <th class="excel-th" style="width: 15%;">Project ID&amp; Name</th>
+                  <th class="excel-th" style="width: 15%;">Project Name</th>
                   <th class="excel-th" style="width: 10%;">Ebook_ISBN</th>
                   <th class="excel-th" style="width: 14%;">Title Name</th>
                   <th class="excel-th" style="width: 8%;">Type</th>
@@ -256,6 +256,7 @@
                   </td>
                   <td class="excel-td">
                     <select id="selStatus" class="excel-select font-semibold">
+                      <option value="Pending">Pending</option>
                       <option value="RFD">RFD</option>
                       <option value="Completed">Completed</option>
                       <option value="HOLD">HOLD</option>
@@ -305,7 +306,7 @@
                   <th class="excel-th text-left">Assignee</th>
                   <th class="excel-th">Role</th>
                   <th class="excel-th">Occupancy</th>
-                  <th class="excel-th">Project ID&amp; Name</th>
+                  <th class="excel-th">Project Name</th>
                   <th class="excel-th">Ebook_ISBN</th>
                   <th class="excel-th">Title Name</th>
                   <th class="excel-th">Type</th>
@@ -387,7 +388,7 @@
               <thead>
                 <tr>
                   <th class="excel-th">Client Due Date ▲</th>
-                  <th class="excel-th">Project ID&amp; Name</th>
+                  <th class="excel-th">Project Name</th>
                   <th class="excel-th">Ebook_ISBN</th>
                   <th class="excel-th">Title Name</th>
                   <th class="excel-th">Type</th>
@@ -413,7 +414,7 @@
           <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
             <div>
               <h2 class="text-lg font-bold text-slate-900">Project &amp; Task Master Configuration (Admin Only)</h2>
-              <p class="text-xs text-slate-500">Define which Tasks appear in the dropdown for each Project ID&amp; Name. Regular resources cannot modify this list.</p>
+              <p class="text-xs text-slate-500">Define which Tasks appear in the dropdown for each Project Name. Regular resources cannot modify this list.</p>
             </div>
             <button type="button" onclick="toggleProjectModal(true)" class="px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm">
               + Add New Project &amp; Tasks
@@ -424,7 +425,7 @@
             <table class="w-full border-collapse text-xs">
               <thead>
                 <tr>
-                  <th class="excel-th text-left" style="width: 30%;">Project ID&amp; Name</th>
+                  <th class="excel-th text-left" style="width: 30%;">Project Name</th>
                   <th class="excel-th" style="width: 12%;">1-Shift Target</th>
                   <th class="excel-th text-left" style="width: 46%;">Allowed Tasks (Dropdown Options for this Project)</th>
                   <th class="excel-th" style="width: 12%;">Admin Action</th>
@@ -513,7 +514,7 @@
               <table class="w-full border-collapse text-xs">
                 <thead>
                   <tr>
-                    <th class="excel-th">Project ID&amp; Name</th>
+                    <th class="excel-th">Project Name</th>
                     <th class="excel-th">Ebook_ISBN</th>
                     <th class="excel-th">Title Name</th>
                     <th class="excel-th">Type</th>
@@ -601,7 +602,7 @@
       </div>
       <form onsubmit="handleAddInventory(event)" class="space-y-3 text-xs">
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">Project ID&amp; Name</label>
+          <label class="block font-semibold text-slate-700 mb-1">Project Name</label>
           <select id="newInvProject" onchange="onNewInvProjectChange()" required class="w-full px-3 py-2 rounded-lg border border-slate-300"></select>
         </div>
         <div class="grid grid-cols-2 gap-3">
@@ -660,7 +661,7 @@
       <form onsubmit="handleBulkPasteSubmit(event)" class="space-y-3 text-xs">
         <div class="grid sm:grid-cols-3 gap-3">
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Select Project ID&amp; Name</label>
+            <label class="block font-semibold text-slate-700 mb-1">Select Project Name</label>
             <select id="bulkProject" required class="w-full px-3 py-2 rounded-lg border border-slate-300"></select>
           </div>
           <div>
@@ -699,7 +700,7 @@
       </div>
       <form onsubmit="handleSaveProjectMaster(event)" class="space-y-3 text-xs">
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">Project ID&amp; Name</label>
+          <label class="block font-semibold text-slate-700 mb-1">Project Name</label>
           <input type="text" id="pmName" placeholder="e.g., P16335375_Haremi Ltd : Haremi_FL_ePub_Remediation" required class="w-full px-3 py-2 rounded-lg border border-slate-300" />
         </div>
         <div>
@@ -814,43 +815,43 @@
     }
 
     function getProjectMaster() {
-      const raw = localStorage.getItem("dt_ebook_pm_v3");
+      const raw = localStorage.getItem("dt_ebook_pm_v4");
       if (!raw) {
-        localStorage.setItem("dt_ebook_pm_v3", JSON.stringify(DEFAULT_PROJECT_MASTER));
+        localStorage.setItem("dt_ebook_pm_v4", JSON.stringify(DEFAULT_PROJECT_MASTER));
         return DEFAULT_PROJECT_MASTER;
       }
       return JSON.parse(raw);
     }
     function saveProjectMaster(data) {
-      localStorage.setItem("dt_ebook_pm_v3", JSON.stringify(data));
+      localStorage.setItem("dt_ebook_pm_v4", JSON.stringify(data));
     }
 
     function getInventory() {
-      const raw = localStorage.getItem("dt_ebook_inv_v3");
+      const raw = localStorage.getItem("dt_ebook_inv_v4");
       if (!raw) {
         const sorted = sortByClientDueDate(DEFAULT_INVENTORY);
-        localStorage.setItem("dt_ebook_inv_v3", JSON.stringify(sorted));
+        localStorage.setItem("dt_ebook_inv_v4", JSON.stringify(sorted));
         return sorted;
       }
       return sortByClientDueDate(JSON.parse(raw));
     }
     function saveInventory(data) {
       const sorted = sortByClientDueDate(data);
-      localStorage.setItem("dt_ebook_inv_v3", JSON.stringify(sorted));
+      localStorage.setItem("dt_ebook_inv_v4", JSON.stringify(sorted));
     }
 
     function getActiveTasks() {
-      return JSON.parse(localStorage.getItem("dt_ebook_active_v3") || "{}");
+      return JSON.parse(localStorage.getItem("dt_ebook_active_v4") || "{}");
     }
     function saveActiveTasks(data) {
-      localStorage.setItem("dt_ebook_active_v3", JSON.stringify(data));
+      localStorage.setItem("dt_ebook_active_v4", JSON.stringify(data));
     }
 
     function getLogs() {
-      return JSON.parse(localStorage.getItem("dt_ebook_logs_v3") || "[]");
+      return JSON.parse(localStorage.getItem("dt_ebook_logs_v4") || "[]");
     }
     function saveLogs(data) {
-      localStorage.setItem("dt_ebook_logs_v3", JSON.stringify(data));
+      localStorage.setItem("dt_ebook_logs_v4", JSON.stringify(data));
     }
 
     window.currentUser = null;
@@ -914,10 +915,10 @@
 
     function resetDemoData() {
       if (confirm("Reset Project Master, Inventory, and Logs to default values?")) {
-        localStorage.removeItem("dt_ebook_pm_v3");
-        localStorage.removeItem("dt_ebook_inv_v3");
-        localStorage.removeItem("dt_ebook_active_v3");
-        localStorage.removeItem("dt_ebook_logs_v3");
+        localStorage.removeItem("dt_ebook_pm_v4");
+        localStorage.removeItem("dt_ebook_inv_v4");
+        localStorage.removeItem("dt_ebook_active_v4");
+        localStorage.removeItem("dt_ebook_logs_v4");
         localStorage.removeItem("dt_ebook_gsheet_url");
         alert("Reset complete.");
       }
@@ -947,14 +948,19 @@
       const pm = getProjectMaster();
       const el = document.getElementById(selectElementId);
       el.innerHTML = "";
-      const tasks = (pm[projectName] && pm[projectName].tasks) ? pm[projectName].tasks : ["Pagination"];
+      // Match project name case-insensitively or trimmed
+      const matchedKey = Object.keys(pm).find(k => k.trim().toLowerCase() === (projectName || "").trim().toLowerCase());
+      const tasks = (matchedKey && pm[matchedKey].tasks) ? [...pm[matchedKey].tasks] : ["Pagination"];
+      if (selectedTaskValue && !tasks.includes(selectedTaskValue)) {
+        tasks.unshift(selectedTaskValue);
+      }
       tasks.forEach(t => {
         const opt = document.createElement("option");
         opt.value = t;
         opt.textContent = t;
         el.appendChild(opt);
       });
-      if (selectedTaskValue && tasks.includes(selectedTaskValue)) {
+      if (selectedTaskValue) {
         el.value = selectedTaskValue;
       }
     }
@@ -1057,8 +1063,10 @@
       return "bg-slate-100 text-slate-700";
     }
 
+    // Show ALL inventory items except Completed & In Progress so uploaded rows always appear!
     function isPickableItem(item) {
-      return ["Pending", "HOLD", "Rejected"].includes(item.status);
+      const st = (item.status || "Pending").trim();
+      return st !== "Completed" && st !== "In Progress";
     }
 
     function populateProjectDropdowns() {
@@ -1116,11 +1124,12 @@
       populateTaskDropdownForProject(proj, "selTaskType", null);
 
       const pm = getProjectMaster();
-      if (pm[proj]) {
-        document.getElementById("infoTargetInline").textContent = `${pm[proj].target} / shift`;
+      const matchedKey = Object.keys(pm).find(k => k.trim().toLowerCase() === proj.trim().toLowerCase());
+      if (matchedKey && pm[matchedKey]) {
+        document.getElementById("infoTargetInline").textContent = `${pm[matchedKey].target} / shift`;
       }
 
-      const inv = getInventory().filter(i => i.project === proj && isPickableItem(i));
+      const inv = getInventory().filter(i => (i.project || "").trim() === proj.trim() && isPickableItem(i));
       const isbns = [...new Set(inv.map(i => i.isbn))];
       isbns.forEach(isbn => {
         const earliest = inv.find(x => x.isbn === isbn);
@@ -1141,11 +1150,12 @@
       document.getElementById("btnStartTask").disabled = true;
 
       if (!isbn) return;
-      const items = getInventory().filter(i => i.project === proj && i.isbn === isbn && isPickableItem(i));
+      const items = getInventory().filter(i => (i.project || "").trim() === proj.trim() && i.isbn === isbn && isPickableItem(i));
       items.forEach(item => {
         const opt = document.createElement("option");
         opt.value = item.id;
-        opt.textContent = item.dueDate ? `${item.title} [Due: ${item.dueDate}]` : item.title;
+        const stTag = item.status ? ` • ${item.status}` : "";
+        opt.textContent = item.dueDate ? `${item.title} [Due: ${item.dueDate}${stTag}]` : `${item.title} [${item.status || "Pending"}]`;
         selTitle.appendChild(opt);
       });
     }
@@ -1171,6 +1181,14 @@
       document.getElementById("inpDueDate").value = item.dueDate || "";
       document.getElementById("infoTargetInline").textContent = `${item.target} / shift`;
 
+      // Automatically load the exact Status from the Inventory row!
+      const selStatus = document.getElementById("selStatus");
+      const currentStatus = item.status || "Pending";
+      if (![...selStatus.options].some(o => o.value === currentStatus)) {
+        selStatus.innerHTML += `<option value="${currentStatus}">${currentStatus}</option>`;
+      }
+      selStatus.value = currentStatus;
+
       const activeTasks = getActiveTasks();
       const targetAssignee = document.getElementById("taskResourceSelect").value;
       btnStart.disabled = Boolean(activeTasks[targetAssignee]);
@@ -1184,6 +1202,7 @@
       const chosenStage = document.getElementById("selStage").value;
       const chosenTask = document.getElementById("selTaskType").value;
       const chosenDue = document.getElementById("inpDueDate").value;
+      const chosenStatus = document.getElementById("selStatus").value || "Pending";
 
       if (!assignee || !invId) return;
 
@@ -1222,6 +1241,7 @@
         stage: chosenStage,
         task: chosenTask,
         dueDate: chosenDue,
+        prevStatus: chosenStatus,
         target: inv[itemIdx].target,
         startTime: nowIso
       };
@@ -1267,6 +1287,7 @@
 
         rowInputs.forEach(id => document.getElementById(id).disabled = true);
         selStatus.disabled = false;
+        if (selStatus.value === "Pending") selStatus.value = "Completed";
 
         const st = new Date(task.startTime);
         cellStart.textContent = st.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
@@ -1274,12 +1295,11 @@
         btnStart.classList.add("hidden");
         btnComp.classList.remove("hidden");
         strip.classList.remove("hidden");
-        document.getElementById("runSummaryText").textContent = `${assignee} is working on ${task.isbn} (${task.title}) • Choose Status (RFD / Completed / HOLD / Rejected) and click Save & End.`;
+        document.getElementById("runSummaryText").textContent = `${assignee} is working on ${task.isbn} (${task.title}) • Select final Status (RFD / Completed / HOLD / Rejected) and click Save & End.`;
         updateLiveTimerDisplay();
       } else {
         rowInputs.forEach(id => document.getElementById(id).disabled = false);
-        selStatus.disabled = true;
-        selStatus.value = "RFD";
+        selStatus.disabled = false;
         cellStart.textContent = "--:--:--";
         btnStart.classList.remove("hidden");
         btnComp.classList.add("hidden");
@@ -1427,7 +1447,6 @@
     // ==================== DATE & SPREADSHEET ROW MAPPER (.XLS, .XLSX, .CSV) ====================
     function normalizeDateString(rawDate) {
       if (rawDate === null || rawDate === undefined || rawDate === "") return "";
-      // Handle Excel serial date numbers (e.g., 46361)
       if (typeof rawDate === "number" && rawDate > 20000) {
         const utcDays = Math.floor(rawDate - 25569);
         const dateObj = new Date(utcDays * 86400 * 1000);
@@ -1437,7 +1456,6 @@
       }
       const s = String(rawDate).trim();
       if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-      // Handle DD/MM/YYYY or DD-MM-YYYY
       const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
       if (dmy) {
         const day = dmy[1].padStart(2, "0");
@@ -1449,6 +1467,20 @@
         return d.toISOString().split("T")[0];
       }
       return s;
+    }
+
+    function normalizeStatusValue(rawSt) {
+      if (!rawSt) return "Pending";
+      const s = String(rawSt).trim();
+      if (!s) return "Pending";
+      const lower = s.toLowerCase();
+      if (lower === "rfd") return "RFD";
+      if (lower === "completed" || lower === "complete") return "Completed";
+      if (lower === "hold" || lower === "on hold") return "HOLD";
+      if (lower === "rejected" || lower === "reject") return "Rejected";
+      if (lower === "in progress") return "In Progress";
+      if (lower === "pending") return "Pending";
+      return s; // Preserve exact status text if custom
     }
 
     function mapRowsToInventory(rows2D, sourcePrefix) {
@@ -1480,15 +1512,16 @@
         const title = (idxTitle !== -1 && cols[idxTitle]) ? String(cols[idxTitle]).trim() : (cols[2] ? String(cols[2]).trim() : "");
         if (!isbn && !title) continue;
 
-        const targetVal = (pm[proj] && pm[proj].target) ? pm[proj].target : 100;
-        const defTask = (pm[proj] && pm[proj].tasks && pm[proj].tasks.length) ? pm[proj].tasks[0] : "Pagination";
+        const matchedKey = Object.keys(pm).find(k => k.trim().toLowerCase() === proj.toLowerCase());
+        const targetVal = (matchedKey && pm[matchedKey].target) ? pm[matchedKey].target : 100;
+        const defTask = (matchedKey && pm[matchedKey].tasks && pm[matchedKey].tasks.length) ? pm[matchedKey].tasks[0] : "Pagination";
         const rawDue = (idxDue !== -1) ? cols[idxDue] : (cols[7] || "");
-        const rawStatus = (idxStatus !== -1 && cols[idxStatus]) ? String(cols[idxStatus]).trim() : "Pending";
+        const rawStatus = (idxStatus !== -1) ? cols[idxStatus] : (cols[11] || "");
         const rawUom = (idxUom !== -1) ? cols[idxUom] : (cols[4] || 50);
 
         mapped.push({
           id: `${sourcePrefix}-${Date.now()}-${i}`,
-          project: proj || defaultProj,
+          project: matchedKey || proj || defaultProj,
           isbn: isbn || "ISBN-NA",
           title: title || "Untitled",
           type: (idxType !== -1 && cols[idxType]) ? String(cols[idxType]).trim() : (cols[3] ? String(cols[3]).trim() : "Pages"),
@@ -1500,13 +1533,12 @@
           startTime: "",
           endTime: "",
           target: targetVal,
-          status: ["Pending", "In Progress", "RFD", "Completed", "HOLD", "Rejected"].includes(rawStatus) ? rawStatus : "Pending"
+          status: normalizeStatusValue(rawStatus)
         });
       }
       return mapped;
     }
 
-    // Direct .XLS, .XLSX, and .CSV File Upload Handler
     function handleSpreadsheetUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -1529,7 +1561,7 @@
           const currentInv = getInventory();
           saveInventory([...currentInv, ...importedRows]);
           window.refreshAllViews();
-          alert(`Successfully uploaded ${importedRows.length} rows from "${file.name}" and sorted by Client Due Date!`);
+          alert(`Successfully uploaded ${importedRows.length} rows from "${file.name}"! They are now available in Task Workspace.`);
         } catch (err) {
           alert("Error reading Excel/CSV file: " + err.message);
         } finally {
@@ -1539,12 +1571,11 @@
       reader.readAsArrayBuffer(file);
     }
 
-    // Download Sample Excel (.xlsx) Template
     function downloadExcelTemplate() {
       const sampleRows = [
-        ["Project ID& Name", "Ebook_ISBN", "Title Name", "Type", "Total UOM", "Stage", "Task", "Client Due Date", "Assignee", "Start Time", "End Time", "Status"],
+        ["Project Name", "Ebook_ISBN", "Title Name", "Type", "Total UOM", "Stage", "Task", "Client Due Date", "Assignee", "Start Time", "End Time", "Status"],
         ["P16335375_Haremi Ltd : Haremi_FL_ePub_Remediation", "978-1-789-44130", "Florida Science Grade 8", "Pages", 220, "Alpha", "Pagination", "2026-12-06", "", "", "", "Pending"],
-        ["P27335887_Canadian_Scholars_QTI_Oct2026", "978-1-773-38105", "Psychology QTI Assessment", "Questions", 150, "Alpha", "Canvas", "2026-12-07", "", "", "", "Pending"],
+        ["P27335887_Canadian_Scholars_QTI_Oct2026", "978-1-773-38105", "Psychology QTI Assessment", "Questions", 150, "Alpha", "Canvas", "2026-12-07", "", "", "", "RFD"],
         ["P27335773_MHE_NA_B-Print_GK-G5_SC_FPL", "978-0-076-88205", "MHE Grade 3 Science FPL", "Pages", 310, "Alpha", "Pagination", "2026-12-08", "", "", "", "Pending"]
       ];
       const ws = XLSX.utils.aoa_to_sheet(sampleRows);
@@ -1591,7 +1622,7 @@
 
       let currentInv = getInventory();
       if (replaceExisting) {
-        currentInv = currentInv.filter(item => item.status !== "Pending");
+        currentInv = currentInv.filter(item => item.status === "Completed" || item.status === "In Progress");
       }
       saveInventory([...currentInv, ...importedRows]);
       localStorage.setItem("dt_ebook_gsheet_url", url);
@@ -1669,6 +1700,9 @@
         const stFmt = item.startTime ? new Date(item.startTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "-";
         const etFmt = item.endTime ? new Date(item.endTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "-";
         const statusOptions = ["Pending", "In Progress", "RFD", "Completed", "HOLD", "Rejected"];
+        if (item.status && !statusOptions.includes(item.status)) {
+          statusOptions.unshift(item.status);
+        }
         const optionsHtml = statusOptions.map(s => `<option value="${s}" ${item.status === s ? "selected" : ""}>${s}</option>`).join("");
 
         const tr = document.createElement("tr");
@@ -1992,7 +2026,7 @@
     function exportReportExcel() {
       const logs = getFilteredLogsForReport();
       const rows = [
-        ["Project ID& Name", "Ebook_ISBN", "Title Name", "Type", "Total UOM", "Stage", "Task", "Client Due Date", "Assignee", "Start Time", "End Time", "Status", "Duration (Hrs)", "Efficiency %", "Remarks"]
+        ["Project Name", "Ebook_ISBN", "Title Name", "Type", "Total UOM", "Stage", "Task", "Client Due Date", "Assignee", "Start Time", "End Time", "Status", "Duration (Hrs)", "Efficiency %", "Remarks"]
       ];
       logs.forEach(l => {
         rows.push([
@@ -2022,7 +2056,7 @@
     function exportReportCsv() {
       const logs = getFilteredLogsForReport();
       const headers = [
-        "Project ID& Name",
+        "Project Name",
         "Ebook_ISBN",
         "Title Name",
         "Type",
