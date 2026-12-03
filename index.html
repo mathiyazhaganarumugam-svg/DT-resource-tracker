@@ -13,6 +13,10 @@
     .badge-occupied { background-color: #dbeafe; color: #1e40af; }
     .badge-idle { background-color: #dcfce7; color: #166534; }
     .badge-inprogress { background-color: #fef3c7; color: #92400e; }
+    .badge-rfd { background-color: #dbeafe; color: #1e40af; }
+    .badge-completed { background-color: #dcfce7; color: #166534; }
+    .badge-hold { background-color: #fef3c7; color: #92400e; }
+    .badge-rejected { background-color: #fee2e2; color: #991b1b; }
     .excel-th {
       background-color: #d9e4e8;
       color: #0f172a;
@@ -64,7 +68,7 @@
           </div>
           <h1 class="text-2xl font-bold tracking-tight mb-2">DT(eBook) - Productivity Tracker</h1>
           <p class="text-slate-400 text-sm leading-relaxed">
-            Project-mapped dynamic Task dropdowns with Admin-only master configuration, Bulk Excel/CSV ISBN &amp; Title import, and live Occupied vs Idle tracking.
+            Google Sheet Link Sync sorted by Client Due Date, Project-mapped dynamic Tasks, Status tracking (RFD / Completed / HOLD / Rejected), and live Team Occupancy.
           </p>
         </div>
 
@@ -130,7 +134,7 @@
         </form>
 
         <div class="mt-6 pt-5 border-t border-slate-200 text-xs text-slate-500 flex items-center justify-between">
-          <span>Mode: <strong class="text-slate-700">Project-Mapped RBAC + Bulk Import</strong></span>
+          <span>Mode: <strong class="text-slate-700">Google Sheet Sync + Due Date Sort</strong></span>
           <button type="button" onclick="resetDemoData()" class="text-blue-600 hover:underline">Reset All Data</button>
         </div>
       </div>
@@ -141,7 +145,7 @@
   <div id="appShell" class="hidden min-h-screen flex flex-col">
     <!-- Top Navbar -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-      <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="max-w-[1650px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
         <div class="flex items-center gap-3">
           <div class="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-sm">DT</div>
           <div>
@@ -160,7 +164,7 @@
             Task Workspace
           </button>
           <button type="button" onclick="switchTab('inventory')" id="tabBtn-inventory" class="text-slate-600 hover:text-slate-900 h-full px-1 text-sm flex items-center gap-2">
-            Inventory Sheet (Bulk Upload)
+            Inventory Sheet (Google Sheet Link)
           </button>
           <button type="button" onclick="switchTab('projects')" id="tabBtn-projects" class="hidden text-slate-600 hover:text-slate-900 h-full px-1 text-sm flex items-center gap-2">
             Project &amp; Task Master (Admin)
@@ -176,7 +180,7 @@
             <div id="currentUserName" class="text-sm font-semibold text-slate-800">User</div>
             <div id="currentUserRole" class="text-xs text-slate-500">Role</div>
           </div>
-          <button type="button" onclick="logout()" class="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+          <button type="button" onclick="openLogoutConfirm()" class="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
             Logout
           </button>
         </div>
@@ -192,7 +196,7 @@
     </header>
 
     <!-- Main Content Container -->
-    <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+    <main class="flex-1 max-w-[1650px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
 
       <!-- ==================== TAB 1: TASK WORKSPACE ==================== -->
       <section id="tab-workspace" class="space-y-5">
@@ -232,7 +236,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
               <h3 class="text-base font-bold text-slate-900">Task Entry Sheet (Single Horizontal Row)</h3>
-              <p class="text-xs text-slate-500" id="taskLockHint">Selecting Project ID&amp; Name automatically loads its mapped Tasks. Only Admin can edit Task lists.</p>
+              <p class="text-xs text-slate-500">Sorted automatically by earliest **Client Due Date**. Select **Status** (`RFD` / `Completed` / `HOLD` / `Rejected`) when finishing a task.</p>
             </div>
             <div class="flex items-center gap-2">
               <span class="text-xs text-slate-500">1-Shift Target: <strong id="infoTargetInline" class="text-slate-800">-</strong></span>
@@ -240,19 +244,20 @@
           </div>
 
           <div class="overflow-x-auto pb-2">
-            <table class="w-full border-collapse min-w-[1420px]">
+            <table class="w-full border-collapse min-w-[1560px]">
               <thead>
                 <tr>
-                  <th class="excel-th" style="width: 17%;">Project ID&amp; Name</th>
-                  <th class="excel-th" style="width: 11%;">Ebook_ISBN</th>
-                  <th class="excel-th" style="width: 15%;">Title Name</th>
-                  <th class="excel-th" style="width: 9%;">Type</th>
-                  <th class="excel-th" style="width: 7%;">Total UOM</th>
-                  <th class="excel-th" style="width: 8%;">Stage</th>
-                  <th class="excel-th" style="width: 12%;">Task</th>
-                  <th class="excel-th" style="width: 8%;">Due Date</th>
-                  <th class="excel-th" style="width: 8%;">Assignee</th>
-                  <th class="excel-th" style="width: 6%;">Start Time</th>
+                  <th class="excel-th" style="width: 15%;">Project ID&amp; Name</th>
+                  <th class="excel-th" style="width: 10%;">Ebook_ISBN</th>
+                  <th class="excel-th" style="width: 14%;">Title Name</th>
+                  <th class="excel-th" style="width: 8%;">Type</th>
+                  <th class="excel-th" style="width: 6%;">Total UOM</th>
+                  <th class="excel-th" style="width: 7%;">Stage</th>
+                  <th class="excel-th" style="width: 11%;">Task</th>
+                  <th class="excel-th" style="width: 8%;">Client Due Date</th>
+                  <th class="excel-th" style="width: 7%;">Assignee</th>
+                  <th class="excel-th" style="width: 5%;">Start Time</th>
+                  <th class="excel-th" style="width: 7%;">Status</th>
                   <th class="excel-th" style="width: 7%;">End Time / Action</th>
                 </tr>
               </thead>
@@ -292,7 +297,7 @@
                   <td class="excel-td">
                     <select id="selTaskType" class="excel-select"></select>
                   </td>
-                  <!-- H: Due Date -->
+                  <!-- H: Client Due Date -->
                   <td class="excel-td">
                     <input type="date" id="inpDueDate" class="excel-input text-xs" />
                   </td>
@@ -304,7 +309,16 @@
                   <td class="excel-td text-center font-mono text-xs font-semibold text-slate-700" id="cellStartTime">
                     --:--:--
                   </td>
-                  <!-- K: End Time / Action -->
+                  <!-- K: Status (RFD / Completed / HOLD / Rejected) -->
+                  <td class="excel-td">
+                    <select id="selStatus" class="excel-select font-semibold">
+                      <option value="RFD">RFD</option>
+                      <option value="Completed">Completed</option>
+                      <option value="HOLD">HOLD</option>
+                      <option value="Rejected">Rejected</option>
+                    </select>
+                  </td>
+                  <!-- L: End Time / Action -->
                   <td class="excel-td text-center">
                     <button type="button" id="btnStartTask" onclick="startTask()" disabled
                       class="w-full py-1.5 px-2.5 bg-blue-600 disabled:bg-slate-300 disabled:cursor-not-allowed hover:bg-blue-700 text-white font-semibold rounded text-xs transition whitespace-nowrap">
@@ -312,7 +326,7 @@
                     </button>
                     <button type="button" id="btnCompleteTask" onclick="completeActiveTask()"
                       class="hidden w-full py-1.5 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded text-xs transition whitespace-nowrap">
-                      Complete Task
+                      Save &amp; End
                     </button>
                   </td>
                 </tr>
@@ -347,7 +361,7 @@
                 <tr>
                   <th class="excel-th text-left">Assignee</th>
                   <th class="excel-th">Role</th>
-                  <th class="excel-th">Status</th>
+                  <th class="excel-th">Occupancy</th>
                   <th class="excel-th">Project ID&amp; Name</th>
                   <th class="excel-th">Ebook_ISBN</th>
                   <th class="excel-th">Title Name</th>
@@ -355,8 +369,9 @@
                   <th class="excel-th">Total UOM</th>
                   <th class="excel-th">Stage</th>
                   <th class="excel-th">Task</th>
-                  <th class="excel-th">Due Date</th>
+                  <th class="excel-th">Client Due Date</th>
                   <th class="excel-th">Start Time</th>
+                  <th class="excel-th">Status</th>
                   <th class="excel-th">Live Timer</th>
                 </tr>
               </thead>
@@ -366,29 +381,40 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 2: INVENTORY SHEET (WITH BULK IMPORT) ==================== -->
+      <!-- ==================== TAB 2: INVENTORY SHEET (GOOGLE SHEET LINK + DUE DATE PRIORITY) ==================== -->
       <section id="tab-inventory" class="hidden space-y-5">
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
             <div>
-              <h2 class="text-lg font-bold text-slate-900">Production Inventory Sheet</h2>
-              <p class="text-xs text-slate-500">Add 50+ ISBNs &amp; Titles at once using **Bulk Paste from Excel** or **CSV Upload**</p>
+              <h2 class="text-lg font-bold text-slate-900">Production Inventory Sheet (Sorted by Client Due Date)</h2>
+              <p class="text-xs text-slate-500">Connect a **Google Sheet Link** or paste/upload rows — inventory automatically sorts by earliest **Client Due Date**.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="downloadInventoryTemplate()" class="px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg border border-slate-300">
-                ↓ Sample CSV Template
+              <button type="button" onclick="toggleGoogleSheetModal(true)" class="px-3 py-2 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg shadow-sm">
+                🔗 Import from Google Sheet Link
+              </button>
+              <button type="button" onclick="toggleBulkModal(true)" class="px-3 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm">
+                📋 Bulk Paste ISBN &amp; Titles
               </button>
               <label class="px-3 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer shadow-sm">
                 ↑ Upload CSV File
                 <input type="file" id="csvUploadInput" accept=".csv" onchange="handleCsvUpload(event)" class="hidden" />
               </label>
-              <button type="button" onclick="toggleBulkModal(true)" class="px-3 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm">
-                📋 Bulk Paste ISBN &amp; Titles (Excel Copy-Paste)
-              </button>
               <button type="button" onclick="toggleAddModal(true)" class="px-3 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm">
                 + Add Single Row
               </button>
             </div>
+          </div>
+
+          <!-- Saved Google Sheet Link Banner (if linked) -->
+          <div id="gsheetLinkedBanner" class="hidden mb-4 px-4 py-2.5 rounded-lg bg-teal-50 border border-teal-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-2 text-teal-900">
+              <span class="font-bold">● Connected Google Sheet:</span>
+              <span id="gsheetUrlDisplay" class="font-mono truncate max-w-md">-</span>
+            </div>
+            <button type="button" onclick="syncSavedGoogleSheet()" class="px-3 py-1 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded transition">
+              ↻ Sync Now
+            </button>
           </div>
 
           <!-- Filter Bar -->
@@ -405,7 +431,10 @@
               <option value="ALL">All Statuses</option>
               <option value="Pending">Pending</option>
               <option value="In Progress">In Progress</option>
+              <option value="RFD">RFD</option>
               <option value="Completed">Completed</option>
+              <option value="HOLD">HOLD</option>
+              <option value="Rejected">Rejected</option>
             </select>
           </div>
 
@@ -414,6 +443,7 @@
             <table class="w-full border-collapse text-xs">
               <thead>
                 <tr>
+                  <th class="excel-th">Client Due Date ▲</th>
                   <th class="excel-th">Project ID&amp; Name</th>
                   <th class="excel-th">Ebook_ISBN</th>
                   <th class="excel-th">Title Name</th>
@@ -421,11 +451,11 @@
                   <th class="excel-th">Total UOM</th>
                   <th class="excel-th">Stage</th>
                   <th class="excel-th">Task</th>
-                  <th class="excel-th">Due Date</th>
                   <th class="excel-th">Assignee</th>
                   <th class="excel-th">Start Time</th>
                   <th class="excel-th">End Time</th>
-                  <th class="excel-th">Status / Action</th>
+                  <th class="excel-th">Status</th>
+                  <th class="excel-th">Action</th>
                 </tr>
               </thead>
               <tbody id="inventoryTableBody"></tbody>
@@ -492,7 +522,7 @@
           <!-- Report Summary Cards -->
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
-              <div class="text-xs text-slate-500 font-semibold uppercase">Tasks Completed</div>
+              <div class="text-xs text-slate-500 font-semibold uppercase">Tasks Logged</div>
               <div id="repTotalTasks" class="text-2xl font-bold text-slate-900 mt-1">0</div>
             </div>
             <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
@@ -547,10 +577,11 @@
                     <th class="excel-th">Total UOM</th>
                     <th class="excel-th">Stage</th>
                     <th class="excel-th">Task</th>
-                    <th class="excel-th">Due Date</th>
+                    <th class="excel-th">Client Due Date</th>
                     <th class="excel-th">Assignee</th>
                     <th class="excel-th">Start Time</th>
                     <th class="excel-th">End Time</th>
+                    <th class="excel-th">Status</th>
                     <th class="excel-th">Efficiency</th>
                   </tr>
                 </thead>
@@ -563,7 +594,63 @@
     </main>
   </div>
 
-  <!-- ==================== MODAL 1: ADD SINGLE INVENTORY ROW ==================== -->
+  <!-- ==================== LOGOUT CONFIRMATION MODAL (YES / NO) ==================== -->
+  <div id="logoutConfirmModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl text-center">
+      <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-3 text-xl font-bold">?</div>
+      <h3 class="text-base font-bold text-slate-900 mb-1">Confirm Logout</h3>
+      <p class="text-xs text-slate-600 mb-5">Are you sure you want to logout from <strong id="logoutUserLabel">your account</strong>?</p>
+      <div class="grid grid-cols-2 gap-3">
+        <button type="button" onclick="closeLogoutConfirm()" class="py-2 px-4 rounded-lg border border-slate-300 text-slate-700 font-semibold text-xs hover:bg-slate-100 transition">
+          NO (Stay Logged In)
+        </button>
+        <button type="button" onclick="confirmLogoutYes()" class="py-2 px-4 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold text-xs shadow transition">
+          YES (Logout)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GOOGLE SHEET LINK IMPORT MODAL ==================== -->
+  <div id="googleSheetModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Import Inventory from Google Sheet Link</h3>
+          <p class="text-xs text-slate-500">Fills inventory automatically &amp; sorts by earliest **Client Due Date**</p>
+        </div>
+        <button type="button" onclick="toggleGoogleSheetModal(false)" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
+      </div>
+
+      <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600 mb-4 space-y-1">
+        <div><strong>How to share your Google Sheet:</strong></div>
+        <div>1. Open your Google Sheet &rarr; Click <strong>Share</strong> (top-right) &rarr; Change General Access to <strong>"Anyone with the link" (Viewer)</strong>.</div>
+        <div>2. Ensure columns include: <code>Project ID&amp; Name</code>, <code>Ebook_ISBN</code>, <code>Title Name</code>, <code>Type</code>, <code>Total UOM</code>, <code>Stage</code>, <code>Task</code>, <code>Client Due Date</code> (or <code>Due Date</code>).</div>
+      </div>
+
+      <form onsubmit="handleGoogleSheetImport(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Paste Google Sheet URL</label>
+          <input type="url" id="gsheetUrlInput" required
+            placeholder="https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit"
+            class="w-full px-3 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-xs" />
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="checkbox" id="gsheetReplaceExisting" class="rounded border-slate-300" />
+          <label for="gsheetReplaceExisting" class="text-slate-600">Replace existing Pending items with this Google Sheet data</label>
+        </div>
+        <div id="gsheetStatusMsg" class="hidden text-xs p-2.5 rounded-lg"></div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="toggleGoogleSheetModal(false)" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 font-semibold">Cancel</button>
+          <button type="submit" id="btnFetchGsheet" class="px-5 py-2 rounded-lg bg-teal-600 text-white font-semibold hover:bg-teal-700">
+            Fetch &amp; Fill Inventory
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD SINGLE INVENTORY ROW ==================== -->
   <div id="addInvModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-4">
@@ -595,7 +682,7 @@
             <input type="number" id="newInvUom" min="1" value="50" required class="w-full px-3 py-2 rounded-lg border border-slate-300" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Due Date</label>
+            <label class="block font-semibold text-slate-700 mb-1">Client Due Date</label>
             <input type="date" id="newInvDueDate" required class="w-full px-3 py-2 rounded-lg border border-slate-300" />
           </div>
         </div>
@@ -617,13 +704,13 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL 2: BULK PASTE ISBN & TITLES FROM EXCEL ==================== -->
+  <!-- ==================== MODAL: BULK PASTE ISBN & TITLES FROM EXCEL ==================== -->
   <div id="bulkInvModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-3">
         <div>
           <h3 class="text-base font-bold text-slate-900">Bulk Import ISBNs &amp; Titles (Copy-Paste from Excel)</h3>
-          <p class="text-xs text-slate-500">Select Project once, then paste multiple rows directly from Excel (`Ebook_ISBN`, `Title Name`, `Total UOM`, `Due Date`)</p>
+          <p class="text-xs text-slate-500">Automatically sorted by earliest **Client Due Date**</p>
         </div>
         <button type="button" onclick="toggleBulkModal(false)" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
       </div>
@@ -646,12 +733,11 @@
 
         <div>
           <label class="block font-semibold text-slate-700 mb-1">
-            Paste Excel Columns Here (Format: <code>Ebook_ISBN [Tab/Comma] Title Name [Tab/Comma] Total UOM [Tab/Comma] Due Date</code>)
+            Paste Excel Columns Here (Format: <code>Ebook_ISBN [Tab/Comma] Title Name [Tab/Comma] Total UOM [Tab/Comma] Client Due Date</code>)
           </label>
           <textarea id="bulkTextarea" rows="8" required
-            placeholder="978-1-789-44120&#9;Florida Science Grade 6&#9;210&#9;2026-12-10&#10;978-1-789-44121&#9;Florida Science Grade 7&#9;245&#9;2026-12-12&#10;978-1-789-44122&#9;Florida History Grade 8&#9;180&#9;2026-12-15"
+            placeholder="978-1-789-44120&#9;Florida Science Grade 6&#9;210&#9;2026-12-10&#10;978-1-789-44121&#9;Florida Science Grade 7&#9;245&#9;2026-12-05"
             class="w-full p-3 rounded-lg border border-slate-300 font-mono text-xs focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
-          <p class="text-[11px] text-slate-500 mt-1">Tip: You can copy 2, 3, or 4 columns straight from Excel/Google Sheets and press Ctrl+V here.</p>
         </div>
 
         <div class="pt-2 flex justify-end gap-2">
@@ -662,7 +748,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL 3: ADMIN EDIT / ADD PROJECT & TASKS ==================== -->
+  <!-- ==================== MODAL: ADMIN EDIT / ADD PROJECT & TASKS ==================== -->
   <div id="projectMasterModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-4">
@@ -701,7 +787,6 @@
 
     const STAGE_OPTIONS = ["Alpha", "Beta", "Gold", "Alpha Update"];
 
-    // Exact User-Defined Project & Task Mapping
     const DEFAULT_PROJECT_MASTER = {
       "P16335375_Haremi Ltd : Haremi_FL_ePub_Remediation": {
         target: 80,
@@ -771,50 +856,60 @@
     ];
 
     const DEFAULT_INVENTORY = [
+      { id: "INV-05", project: "P27335904_BH365_50Stars_Reading_Order", isbn: "978-0-544-77210", title: "BH365 50 Stars Anthology", type: "Pages", uom: 420, stage: "Gold", task: "Accessibility(NVDA)", dueDate: "2026-12-05", assignee: "", startTime: "", endTime: "", target: 350, status: "Pending" },
       { id: "INV-01", project: "P16335375_Haremi Ltd : Haremi_FL_ePub_Remediation", isbn: "978-1-789-44112", title: "Florida Science Grade 6 WCAG", type: "Pages", uom: 208, stage: "Alpha", task: "Pagination", dueDate: "2026-12-06", assignee: "", startTime: "", endTime: "", target: 80, status: "Pending" },
       { id: "INV-02", project: "P27335887_Canadian_Scholars_QTI_Oct2026", isbn: "978-1-773-38101", title: "Canadian Scholars Sociology QTI Pack", type: "Questions", uom: 120, stage: "Alpha", task: "Canvas", dueDate: "2026-12-07", assignee: "", startTime: "", endTime: "", target: 100, status: "Pending" },
       { id: "INV-03", project: "P27335773_MHE_NA_B-Print_GK-G5_SC_FPL", isbn: "978-0-076-88201", title: "MHE GK-G5 Science Print-to-FPL", type: "Pages", uom: 320, stage: "Alpha", task: "Pagination", dueDate: "2026-12-08", assignee: "", startTime: "", endTime: "", target: 150, status: "Pending" },
-      { id: "INV-04", project: "P27335912_MHE_DL_FPL_eBook_CA_NA", isbn: "978-0-076-99105", title: "MHE DL FPL eBook CA/NA Grade 4", type: "Pages", uom: 280, stage: "Beta", task: "Image Popup", dueDate: "2026-12-09", assignee: "", startTime: "", endTime: "", target: 150, status: "Pending" },
-      { id: "INV-05", project: "P27335904_BH365_50Stars_Reading_Order", isbn: "978-0-544-77210", title: "BH365 50 Stars Anthology", type: "Pages", uom: 420, stage: "Gold", task: "Accessibility(NVDA)", dueDate: "2026-12-05", assignee: "", startTime: "", endTime: "", target: 350, status: "Pending" }
+      { id: "INV-04", project: "P27335912_MHE_DL_FPL_eBook_CA_NA", isbn: "978-0-076-99105", title: "MHE DL FPL eBook CA/NA Grade 4", type: "Pages", uom: 280, stage: "Beta", task: "Image Popup", dueDate: "2026-12-09", assignee: "", startTime: "", endTime: "", target: 150, status: "Pending" }
     ];
 
-    // Storage Helpers
+    // Sort helper: earliest Client Due Date first
+    function sortByClientDueDate(list) {
+      return [...list].sort((a, b) => {
+        const da = a.dueDate || "9999-12-31";
+        const db = b.dueDate || "9999-12-31";
+        return da.localeCompare(db);
+      });
+    }
+
     function getProjectMaster() {
-      const raw = localStorage.getItem("dt_ebook_pm_v2");
+      const raw = localStorage.getItem("dt_ebook_pm_v3");
       if (!raw) {
-        localStorage.setItem("dt_ebook_pm_v2", JSON.stringify(DEFAULT_PROJECT_MASTER));
+        localStorage.setItem("dt_ebook_pm_v3", JSON.stringify(DEFAULT_PROJECT_MASTER));
         return DEFAULT_PROJECT_MASTER;
       }
       return JSON.parse(raw);
     }
     function saveProjectMaster(data) {
-      localStorage.setItem("dt_ebook_pm_v2", JSON.stringify(data));
+      localStorage.setItem("dt_ebook_pm_v3", JSON.stringify(data));
     }
 
     function getInventory() {
-      const raw = localStorage.getItem("dt_ebook_inv_v2");
+      const raw = localStorage.getItem("dt_ebook_inv_v3");
       if (!raw) {
-        localStorage.setItem("dt_ebook_inv_v2", JSON.stringify(DEFAULT_INVENTORY));
-        return DEFAULT_INVENTORY;
+        const sorted = sortByClientDueDate(DEFAULT_INVENTORY);
+        localStorage.setItem("dt_ebook_inv_v3", JSON.stringify(sorted));
+        return sorted;
       }
-      return JSON.parse(raw);
+      return sortByClientDueDate(JSON.parse(raw));
     }
     function saveInventory(data) {
-      localStorage.setItem("dt_ebook_inv_v2", JSON.stringify(data));
+      const sorted = sortByClientDueDate(data);
+      localStorage.setItem("dt_ebook_inv_v3", JSON.stringify(sorted));
     }
 
     function getActiveTasks() {
-      return JSON.parse(localStorage.getItem("dt_ebook_active_v2") || "{}");
+      return JSON.parse(localStorage.getItem("dt_ebook_active_v3") || "{}");
     }
     function saveActiveTasks(data) {
-      localStorage.setItem("dt_ebook_active_v2", JSON.stringify(data));
+      localStorage.setItem("dt_ebook_active_v3", JSON.stringify(data));
     }
 
     function getLogs() {
-      return JSON.parse(localStorage.getItem("dt_ebook_logs_v2") || "[]");
+      return JSON.parse(localStorage.getItem("dt_ebook_logs_v3") || "[]");
     }
     function saveLogs(data) {
-      localStorage.setItem("dt_ebook_logs_v2", JSON.stringify(data));
+      localStorage.setItem("dt_ebook_logs_v3", JSON.stringify(data));
     }
 
     window.currentUser = null;
@@ -861,23 +956,37 @@
 
       errEl.classList.add("hidden");
       window.currentUser = user;
-      sessionStorage.setItem("dt_ebook_session_v2", JSON.stringify(user));
+      // Persist in localStorage so browser refresh does NOT log out automatically
+      localStorage.setItem("dt_ebook_persisted_user", JSON.stringify(user));
       initAppShell();
     }
 
-    function logout() {
+    // ==================== EXPLICIT LOGOUT WITH YES / NO CONFIRMATION ====================
+    function openLogoutConfirm() {
+      if (!window.currentUser) return;
+      document.getElementById("logoutUserLabel").textContent = window.currentUser.name;
+      document.getElementById("logoutConfirmModal").classList.remove("hidden");
+    }
+
+    function closeLogoutConfirm() {
+      document.getElementById("logoutConfirmModal").classList.add("hidden");
+    }
+
+    function confirmLogoutYes() {
+      closeLogoutConfirm();
       window.currentUser = null;
-      sessionStorage.removeItem("dt_ebook_session_v2");
+      localStorage.removeItem("dt_ebook_persisted_user");
       document.getElementById("appShell").classList.add("hidden");
       document.getElementById("loginScreen").classList.remove("hidden");
     }
 
     function resetDemoData() {
       if (confirm("Reset Project Master, Inventory, and Logs to default values?")) {
-        localStorage.removeItem("dt_ebook_pm_v2");
-        localStorage.removeItem("dt_ebook_inv_v2");
-        localStorage.removeItem("dt_ebook_active_v2");
-        localStorage.removeItem("dt_ebook_logs_v2");
+        localStorage.removeItem("dt_ebook_pm_v3");
+        localStorage.removeItem("dt_ebook_inv_v3");
+        localStorage.removeItem("dt_ebook_active_v3");
+        localStorage.removeItem("dt_ebook_logs_v3");
+        localStorage.removeItem("dt_ebook_gsheet_url");
         alert("Reset complete.");
       }
     }
@@ -924,7 +1033,6 @@
       document.getElementById("currentUserName").textContent = window.currentUser.name;
       document.getElementById("currentUserRole").textContent = window.currentUser.role;
 
-      // Show Project Master tab ONLY to Admin (Mathiyazhagan)
       const adminTab = document.getElementById("tabBtn-projects");
       const mobAdminTab = document.getElementById("mobBtn-projects");
       if (isAdmin()) {
@@ -962,6 +1070,13 @@
         opt.textContent = name;
         repFilter.appendChild(opt);
       });
+
+      const savedUrl = localStorage.getItem("dt_ebook_gsheet_url");
+      if (savedUrl) {
+        document.getElementById("gsheetLinkedBanner").classList.remove("hidden");
+        document.getElementById("gsheetUrlDisplay").textContent = savedUrl;
+        document.getElementById("gsheetUrlInput").value = savedUrl;
+      }
 
       window.refreshAllViews();
     }
@@ -1001,7 +1116,20 @@
       if (tabName === "reports") renderReports();
     }
 
-    // ==================== CASCADING DROPDOWNS (PROJECT -> ISBN -> TITLE -> PROJECT TASKS) ====================
+    function getStatusBadgeClass(st) {
+      if (st === "Completed") return "badge-completed";
+      if (st === "RFD") return "badge-rfd";
+      if (st === "HOLD") return "badge-hold";
+      if (st === "Rejected") return "badge-rejected";
+      if (st === "In Progress") return "badge-inprogress";
+      return "bg-slate-100 text-slate-700";
+    }
+
+    // ==================== CASCADING DROPDOWNS (SORTED BY CLIENT DUE DATE) ====================
+    function isPickableItem(item) {
+      return ["Pending", "HOLD", "Rejected"].includes(item.status);
+    }
+
     function populateProjectDropdowns() {
       const pm = getProjectMaster();
       const inv = getInventory();
@@ -1029,7 +1157,6 @@
       });
       if (prevFilter) invProjFilter.value = prevFilter;
 
-      // Populate Modal Project dropdowns
       ["newInvProject", "bulkProject"].forEach(id => {
         const el = document.getElementById(id);
         el.innerHTML = "";
@@ -1055,7 +1182,6 @@
 
       if (!proj) return;
 
-      // Load Project-specific tasks into Task dropdown
       populateTaskDropdownForProject(proj, "selTaskType", null);
 
       const pm = getProjectMaster();
@@ -1063,12 +1189,14 @@
         document.getElementById("infoTargetInline").textContent = `${pm[proj].target} / shift`;
       }
 
-      const inv = getInventory().filter(i => i.project === proj && i.status === "Pending");
+      // Already sorted by earliest Client Due Date
+      const inv = getInventory().filter(i => i.project === proj && isPickableItem(i));
       const isbns = [...new Set(inv.map(i => i.isbn))];
       isbns.forEach(isbn => {
+        const earliest = inv.find(x => x.isbn === isbn);
         const opt = document.createElement("option");
         opt.value = isbn;
-        opt.textContent = isbn;
+        opt.textContent = earliest && earliest.dueDate ? `${isbn} (Due: ${earliest.dueDate})` : isbn;
         selIsbn.appendChild(opt);
       });
     }
@@ -1083,11 +1211,11 @@
       document.getElementById("btnStartTask").disabled = true;
 
       if (!isbn) return;
-      const items = getInventory().filter(i => i.project === proj && i.isbn === isbn && i.status === "Pending");
+      const items = getInventory().filter(i => i.project === proj && i.isbn === isbn && isPickableItem(i));
       items.forEach(item => {
         const opt = document.createElement("option");
         opt.value = item.id;
-        opt.textContent = item.title;
+        opt.textContent = item.dueDate ? `${item.title} [Due: ${item.dueDate}]` : item.title;
         selTitle.appendChild(opt);
       });
     }
@@ -1138,7 +1266,7 @@
 
       const inv = getInventory();
       const itemIdx = inv.findIndex(i => i.id === invId);
-      if (itemIdx === -1 || inv[itemIdx].status !== "Pending") {
+      if (itemIdx === -1 || !isPickableItem(inv[itemIdx])) {
         alert("Selected title is already picked.");
         window.refreshAllViews();
         return;
@@ -1182,6 +1310,7 @@
       const btnComp = document.getElementById("btnCompleteTask");
       const strip = document.getElementById("runningTaskStrip");
       const cellStart = document.getElementById("cellStartTime");
+      const selStatus = document.getElementById("selStatus");
 
       const rowInputs = ["selProject", "selIsbn", "selTitleItem", "selType", "selStage", "selTaskType", "inpDueDate"];
 
@@ -1208,6 +1337,7 @@
         document.getElementById("infoTargetInline").textContent = `${task.target} / shift`;
 
         rowInputs.forEach(id => document.getElementById(id).disabled = true);
+        selStatus.disabled = false;
 
         const st = new Date(task.startTime);
         cellStart.textContent = st.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
@@ -1215,10 +1345,12 @@
         btnStart.classList.add("hidden");
         btnComp.classList.remove("hidden");
         strip.classList.remove("hidden");
-        document.getElementById("runSummaryText").textContent = `${assignee} is working on ${task.isbn} (${task.title}) • Adjust Completed UOM in the row if needed before clicking Complete Task.`;
+        document.getElementById("runSummaryText").textContent = `${assignee} is working on ${task.isbn} (${task.title}) • Choose Status (RFD / Completed / HOLD / Rejected) and click Save & End.`;
         updateLiveTimerDisplay();
       } else {
         rowInputs.forEach(id => document.getElementById(id).disabled = false);
+        selStatus.disabled = true;
+        selStatus.value = "RFD";
         cellStart.textContent = "--:--:--";
         btnStart.classList.remove("hidden");
         btnComp.classList.add("hidden");
@@ -1245,7 +1377,8 @@
       if (!task) return;
 
       const completedUom = parseFloat(document.getElementById("inpTotalUom").value) || task.uom;
-      const remarks = document.getElementById("completedRemarksInput").value.trim() || "Completed";
+      const finalStatus = document.getElementById("selStatus").value || "Completed";
+      const remarks = document.getElementById("completedRemarksInput").value.trim() || finalStatus;
       const endObj = new Date();
       const endIso = endObj.toISOString();
       const startObj = new Date(task.startTime);
@@ -1272,6 +1405,7 @@
         assignee: assignee,
         startTime: task.startTime,
         endTime: endIso,
+        status: finalStatus,
         durationHours: durationHours,
         shiftTarget: task.target,
         efficiency: efficiency,
@@ -1282,7 +1416,7 @@
       const inv = getInventory();
       const idx = inv.findIndex(i => i.id === task.invId);
       if (idx !== -1) {
-        inv[idx].status = "Completed";
+        inv[idx].status = finalStatus;
         inv[idx].uom = completedUom;
         inv[idx].endTime = endIso;
         saveInventory(inv);
@@ -1347,6 +1481,9 @@
           <td class="excel-td text-center text-slate-600">${isOccupied ? task.task : "-"}</td>
           <td class="excel-td text-center text-slate-600">${isOccupied ? (task.dueDate || "-") : "-"}</td>
           <td class="excel-td text-center text-slate-600">${stFmt}</td>
+          <td class="excel-td text-center">
+            ${isOccupied ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold badge-inprogress">In Progress</span>' : "-"}
+          </td>
           <td class="excel-td text-right font-mono font-bold ${isOccupied ? "text-blue-700" : "text-slate-400"}">${timerTxt}</td>
         `;
         tbody.appendChild(tr);
@@ -1359,16 +1496,189 @@
       document.getElementById("kpiIdle").textContent = idleCount;
     }
 
-    // ==================== INVENTORY MANAGEMENT & BULK IMPORT ====================
-    function renderInventoryTable() {
+    // ==================== GOOGLE SHEET LINK IMPORT (SORTED BY CLIENT DUE DATE) ====================
+    function toggleGoogleSheetModal(show) {
+      document.getElementById("googleSheetModal").classList.toggle("hidden", !show);
+      document.getElementById("gsheetStatusMsg").classList.add("hidden");
+    }
+
+    function extractGoogleSheetCsvUrl(rawUrl) {
+      const match = rawUrl.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      if (!match) return null;
+      const sheetId = match[1];
+      const gidMatch = rawUrl.match(/gid=([0-9]+)/);
+      const gidParam = gidMatch ? `&gid=${gidMatch[1]}` : "";
+      return `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv${gidParam}`;
+    }
+
+    function parseCsvLine(line) {
+      const result = [];
+      let cur = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === "," && !inQuotes) {
+          result.push(cur.trim());
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      result.push(cur.trim());
+      return result;
+    }
+
+    function normalizeDateString(rawDate) {
+      if (!rawDate) return "";
+      const s = rawDate.trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const d = new Date(s);
+      if (!isNaN(d.getTime())) {
+        return d.toISOString().split("T")[0];
+      }
+      return s;
+    }
+
+    async function fetchAndProcessGoogleSheet(url, replaceExisting) {
+      const csvUrl = extractGoogleSheetCsvUrl(url);
+      if (!csvUrl) {
+        throw new Error("Invalid Google Sheet URL. Make sure it contains /spreadsheets/d/...");
+      }
+
+      const resp = await fetch(csvUrl);
+      if (!resp.ok) {
+        throw new Error("Unable to fetch Google Sheet. Please set Sheet Share access to 'Anyone with the link (Viewer)'.");
+      }
+
+      const csvText = await resp.text();
+      if (csvText.trim().startsWith("<!DOCTYPE html>")) {
+        throw new Error("Google Sheet is private. Change Share permission to 'Anyone with the link' and try again.");
+      }
+
+      const lines = csvText.split(/\r?\n/).filter(l => l.trim());
+      if (lines.length < 2) {
+        throw new Error("The Google Sheet appears to be empty.");
+      }
+
+      const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
+      const findCol = (keywords) => headers.findIndex(h => keywords.some(k => h.includes(k)));
+
+      const idxProj = findCol(["project"]);
+      const idxIsbn = findCol(["isbn"]);
+      const idxTitle = findCol(["title"]);
+      const idxType = findCol(["type"]);
+      const idxUom = findCol(["uom", "pages", "count"]);
+      const idxStage = findCol(["stage"]);
+      const idxTask = findCol(["task"]);
+      const idxDue = findCol(["client due", "due date", "due"]);
+      const idxAssignee = findCol(["assignee"]);
+      const idxStatus = findCol(["status"]);
+
+      const pm = getProjectMaster();
+      const defaultProj = Object.keys(pm)[0] || "P16335375_Haremi Ltd : Haremi_FL_ePub_Remediation";
+      const importedRows = [];
+
+      for (let i = 1; i < lines.length; i++) {
+        const cols = parseCsvLine(lines[i]);
+        const proj = (idxProj !== -1 && cols[idxProj]) ? cols[idxProj] : defaultProj;
+        const isbn = (idxIsbn !== -1 && cols[idxIsbn]) ? cols[idxIsbn] : "";
+        const title = (idxTitle !== -1 && cols[idxTitle]) ? cols[idxTitle] : "";
+        if (!isbn && !title) continue;
+
+        const targetVal = (pm[proj] && pm[proj].target) ? pm[proj].target : 100;
+        const defTask = (pm[proj] && pm[proj].tasks && pm[proj].tasks.length) ? pm[proj].tasks[0] : "Pagination";
+        const rawDue = (idxDue !== -1 && cols[idxDue]) ? cols[idxDue] : "";
+        const rawStatus = (idxStatus !== -1 && cols[idxStatus]) ? cols[idxStatus] : "Pending";
+
+        importedRows.push({
+          id: "INV-GS-" + Date.now() + "-" + i,
+          project: proj,
+          isbn: isbn || "ISBN-NA",
+          title: title || "Untitled",
+          type: (idxType !== -1 && cols[idxType]) ? cols[idxType] : "Pages",
+          uom: (idxUom !== -1 && parseInt(cols[idxUom], 10)) ? parseInt(cols[idxUom], 10) : 50,
+          stage: (idxStage !== -1 && cols[idxStage]) ? cols[idxStage] : "Alpha",
+          task: (idxTask !== -1 && cols[idxTask]) ? cols[idxTask] : defTask,
+          dueDate: normalizeDateString(rawDue),
+          assignee: (idxAssignee !== -1 && cols[idxAssignee]) ? cols[idxAssignee] : "",
+          startTime: "",
+          endTime: "",
+          target: targetVal,
+          status: ["Pending", "In Progress", "RFD", "Completed", "HOLD", "Rejected"].includes(rawStatus) ? rawStatus : "Pending"
+        });
+      }
+
+      let currentInv = getInventory();
+      if (replaceExisting) {
+        currentInv = currentInv.filter(item => item.status !== "Pending");
+      }
+      saveInventory([...currentInv, ...importedRows]);
+      localStorage.setItem("dt_ebook_gsheet_url", url);
+      return importedRows.length;
+    }
+
+    async function handleGoogleSheetImport(e) {
+      e.preventDefault();
+      const url = document.getElementById("gsheetUrlInput").value.trim();
+      const replaceExisting = document.getElementById("gsheetReplaceExisting").checked;
+      const statusEl = document.getElementById("gsheetStatusMsg");
+      const btn = document.getElementById("btnFetchGsheet");
+
+      btn.disabled = true;
+      btn.textContent = "Fetching...";
+      statusEl.classList.add("hidden");
+
+      try {
+        const count = await fetchAndProcessGoogleSheet(url, replaceExisting);
+        document.getElementById("gsheetLinkedBanner").classList.remove("hidden");
+        document.getElementById("gsheetUrlDisplay").textContent = url;
+        toggleGoogleSheetModal(false);
+        window.refreshAllViews();
+        alert(`Imported ${count} rows from Google Sheet and sorted by Client Due Date!`);
+      } catch (err) {
+        statusEl.textContent = err.message;
+        statusEl.className = "text-xs p-2.5 rounded-lg bg-red-50 text-red-700 border border-red-200";
+        statusEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Fetch & Fill Inventory";
+      }
+    }
+
+    async function syncSavedGoogleSheet() {
+      const savedUrl = localStorage.getItem("dt_ebook_gsheet_url");
+      if (!savedUrl) return;
+      try {
+        const count = await fetchAndProcessGoogleSheet(savedUrl, true);
+        window.refreshAllViews();
+        alert(`Synced ${count} rows from Google Sheet (sorted by Client Due Date)!`);
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    // ==================== INVENTORY TABLE & INLINE STATUS UPDATE ====================
+    function updateInventoryRowStatus(invId, newStatus) {
       const inv = getInventory();
+      const idx = inv.findIndex(i => i.id === invId);
+      if (idx !== -1) {
+        inv[idx].status = newStatus;
+        saveInventory(inv);
+        window.refreshAllViews();
+      }
+    }
+
+    function renderInventoryTable() {
+      const inv = getInventory(); // Always sorted by Client Due Date
       const search = document.getElementById("invSearch").value.toLowerCase();
       const projFilter = document.getElementById("invProjectFilter").value;
       const stageFilter = document.getElementById("invStageFilter").value;
       const statusFilter = document.getElementById("invStatusFilter").value;
 
       const filtered = inv.filter(item => {
-        const matchText = `${item.project} ${item.isbn} ${item.title} ${item.assignee}`.toLowerCase().includes(search);
+        const matchText = `${item.project} ${item.isbn} ${item.title} ${item.assignee} ${item.dueDate}`.toLowerCase().includes(search);
         const matchProj = projFilter === "ALL" || item.project === projFilter;
         const matchStage = stageFilter === "ALL" || item.stage === stageFilter;
         const matchStat = statusFilter === "ALL" || item.status === statusFilter;
@@ -1378,15 +1688,14 @@
       const tbody = document.getElementById("inventoryTableBody");
       tbody.innerHTML = "";
       filtered.forEach(item => {
-        let badgeCls = "bg-slate-100 text-slate-700";
-        if (item.status === "In Progress") badgeCls = "badge-inprogress";
-        if (item.status === "Completed") badgeCls = "badge-idle";
-
         const stFmt = item.startTime ? new Date(item.startTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "-";
         const etFmt = item.endTime ? new Date(item.endTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "-";
+        const statusOptions = ["Pending", "In Progress", "RFD", "Completed", "HOLD", "Rejected"];
+        const optionsHtml = statusOptions.map(s => `<option value="${s}" ${item.status === s ? "selected" : ""}>${s}</option>`).join("");
 
         const tr = document.createElement("tr");
         tr.innerHTML = `
+          <td class="excel-td text-center font-semibold text-blue-800">${item.dueDate || "-"}</td>
           <td class="excel-td font-medium text-slate-900">${item.project}</td>
           <td class="excel-td font-mono text-slate-700 text-center">${item.isbn}</td>
           <td class="excel-td font-semibold text-slate-800">${item.title}</td>
@@ -1394,12 +1703,15 @@
           <td class="excel-td text-right font-bold text-slate-900">${item.uom}</td>
           <td class="excel-td text-center">${item.stage}</td>
           <td class="excel-td text-center text-slate-700">${item.task}</td>
-          <td class="excel-td text-center text-slate-600">${item.dueDate || "-"}</td>
           <td class="excel-td text-center font-medium text-slate-800">${item.assignee || "-"}</td>
           <td class="excel-td text-center text-slate-600">${stFmt}</td>
           <td class="excel-td text-center text-slate-600">${etFmt}</td>
+          <td class="excel-td text-center">
+            <select onchange="updateInventoryRowStatus('${item.id}', this.value)" class="px-2 py-1 rounded text-[11px] font-semibold border border-slate-300 ${getStatusBadgeClass(item.status)}">
+              ${optionsHtml}
+            </select>
+          </td>
           <td class="excel-td text-center whitespace-nowrap">
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold mr-2 ${badgeCls}">${item.status}</span>
             <button type="button" onclick="deleteInventoryItem('${item.id}')" class="text-red-600 hover:underline font-medium">Delete</button>
           </td>
         `;
@@ -1469,17 +1781,14 @@
       let added = 0;
 
       lines.forEach((line, idx) => {
-        // Support Tab-separated (from Excel copy) or Comma-separated
         const parts = line.includes("\t") ? line.split("\t") : line.split(",");
         const isbn = (parts[0] || "").trim();
         const title = (parts[1] || "").trim();
         if (!isbn && !title) return;
-
-        // Skip header row if pasted
         if (isbn.toLowerCase().includes("isbn") && title.toLowerCase().includes("title")) return;
 
         const uom = parseInt((parts[2] || "50").trim(), 10) || 50;
-        const due = (parts[3] || todayStr).trim() || todayStr;
+        const due = normalizeDateString((parts[3] || todayStr).trim()) || todayStr;
 
         inv.push({
           id: "INV-BULK-" + Date.now() + "-" + idx,
@@ -1504,7 +1813,7 @@
       document.getElementById("bulkTextarea").value = "";
       toggleBulkModal(false);
       window.refreshAllViews();
-      alert(`Successfully imported ${added} ISBN & Title rows into ${proj}!`);
+      alert(`Successfully imported ${added} rows sorted by Client Due Date!`);
     }
 
     function deleteInventoryItem(id) {
@@ -1512,16 +1821,6 @@
       const inv = getInventory().filter(i => i.id !== id);
       saveInventory(inv);
       window.refreshAllViews();
-    }
-
-    function downloadInventoryTemplate() {
-      const csv = [
-        "Project ID& Name,Ebook_ISBN,Title Name,Type,Total UOM,Stage,Task,Due Date,Assignee,Start Time,End Time",
-        "P16335375_Haremi Ltd : Haremi_FL_ePub_Remediation,978-1-789-44130,Florida Science Grade 8,Pages,220,Alpha,Pagination,2026-12-10,,,",
-        "P27335887_Canadian_Scholars_QTI_Oct2026,978-1-773-38105,Psychology QTI Assessment,Questions,150,Alpha,Canvas,2026-12-11,,,",
-        "P27335773_MHE_NA_B-Print_GK-G5_SC_FPL,978-0-076-88205,MHE Grade 3 Science FPL,Pages,310,Alpha,Pagination,2026-12-12,,,"
-      ].join("\n");
-      triggerCsvDownload(csv, "DT_eBook_Bulk_Inventory_Template.csv");
     }
 
     function handleCsvUpload(event) {
@@ -1535,7 +1834,7 @@
         let added = 0;
 
         for (let i = 1; i < lines.length; i++) {
-          const cols = lines[i].split(",").map(c => c.trim());
+          const cols = parseCsvLine(lines[i]);
           if (cols.length >= 3) {
             const proj = cols[0];
             const targetVal = (pm[proj] && pm[proj].target) ? pm[proj].target : 100;
@@ -1550,7 +1849,7 @@
               uom: parseInt(cols[4], 10) || 50,
               stage: cols[5] || "Alpha",
               task: cols[6] || defTask,
-              dueDate: cols[7] || "",
+              dueDate: normalizeDateString(cols[7] || ""),
               assignee: cols[8] || "",
               startTime: cols[9] || "",
               endTime: cols[10] || "",
@@ -1562,7 +1861,7 @@
         }
         saveInventory(inv);
         window.refreshAllViews();
-        alert(`Successfully imported ${added} rows from CSV!`);
+        alert(`Successfully imported ${added} rows sorted by Client Due Date!`);
       };
       reader.readAsText(file);
     }
@@ -1748,6 +2047,9 @@
           <td class="excel-td text-center font-semibold text-slate-900">${l.assignee}</td>
           <td class="excel-td text-center text-slate-600">${st}</td>
           <td class="excel-td text-center text-slate-600">${et}</td>
+          <td class="excel-td text-center">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${getStatusBadgeClass(l.status)}">${l.status || "Completed"}</span>
+          </td>
           <td class="excel-td text-right font-bold ${l.efficiency >= 100 ? "text-emerald-600" : "text-amber-600"}">${l.efficiency}%</td>
         `;
         logBody.appendChild(tr);
@@ -1764,10 +2066,11 @@
         "Total UOM",
         "Stage",
         "Task",
-        "Due Date",
+        "Client Due Date",
         "Assignee",
         "Start Time",
         "End Time",
+        "Status",
         "Duration (Hrs)",
         "Efficiency %",
         "Remarks"
@@ -1784,6 +2087,7 @@
         l.assignee,
         new Date(l.startTime).toLocaleTimeString(),
         new Date(l.endTime).toLocaleTimeString(),
+        l.status || "Completed",
         l.durationHours,
         `${l.efficiency}%`,
         `"${l.remarks}"`
@@ -1805,8 +2109,9 @@
       URL.revokeObjectURL(url);
     }
 
+    // Auto-restore persisted login on page refresh
     window.addEventListener("DOMContentLoaded", () => {
-      const savedUser = sessionStorage.getItem("dt_ebook_session_v2");
+      const savedUser = localStorage.getItem("dt_ebook_persisted_user");
       if (savedUser) {
         window.currentUser = JSON.parse(savedUser);
         initAppShell();
