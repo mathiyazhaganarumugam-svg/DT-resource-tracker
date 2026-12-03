@@ -158,7 +158,7 @@ with tab1:
         done_uom = c_u.number_input("Completed UOM", min_value=1, value=int(task["Total UOM"]))
         remarks = c_r.text_input("Remarks (Optional)", placeholder="e.g., QA verified")
         c_btn.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
-        if c_btn.button("Complete Task & Log End Time", type="primary", use_container_width=True):
+        if c_btn.button("Complete Task & Log End Time", type="primary", width="stretch"):
             end_dt = datetime.now()
             start_dt = datetime.strptime(task["Start Full"], "%Y-%m-%d %H:%M:%S")
             hrs = max(0.05, round((end_dt - start_dt).total_seconds() / 3600, 2))
@@ -219,7 +219,7 @@ with tab1:
                 f"Due Date: **{row_data['Due Date']}**  |  1-Shift Target: **{row_data['Target']}**"
             )
             r3_c2.markdown("<div style='height: 6px;'></div>", unsafe_allow_html=True)
-            if r3_c2.button("▶ Start Task & Log Start Time", type="primary", use_container_width=True):
+            if r3_c2.button("▶ Start Task & Log Start Time", type="primary", width="stretch"):
                 now_dt = datetime.now()
                 db["inventory"].loc[row_idx, "Status"] = "In Progress"
                 db["inventory"].loc[row_idx, "Assignee"] = worker
@@ -277,7 +277,7 @@ with tab1:
             })
 
     occ_df = pd.DataFrame(occ_rows)
-    st.dataframe(occ_df, use_container_width=True, hide_index=True)
+    st.dataframe(occ_df, width="stretch", hide_index=True)
 
 # ==================== TAB 2: INVENTORY SHEET ====================
 with tab2:
@@ -358,7 +358,7 @@ with tab2:
         "Project ID& Name", "Ebook_ISBN", "Title Name", "Type", "Total UOM",
         "Stage", "Task", "Due Date", "Assignee", "Start Time", "End Time", "Status"
     ]
-    st.dataframe(db["inventory"][display_cols], use_container_width=True, hide_index=True)
+    st.dataframe(db["inventory"][display_cols], width="stretch", hide_index=True)
 
 # ==================== TAB 3: PRODUCTIVITY REPORTS ====================
 with tab3:
@@ -382,7 +382,7 @@ with tab3:
             logs_df = logs_df[logs_df["Assignee"] == assignee_filter]
 
         export_df = logs_df.drop(columns=["Date_dt"])
-        st.dataframe(export_df, use_container_width=True, hide_index=True)
+        st.dataframe(export_df, width="stretch", hide_index=True)
 
         buf = io.BytesIO()
         with pd.ExcelWriter(buf, engine="openpyxl") as writer:
@@ -397,7 +397,7 @@ with tab3:
         st.info("No completed tasks logged yet. Complete a task in Task Workspace to see reports.")
 '''
 
-with open("app-v2.py", "w", encoding="utf-8") as f:
+with open("app-v3.py", "w", encoding="utf-8") as f:
     f.write(app_py_code)
 
-print("Generated app-v2.py successfully!")
+print("Generated app-v3.py successfully!")
