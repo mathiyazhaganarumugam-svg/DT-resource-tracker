@@ -1,9 +1,9 @@
-import streamlit as st
+app_py_code = r'''import streamlit as st
 import pandas as pd
 from datetime import datetime
 import io
 
-st.set_page_config(page_title="ePubPro Resource Tracker", layout="wide")
+st.set_page_config(page_title="DT(eBook) - Productivity Tracker", layout="wide")
 
 # ==================== MASTER DROPDOWNS & TEAM ====================
 TYPE_OPTIONS = [
@@ -96,7 +96,7 @@ db = get_shared_db()
 
 # ==================== LOGIN SCREEN ====================
 if "user" not in st.session_state:
-    st.title("ePubPro — Resource Productivity & Inventory Tracker")
+    st.title("DT(eBook) - Productivity Tracker")
     st.caption("Production Team Login (Default PIN: 1234)")
     col1, col2 = st.columns([1, 1])
     with col1:
@@ -113,9 +113,9 @@ if "user" not in st.session_state:
 current_user = st.session_state["user"]
 
 # ==================== TOP HEADER ====================
-top_c1, top_c2 = st.columns([4, 1])
+top_c1, top_c2 = st.columns([5, 1])
 with top_c1:
-    st.title("ePubPro Production & Productivity Tracker")
+    st.title("DT(eBook) - Productivity Tracker")
     role_label = "Team Lead" if current_user == "Mathiyazhagan" else "Production Resource"
     st.caption(f"Logged in as: **{current_user}** ({role_label})")
 with top_c2:
@@ -137,123 +137,152 @@ with tab1:
     k4.metric("Completed Tasks", len(db["logs"]))
 
     st.divider()
-    left, right = st.columns([3, 2])
+    st.subheader("Start / Complete Task")
 
-    with left:
-        st.subheader("Start / Complete Task")
-        worker = st.selectbox(
-            "Assignee",
-            ASSIGNEE_LIST,
-            index=ASSIGNEE_LIST.index(current_user),
-            disabled=(current_user != "Mathiyazhagan")
+    # Horizontal Row 1: Assignee | Project ID& Name | Ebook_ISBN
+    r1_c1, r1_c2, r1_c3 = st.columns([1.2, 2, 1.5])
+    worker = r1_c1.selectbox(
+        "Assignee",
+        ASSIGNEE_LIST,
+        index=ASSIGNEE_LIST.index(current_user),
+        disabled=(current_user != "Mathiyazhagan")
+    )
+
+    if worker in db["active_tasks"]:
+        task = db["active_tasks"][worker]
+        st.info(
+            f"**Running:** {task['Project ID& Name']} | {task['Ebook_ISBN']} — {task['Title Name']} "
+            f"({task['Stage']} / {task['Task']}) | Started at: {task['Start Time']}"
         )
+        c_u, c_r, c_btn = st.columns([1.2, 2, 1.3])
+        done_uom = c_u.number_input("Completed UOM", min_value=1, value=int(task["Total UOM"]))
+        remarks = c_r.text_input("Remarks (Optional)", placeholder="e.g., QA verified")
+        c_btn.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
+        if c_btn.button("Complete Task & Log End Time", type="primary", use_container_width=True):
+            end_dt = datetime.now()
+            start_dt = datetime.strptime(task["Start Full"], "%Y-%m-%d %H:%M:%S")
+            hrs = max(0.05, round((end_dt - start_dt).total_seconds() / 3600, 2))
+            expected = (task["Target"] / 8.0) * hrs
+            eff = min(250, round((done_uom / expected) * 100))
 
-        if worker in db["active_tasks"]:
-            task = db["active_tasks"][worker]
-            st.info(
-                f"**Running:** {task['Project ID& Name']} | {task['Ebook_ISBN']} — {task['Title Name']} "
-                f"({task['Stage']} / {task['Task']}) | Started at: {task['Start Time']}"
-            )
-            c_u, c_r = st.columns(2)
-            done_uom = c_u.number_input("Completed UOM", min_value=1, value=int(task["Total UOM"]))
-            remarks = c_r.text_input("Remarks (Optional)", placeholder="e.g., QA verified")
+            new_log = pd.DataFrame([{
+                "Date": end_dt.strftime("%Y-%m-%d"),
+                "Project ID& Name": task["Project ID& Name"],
+                "Ebook_ISBN": task["Ebook_ISBN"],
+                "Title Name": task["Title Name"],
+                "Type": task["Type"],
+                "Total UOM": done_uom,
+                "Stage": task["Stage"],
+                "Task": task["Task"],
+                "Due Date": task["Due Date"],
+                "Assignee": worker,
+                "Start Time": task["Start Time"],
+                "End Time": end_dt.strftime("%H:%M:%S"),
+                "Hours": hrs,
+                "Efficiency %": eff,
+                "Remarks": remarks or "Completed"
+            }])
+            db["logs"] = pd.concat([new_log, db["logs"]], ignore_index=True)
 
-            if st.button("Complete Task & Log End Time", type="primary"):
-                end_dt = datetime.now()
-                start_dt = datetime.strptime(task["Start Full"], "%Y-%m-%d %H:%M:%S")
-                hrs = max(0.05, round((end_dt - start_dt).total_seconds() / 3600, 2))
-                expected = (task["Target"] / 8.0) * hrs
-                eff = min(250, round((done_uom / expected) * 100))
-
-                new_log = pd.DataFrame([{
-                    "Date": end_dt.strftime("%Y-%m-%d"),
-                    "Project ID& Name": task["Project ID& Name"],
-                    "Ebook_ISBN": task["Ebook_ISBN"],
-                    "Title Name": task["Title Name"],
-                    "Type": task["Type"],
-                    "Total UOM": done_uom,
-                    "Stage": task["Stage"],
-                    "Task": task["Task"],
-                    "Due Date": task["Due Date"],
-                    "Assignee": worker,
-                    "Start Time": task["Start Time"],
-                    "End Time": end_dt.strftime("%H:%M:%S"),
-                    "Hours": hrs,
-                    "Efficiency %": eff,
-                    "Remarks": remarks or "Completed"
-                }])
-                db["logs"] = pd.concat([new_log, db["logs"]], ignore_index=True)
-
-                idx = task["row_idx"]
-                db["inventory"].loc[idx, "Status"] = "Completed"
-                db["inventory"].loc[idx, "End Time"] = end_dt.strftime("%H:%M:%S")
-                del db["active_tasks"][worker]
-                st.success("Task completed & logged!")
-                st.rerun()
+            idx = task["row_idx"]
+            db["inventory"].loc[idx, "Status"] = "Completed"
+            db["inventory"].loc[idx, "End Time"] = end_dt.strftime("%H:%M:%S")
+            del db["active_tasks"][worker]
+            st.success("Task completed & logged!")
+            st.rerun()
+    else:
+        pending_df = db["inventory"][db["inventory"]["Status"] == "Pending"]
+        if pending_df.empty:
+            st.warning("No pending items in Inventory Sheet. Upload or add rows in the Inventory Sheet tab.")
         else:
-            pending_df = db["inventory"][db["inventory"]["Status"] == "Pending"]
-            if pending_df.empty:
-                st.warning("No pending items in Inventory Sheet. Upload or add rows in the Inventory Sheet tab.")
-            else:
-                proj = st.selectbox("1. Project ID& Name", pending_df["Project ID& Name"].unique())
-                isbn_df = pending_df[pending_df["Project ID& Name"] == proj]
-                isbn = st.selectbox("2. Ebook_ISBN", isbn_df["Ebook_ISBN"].unique())
-                title_df = isbn_df[isbn_df["Ebook_ISBN"] == isbn]
-                title_choice = st.selectbox("3. Title Name", title_df["Title Name"].tolist())
+            proj = r1_c2.selectbox("1. Project ID& Name", pending_df["Project ID& Name"].unique())
+            isbn_df = pending_df[pending_df["Project ID& Name"] == proj]
+            isbn = r1_c3.selectbox("2. Ebook_ISBN", isbn_df["Ebook_ISBN"].unique())
 
-                row_idx = title_df[title_df["Title Name"] == title_choice].index[0]
-                row_data = db["inventory"].loc[row_idx]
+            # Horizontal Row 2: Title Name | Stage | Task
+            r2_c1, r2_c2, r2_c3 = st.columns([2.2, 1.1, 1.4])
+            title_df = isbn_df[isbn_df["Ebook_ISBN"] == isbn]
+            title_choice = r2_c1.selectbox("3. Title Name", title_df["Title Name"].tolist())
 
-                c_s, c_t = st.columns(2)
-                stage_idx = STAGE_OPTIONS.index(row_data["Stage"]) if row_data["Stage"] in STAGE_OPTIONS else 0
-                task_idx = TASK_OPTIONS.index(row_data["Task"]) if row_data["Task"] in TASK_OPTIONS else 0
-                stage_val = c_s.selectbox("4. Stage", STAGE_OPTIONS, index=stage_idx)
-                task_val = c_t.selectbox("5. Task", TASK_OPTIONS, index=task_idx)
+            row_idx = title_df[title_df["Title Name"] == title_choice].index[0]
+            row_data = db["inventory"].loc[row_idx]
 
-                st.caption(
-                    f"Type: **{row_data['Type']}** | Total UOM: **{row_data['Total UOM']}** | "
-                    f"Due Date: **{row_data['Due Date']}** | 1-Shift Target: **{row_data['Target']}**"
-                )
+            stage_idx = STAGE_OPTIONS.index(row_data["Stage"]) if row_data["Stage"] in STAGE_OPTIONS else 0
+            task_idx = TASK_OPTIONS.index(row_data["Task"]) if row_data["Task"] in TASK_OPTIONS else 0
+            stage_val = r2_c2.selectbox("4. Stage", STAGE_OPTIONS, index=stage_idx)
+            task_val = r2_c3.selectbox("5. Task", TASK_OPTIONS, index=task_idx)
 
-                if st.button("Start Task & Log Start Time", type="primary"):
-                    now_dt = datetime.now()
-                    db["inventory"].loc[row_idx, "Status"] = "In Progress"
-                    db["inventory"].loc[row_idx, "Assignee"] = worker
-                    db["inventory"].loc[row_idx, "Stage"] = stage_val
-                    db["inventory"].loc[row_idx, "Task"] = task_val
-                    db["inventory"].loc[row_idx, "Start Time"] = now_dt.strftime("%H:%M:%S")
+            # Horizontal Row 3: Metadata summary on left + Start Button on right
+            r3_c1, r3_c2 = st.columns([3.2, 1.5])
+            r3_c1.info(
+                f"Type: **{row_data['Type']}**  |  Total UOM: **{row_data['Total UOM']}**  |  "
+                f"Due Date: **{row_data['Due Date']}**  |  1-Shift Target: **{row_data['Target']}**"
+            )
+            r3_c2.markdown("<div style='height: 6px;'></div>", unsafe_allow_html=True)
+            if r3_c2.button("▶ Start Task & Log Start Time", type="primary", use_container_width=True):
+                now_dt = datetime.now()
+                db["inventory"].loc[row_idx, "Status"] = "In Progress"
+                db["inventory"].loc[row_idx, "Assignee"] = worker
+                db["inventory"].loc[row_idx, "Stage"] = stage_val
+                db["inventory"].loc[row_idx, "Task"] = task_val
+                db["inventory"].loc[row_idx, "Start Time"] = now_dt.strftime("%H:%M:%S")
 
-                    db["active_tasks"][worker] = {
-                        "row_idx": row_idx,
-                        "Project ID& Name": proj,
-                        "Ebook_ISBN": isbn,
-                        "Title Name": title_choice,
-                        "Type": row_data["Type"],
-                        "Total UOM": row_data["Total UOM"],
-                        "Stage": stage_val,
-                        "Task": task_val,
-                        "Due Date": row_data["Due Date"],
-                        "Target": row_data["Target"],
-                        "Start Time": now_dt.strftime("%H:%M:%S"),
-                        "Start Full": now_dt.strftime("%Y-%m-%d %H:%M:%S"),
-                    }
-                    st.rerun()
+                db["active_tasks"][worker] = {
+                    "row_idx": row_idx,
+                    "Project ID& Name": proj,
+                    "Ebook_ISBN": isbn,
+                    "Title Name": title_choice,
+                    "Type": row_data["Type"],
+                    "Total UOM": row_data["Total UOM"],
+                    "Stage": stage_val,
+                    "Task": task_val,
+                    "Due Date": row_data["Due Date"],
+                    "Target": row_data["Target"],
+                    "Start Time": now_dt.strftime("%H:%M:%S"),
+                    "Start Full": now_dt.strftime("%Y-%m-%d %H:%M:%S"),
+                }
+                st.rerun()
 
-    with right:
-        st.subheader("Live Team Occupancy (Occupied vs Idle)")
-        for person in ASSIGNEE_LIST:
-            if person in db["active_tasks"]:
-                t = db["active_tasks"][person]
-                st.warning(f"**{person}** — OCCUPIED ({t['Ebook_ISBN']} | {t['Stage']} - {t['Task']})")
-            else:
-                label = "Team Lead • Idle" if person == "Mathiyazhagan" else "IDLE"
-                st.success(f"**{person}** — {label}")
+    # ==================== BOTTOM SECTION: LIVE TEAM OCCUPANCY ====================
+    st.divider()
+    st.subheader("Live Team Occupancy (Occupied vs Idle)")
+
+    occ_rows = []
+    for person in ASSIGNEE_LIST:
+        role_txt = "Team Lead" if person == "Mathiyazhagan" else "Resource"
+        if person in db["active_tasks"]:
+            t = db["active_tasks"][person]
+            occ_rows.append({
+                "Assignee": person,
+                "Role": role_txt,
+                "Status": "OCCUPIED",
+                "Project ID& Name": t["Project ID& Name"],
+                "Ebook_ISBN": t["Ebook_ISBN"],
+                "Title Name": t["Title Name"],
+                "Stage": t["Stage"],
+                "Task": t["Task"],
+                "Start Time": t["Start Time"]
+            })
+        else:
+            occ_rows.append({
+                "Assignee": person,
+                "Role": role_txt,
+                "Status": "IDLE",
+                "Project ID& Name": "-",
+                "Ebook_ISBN": "-",
+                "Title Name": "-",
+                "Stage": "-",
+                "Task": "-",
+                "Start Time": "-"
+            })
+
+    occ_df = pd.DataFrame(occ_rows)
+    st.dataframe(occ_df, use_container_width=True, hide_index=True)
 
 # ==================== TAB 2: INVENTORY SHEET ====================
 with tab2:
     st.subheader("Production Inventory Sheet")
 
-    # Sample Template Download
     sample_df = pd.DataFrame([
         {
             "Project ID& Name": "Scholastic_Magazine_26_27",
@@ -275,11 +304,10 @@ with tab2:
     st.download_button(
         label="Download Sample Inventory Template (.xlsx)",
         data=buf_tpl.getvalue(),
-        file_name="ePubPro_Inventory_Template.xlsx",
+        file_name="DT_eBook_Inventory_Template.xlsx",
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     )
 
-    # Upload Inventory File
     uploaded = st.file_uploader("Upload Inventory Excel (.xlsx) or CSV (.csv)", type=["xlsx", "csv"])
     if uploaded:
         new_df = pd.read_csv(uploaded) if uploaded.name.endswith(".csv") else pd.read_excel(uploaded)
@@ -289,7 +317,6 @@ with tab2:
         db["inventory"] = pd.concat([db["inventory"], new_df], ignore_index=True)
         st.success(f"Imported {len(new_df)} rows into Inventory!")
 
-    # Add Single Row Form
     with st.expander("+ Add Single Title Row Manually"):
         with st.form("add_row_form"):
             c1, c2, c3 = st.columns(3)
@@ -331,7 +358,7 @@ with tab2:
         "Project ID& Name", "Ebook_ISBN", "Title Name", "Type", "Total UOM",
         "Stage", "Task", "Due Date", "Assignee", "Start Time", "End Time", "Status"
     ]
-    st.dataframe(db["inventory"][display_cols], use_container_width=True)
+    st.dataframe(db["inventory"][display_cols], use_container_width=True, hide_index=True)
 
 # ==================== TAB 3: PRODUCTIVITY REPORTS ====================
 with tab3:
@@ -355,7 +382,7 @@ with tab3:
             logs_df = logs_df[logs_df["Assignee"] == assignee_filter]
 
         export_df = logs_df.drop(columns=["Date_dt"])
-        st.dataframe(export_df, use_container_width=True)
+        st.dataframe(export_df, use_container_width=True, hide_index=True)
 
         buf = io.BytesIO()
         with pd.ExcelWriter(buf, engine="openpyxl") as writer:
@@ -363,8 +390,14 @@ with tab3:
         st.download_button(
             label=f"Download {period} Report (.xlsx)",
             data=buf.getvalue(),
-            file_name=f"ePubPro_{period}_Report.xlsx",
+            file_name=f"DT_eBook_{period}_Report.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         )
     else:
         st.info("No completed tasks logged yet. Complete a task in Task Workspace to see reports.")
+'''
+
+with open("app-v2.py", "w", encoding="utf-8") as f:
+    f.write(app_py_code)
+
+print("Generated app-v2.py successfully!")
