@@ -6,6 +6,8 @@
   <title>DT(eBook) - Productivity Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- SheetJS library to read & write .xls and .xlsx Excel files directly in browser -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; color: #0f172a; }
@@ -59,7 +61,6 @@
   <!-- ==================== CLEAN MODERN CENTERED LOGIN SCREEN ==================== -->
   <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-100 via-blue-50 to-indigo-100">
     <div class="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden">
-      <!-- Top Brand Header -->
       <div class="bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 px-8 py-7 text-center text-white">
         <div class="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/25 flex items-center justify-center mx-auto mb-3 shadow-inner">
           <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -69,7 +70,6 @@
         <h1 class="text-xl font-bold tracking-tight">DT(eBook) - Productivity Tracker</h1>
       </div>
 
-      <!-- Clean Form Body -->
       <div class="p-8">
         <h2 class="text-lg font-bold text-slate-800 mb-5 text-center">Team Sign In</h2>
 
@@ -120,7 +120,7 @@
             Task Workspace
           </button>
           <button type="button" onclick="switchTab('inventory')" id="tabBtn-inventory" class="text-slate-600 hover:text-slate-900 h-full px-1 text-sm flex items-center gap-2">
-            Inventory Sheet (Google Sheet Link)
+            Inventory Sheet (Excel / CSV)
           </button>
           <button type="button" onclick="switchTab('projects')" id="tabBtn-projects" class="hidden text-slate-600 hover:text-slate-900 h-full px-1 text-sm flex items-center gap-2">
             Project &amp; Task Master (Admin)
@@ -156,7 +156,6 @@
 
       <!-- ==================== TAB 1: TASK WORKSPACE ==================== -->
       <section id="tab-workspace" class="space-y-5">
-        <!-- Compact Top KPI Strip -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div class="bg-white px-4 py-3 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
             <div>
@@ -325,25 +324,28 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 2: INVENTORY SHEET (GOOGLE SHEET LINK + DUE DATE PRIORITY) ==================== -->
+      <!-- ==================== TAB 2: INVENTORY SHEET (XLS / XLSX / CSV + GOOGLE SHEET) ==================== -->
       <section id="tab-inventory" class="hidden space-y-5">
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
             <div>
               <h2 class="text-lg font-bold text-slate-900">Production Inventory Sheet (Sorted by Client Due Date)</h2>
-              <p class="text-xs text-slate-500">Connect a **Google Sheet Link** or paste/upload rows — inventory automatically sorts by earliest **Client Due Date**.</p>
+              <p class="text-xs text-slate-500">Upload **Excel (.xls / .xlsx)** or **CSV (.csv)** files directly — sorted automatically by earliest **Client Due Date**.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="downloadExcelTemplate()" class="px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg border border-slate-300">
+                ↓ Sample Excel Template (.xlsx)
+              </button>
+              <label class="px-3 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer shadow-sm">
+                ↑ Upload Excel (.xls / .xlsx) or CSV
+                <input type="file" id="spreadsheetUploadInput" accept=".xls,.xlsx,.csv" onchange="handleSpreadsheetUpload(event)" class="hidden" />
+              </label>
               <button type="button" onclick="toggleGoogleSheetModal(true)" class="px-3 py-2 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg shadow-sm">
-                🔗 Import from Google Sheet Link
+                🔗 Google Sheet Link
               </button>
               <button type="button" onclick="toggleBulkModal(true)" class="px-3 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm">
                 📋 Bulk Paste ISBN &amp; Titles
               </button>
-              <label class="px-3 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer shadow-sm">
-                ↑ Upload CSV File
-                <input type="file" id="csvUploadInput" accept=".csv" onchange="handleCsvUpload(event)" class="hidden" />
-              </label>
               <button type="button" onclick="toggleAddModal(true)" class="px-3 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm">
                 + Add Single Row
               </button>
@@ -454,8 +456,11 @@
                 <option value="ALL">All Assignees</option>
               </select>
 
-              <button type="button" onclick="exportReportCsv()" class="px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm">
-                ↓ Export Report (CSV / Excel)
+              <button type="button" onclick="exportReportExcel()" class="px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm">
+                ↓ Export Report (.xlsx)
+              </button>
+              <button type="button" onclick="exportReportCsv()" class="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg">
+                ↓ Export (.csv)
               </button>
             </div>
           </div>
@@ -561,16 +566,15 @@
       </div>
 
       <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600 mb-4 space-y-1">
-        <div><strong>How to share your Google Sheet:</strong></div>
-        <div>1. Open your Google Sheet &rarr; Click <strong>Share</strong> (top-right) &rarr; Change General Access to <strong>"Anyone with the link" (Viewer)</strong>.</div>
-        <div>2. Ensure columns include: <code>Project ID&amp; Name</code>, <code>Ebook_ISBN</code>, <code>Title Name</code>, <code>Type</code>, <code>Total UOM</code>, <code>Stage</code>, <code>Task</code>, <code>Client Due Date</code> (or <code>Due Date</code>).</div>
+        <div><strong>If your company network blocks direct Google Sheet links:</strong></div>
+        <div>• Download your Google Sheet as <strong>Excel (.xlsx / .xls)</strong> or <strong>CSV</strong> and click <strong>"↑ Upload Excel (.xls / .xlsx) or CSV"</strong>, OR copy rows and use <strong>"📋 Bulk Paste ISBN &amp; Titles"</strong>.</div>
       </div>
 
       <form onsubmit="handleGoogleSheetImport(event)" class="space-y-3 text-xs">
         <div>
           <label class="block font-semibold text-slate-700 mb-1">Paste Google Sheet URL</label>
           <input type="url" id="gsheetUrlInput" required
-            placeholder="https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit"
+            placeholder="https://docs.google.com/spreadsheets/d/..."
             class="w-full px-3 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-xs" />
         </div>
         <div class="flex items-center gap-2">
@@ -1420,43 +1424,26 @@
       document.getElementById("kpiIdle").textContent = idleCount;
     }
 
-    function toggleGoogleSheetModal(show) {
-      document.getElementById("googleSheetModal").classList.toggle("hidden", !show);
-      document.getElementById("gsheetStatusMsg").classList.add("hidden");
-    }
-
-    function extractGoogleSheetCsvUrl(rawUrl) {
-      const match = rawUrl.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
-      if (!match) return null;
-      const sheetId = match[1];
-      const gidMatch = rawUrl.match(/gid=([0-9]+)/);
-      const gidParam = gidMatch ? `&gid=${gidMatch[1]}` : "";
-      return `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv${gidParam}`;
-    }
-
-    function parseCsvLine(line) {
-      const result = [];
-      let cur = "";
-      let inQuotes = false;
-      for (let i = 0; i < line.length; i++) {
-        const ch = line[i];
-        if (ch === '"') {
-          inQuotes = !inQuotes;
-        } else if (ch === "," && !inQuotes) {
-          result.push(cur.trim());
-          cur = "";
-        } else {
-          cur += ch;
+    // ==================== DATE & SPREADSHEET ROW MAPPER (.XLS, .XLSX, .CSV) ====================
+    function normalizeDateString(rawDate) {
+      if (rawDate === null || rawDate === undefined || rawDate === "") return "";
+      // Handle Excel serial date numbers (e.g., 46361)
+      if (typeof rawDate === "number" && rawDate > 20000) {
+        const utcDays = Math.floor(rawDate - 25569);
+        const dateObj = new Date(utcDays * 86400 * 1000);
+        if (!isNaN(dateObj.getTime())) {
+          return dateObj.toISOString().split("T")[0];
         }
       }
-      result.push(cur.trim());
-      return result;
-    }
-
-    function normalizeDateString(rawDate) {
-      if (!rawDate) return "";
-      const s = rawDate.trim();
+      const s = String(rawDate).trim();
       if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      // Handle DD/MM/YYYY or DD-MM-YYYY
+      const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (dmy) {
+        const day = dmy[1].padStart(2, "0");
+        const mon = dmy[2].padStart(2, "0");
+        return `${dmy[3]}-${mon}-${day}`;
+      }
       const d = new Date(s);
       if (!isNaN(d.getTime())) {
         return d.toISOString().split("T")[0];
@@ -1464,28 +1451,9 @@
       return s;
     }
 
-    async function fetchAndProcessGoogleSheet(url, replaceExisting) {
-      const csvUrl = extractGoogleSheetCsvUrl(url);
-      if (!csvUrl) {
-        throw new Error("Invalid Google Sheet URL. Make sure it contains /spreadsheets/d/...");
-      }
-
-      const resp = await fetch(csvUrl);
-      if (!resp.ok) {
-        throw new Error("Unable to fetch Google Sheet. Please set Sheet Share access to 'Anyone with the link (Viewer)'.");
-      }
-
-      const csvText = await resp.text();
-      if (csvText.trim().startsWith("<!DOCTYPE html>")) {
-        throw new Error("Google Sheet is private. Change Share permission to 'Anyone with the link' and try again.");
-      }
-
-      const lines = csvText.split(/\r?\n/).filter(l => l.trim());
-      if (lines.length < 2) {
-        throw new Error("The Google Sheet appears to be empty.");
-      }
-
-      const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
+    function mapRowsToInventory(rows2D, sourcePrefix) {
+      if (!rows2D || rows2D.length < 2) return [];
+      const headers = rows2D[0].map(h => String(h || "").toLowerCase().trim());
       const findCol = (keywords) => headers.findIndex(h => keywords.some(k => h.includes(k)));
 
       const idxProj = findCol(["project"]);
@@ -1501,37 +1469,125 @@
 
       const pm = getProjectMaster();
       const defaultProj = Object.keys(pm)[0] || "P16335375_Haremi Ltd : Haremi_FL_ePub_Remediation";
-      const importedRows = [];
+      const mapped = [];
 
-      for (let i = 1; i < lines.length; i++) {
-        const cols = parseCsvLine(lines[i]);
-        const proj = (idxProj !== -1 && cols[idxProj]) ? cols[idxProj] : defaultProj;
-        const isbn = (idxIsbn !== -1 && cols[idxIsbn]) ? cols[idxIsbn] : "";
-        const title = (idxTitle !== -1 && cols[idxTitle]) ? cols[idxTitle] : "";
+      for (let i = 1; i < rows2D.length; i++) {
+        const cols = rows2D[i];
+        if (!cols || cols.length === 0) continue;
+
+        const proj = (idxProj !== -1 && cols[idxProj]) ? String(cols[idxProj]).trim() : (cols[0] ? String(cols[0]).trim() : defaultProj);
+        const isbn = (idxIsbn !== -1 && cols[idxIsbn]) ? String(cols[idxIsbn]).trim() : (cols[1] ? String(cols[1]).trim() : "");
+        const title = (idxTitle !== -1 && cols[idxTitle]) ? String(cols[idxTitle]).trim() : (cols[2] ? String(cols[2]).trim() : "");
         if (!isbn && !title) continue;
 
         const targetVal = (pm[proj] && pm[proj].target) ? pm[proj].target : 100;
         const defTask = (pm[proj] && pm[proj].tasks && pm[proj].tasks.length) ? pm[proj].tasks[0] : "Pagination";
-        const rawDue = (idxDue !== -1 && cols[idxDue]) ? cols[idxDue] : "";
-        const rawStatus = (idxStatus !== -1 && cols[idxStatus]) ? cols[idxStatus] : "Pending";
+        const rawDue = (idxDue !== -1) ? cols[idxDue] : (cols[7] || "");
+        const rawStatus = (idxStatus !== -1 && cols[idxStatus]) ? String(cols[idxStatus]).trim() : "Pending";
+        const rawUom = (idxUom !== -1) ? cols[idxUom] : (cols[4] || 50);
 
-        importedRows.push({
-          id: "INV-GS-" + Date.now() + "-" + i,
-          project: proj,
+        mapped.push({
+          id: `${sourcePrefix}-${Date.now()}-${i}`,
+          project: proj || defaultProj,
           isbn: isbn || "ISBN-NA",
           title: title || "Untitled",
-          type: (idxType !== -1 && cols[idxType]) ? cols[idxType] : "Pages",
-          uom: (idxUom !== -1 && parseInt(cols[idxUom], 10)) ? parseInt(cols[idxUom], 10) : 50,
-          stage: (idxStage !== -1 && cols[idxStage]) ? cols[idxStage] : "Alpha",
-          task: (idxTask !== -1 && cols[idxTask]) ? cols[idxTask] : defTask,
+          type: (idxType !== -1 && cols[idxType]) ? String(cols[idxType]).trim() : (cols[3] ? String(cols[3]).trim() : "Pages"),
+          uom: parseInt(rawUom, 10) || 50,
+          stage: (idxStage !== -1 && cols[idxStage]) ? String(cols[idxStage]).trim() : (cols[5] ? String(cols[5]).trim() : "Alpha"),
+          task: (idxTask !== -1 && cols[idxTask]) ? String(cols[idxTask]).trim() : (cols[6] ? String(cols[6]).trim() : defTask),
           dueDate: normalizeDateString(rawDue),
-          assignee: (idxAssignee !== -1 && cols[idxAssignee]) ? cols[idxAssignee] : "",
+          assignee: (idxAssignee !== -1 && cols[idxAssignee]) ? String(cols[idxAssignee]).trim() : "",
           startTime: "",
           endTime: "",
           target: targetVal,
           status: ["Pending", "In Progress", "RFD", "Completed", "HOLD", "Rejected"].includes(rawStatus) ? rawStatus : "Pending"
         });
       }
+      return mapped;
+    }
+
+    // Direct .XLS, .XLSX, and .CSV File Upload Handler
+    function handleSpreadsheetUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: "array" });
+          const firstSheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[firstSheetName];
+          const rows2D = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
+
+          const importedRows = mapRowsToInventory(rows2D, "INV-XLS");
+          if (importedRows.length === 0) {
+            alert("No valid rows found in the uploaded file. Please check column headers.");
+            return;
+          }
+
+          const currentInv = getInventory();
+          saveInventory([...currentInv, ...importedRows]);
+          window.refreshAllViews();
+          alert(`Successfully uploaded ${importedRows.length} rows from "${file.name}" and sorted by Client Due Date!`);
+        } catch (err) {
+          alert("Error reading Excel/CSV file: " + err.message);
+        } finally {
+          event.target.value = "";
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // Download Sample Excel (.xlsx) Template
+    function downloadExcelTemplate() {
+      const sampleRows = [
+        ["Project ID& Name", "Ebook_ISBN", "Title Name", "Type", "Total UOM", "Stage", "Task", "Client Due Date", "Assignee", "Start Time", "End Time", "Status"],
+        ["P16335375_Haremi Ltd : Haremi_FL_ePub_Remediation", "978-1-789-44130", "Florida Science Grade 8", "Pages", 220, "Alpha", "Pagination", "2026-12-06", "", "", "", "Pending"],
+        ["P27335887_Canadian_Scholars_QTI_Oct2026", "978-1-773-38105", "Psychology QTI Assessment", "Questions", 150, "Alpha", "Canvas", "2026-12-07", "", "", "", "Pending"],
+        ["P27335773_MHE_NA_B-Print_GK-G5_SC_FPL", "978-0-076-88205", "MHE Grade 3 Science FPL", "Pages", 310, "Alpha", "Pagination", "2026-12-08", "", "", "", "Pending"]
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(sampleRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Inventory");
+      XLSX.writeFile(wb, "DT_eBook_Inventory_Template.xlsx");
+    }
+
+    // ==================== GOOGLE SHEET LINK IMPORT ====================
+    function toggleGoogleSheetModal(show) {
+      document.getElementById("googleSheetModal").classList.toggle("hidden", !show);
+      document.getElementById("gsheetStatusMsg").classList.add("hidden");
+    }
+
+    function extractGoogleSheetCsvUrl(rawUrl) {
+      const match = rawUrl.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      if (!match) return null;
+      const sheetId = match[1];
+      const gidMatch = rawUrl.match(/gid=([0-9]+)/);
+      const gidParam = gidMatch ? `&gid=${gidMatch[1]}` : "";
+      return `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv${gidParam}`;
+    }
+
+    async function fetchAndProcessGoogleSheet(url, replaceExisting) {
+      const csvUrl = extractGoogleSheetCsvUrl(url);
+      if (!csvUrl) {
+        throw new Error("Invalid Google Sheet URL. Make sure it contains /spreadsheets/d/...");
+      }
+
+      const resp = await fetch(csvUrl);
+      if (!resp.ok) {
+        throw new Error("Blocked by Google Workspace / CORS. Please download your Google Sheet as Excel (.xlsx / .xls) and click 'Upload Excel (.xls / .xlsx) or CSV'.");
+      }
+
+      const csvText = await resp.text();
+      if (csvText.trim().startsWith("<!DOCTYPE html>")) {
+        throw new Error("Google Sheet is restricted. Download it as .xlsx/.xls and use 'Upload Excel (.xls / .xlsx) or CSV'.");
+      }
+
+      const workbook = XLSX.read(csvText, { type: "string" });
+      const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rows2D = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
+      const importedRows = mapRowsToInventory(rows2D, "INV-GS");
 
       let currentInv = getInventory();
       if (replaceExisting) {
@@ -1745,49 +1801,6 @@
       window.refreshAllViews();
     }
 
-    function handleCsvUpload(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
-        const inv = getInventory();
-        const pm = getProjectMaster();
-        let added = 0;
-
-        for (let i = 1; i < lines.length; i++) {
-          const cols = parseCsvLine(lines[i]);
-          if (cols.length >= 3) {
-            const proj = cols[0];
-            const targetVal = (pm[proj] && pm[proj].target) ? pm[proj].target : 100;
-            const defTask = (pm[proj] && pm[proj].tasks && pm[proj].tasks.length) ? pm[proj].tasks[0] : "Pagination";
-
-            inv.push({
-              id: "INV-CSV-" + Date.now() + "-" + i,
-              project: proj,
-              isbn: cols[1] || "-",
-              title: cols[2] || "Untitled",
-              type: cols[3] || "Pages",
-              uom: parseInt(cols[4], 10) || 50,
-              stage: cols[5] || "Alpha",
-              task: cols[6] || defTask,
-              dueDate: normalizeDateString(cols[7] || ""),
-              assignee: cols[8] || "",
-              startTime: cols[9] || "",
-              endTime: cols[10] || "",
-              target: targetVal,
-              status: "Pending"
-            });
-            added++;
-          }
-        }
-        saveInventory(inv);
-        window.refreshAllViews();
-        alert(`Successfully imported ${added} rows sorted by Client Due Date!`);
-      };
-      reader.readAsText(file);
-    }
-
     function renderProjectMasterTable() {
       if (!isAdmin()) return;
       const pm = getProjectMaster();
@@ -1974,6 +1987,36 @@
         `;
         logBody.appendChild(tr);
       });
+    }
+
+    function exportReportExcel() {
+      const logs = getFilteredLogsForReport();
+      const rows = [
+        ["Project ID& Name", "Ebook_ISBN", "Title Name", "Type", "Total UOM", "Stage", "Task", "Client Due Date", "Assignee", "Start Time", "End Time", "Status", "Duration (Hrs)", "Efficiency %", "Remarks"]
+      ];
+      logs.forEach(l => {
+        rows.push([
+          l.project,
+          l.isbn,
+          l.title,
+          l.type,
+          l.uom,
+          l.stage,
+          l.task,
+          l.dueDate || "",
+          l.assignee,
+          new Date(l.startTime).toLocaleTimeString(),
+          new Date(l.endTime).toLocaleTimeString(),
+          l.status || "Completed",
+          l.durationHours,
+          `${l.efficiency}%`,
+          l.remarks
+        ]);
+      });
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Productivity_Report");
+      XLSX.writeFile(wb, `DT_eBook_Report_${currentReportPeriod.toUpperCase()}_${new Date().toISOString().split("T")[0]}.xlsx`);
     }
 
     function exportReportCsv() {
