@@ -193,7 +193,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
             <div>
               <h3 class="text-sm font-bold text-slate-900">Task Entry Sheet (Single Horizontal Row)</h3>
-              <p class="text-[11px] text-slate-500">Multiple resources can work on the same ISBN/Title simultaneously for different Tasks. Only the active/completed Task for that Title is hidden.</p>
+              <p class="text-[11px] text-slate-500">Selecting <strong>All Task</strong> locks the entire Title/ISBN for all resources; selecting an individual Task hides <strong>All Task</strong> and only blocks that specific Task.</p>
             </div>
             <div class="flex items-center gap-2">
               <span class="text-xs text-slate-500">1-Shift Target: <strong id="infoTargetInline" class="text-slate-800">-</strong></span>
@@ -732,7 +732,6 @@
 
     const STAGE_OPTIONS = ["Alpha", "Beta", "Gold", "Alpha Update"];
 
-    // Permanent Master Key (Never reset on code updates; includes "All Task" across projects)
     const MASTER_STORAGE_KEY = "dt_ebook_project_master_permanent";
     const INV_STORAGE_KEY = "dt_ebook_inventory_permanent";
     const ACTIVE_STORAGE_KEY = "dt_ebook_active_permanent";
@@ -827,7 +826,6 @@
       });
     }
 
-    // Automatic Migration from older storage keys so user edits are never lost
     function migrateIfNeeded(permKey, legacyKeys, fallbackData, isSortedList) {
       let raw = localStorage.getItem(permKey);
       if (!raw) {
@@ -851,7 +849,6 @@
 
     function getProjectMaster() {
       const pm = migrateIfNeeded(MASTER_STORAGE_KEY, ["dt_ebook_pm_v4", "dt_ebook_pm_v3", "dt_ebook_pm_v2"], DEFAULT_PROJECT_MASTER, false);
-      // Ensure "All Task" is present in every project if not already there
       let changed = false;
       Object.keys(pm).forEach(p => {
         if (pm[p] && Array.isArray(pm[p].tasks) && !pm[p].tasks.includes("All Task")) {
@@ -978,10 +975,15 @@
       STAGE_OPTIONS.forEach(s => invStageFilter.innerHTML += `<option value="${s}">${s}</option>`);
     }
 
-    // ==================== PER-TITLE TASK AVAILABILITY LOGIC ====================
-    // Checks which tasks are ALREADY running or completed for a specific (Project + ISBN + Title)
-    function getUnavailableTasksForTitle(project, isbn, title) {
-      const unavailable = new Set();
+    // ==================== MUTUAL EXCLUSION: "ALL TASK" VS INDIVIDUAL TASKS ====================
+    function isAllTaskName(taskName) {
+      return (taskName || "").trim().toLowerCase() === "all task";
+    }
+
+    // Returns { allTaskLocked: boolean, takenTasks: Set<string> } for a given (Project + ISBN + Title)
+    function getTitleTaskLockState(project, isbn, title) {
+      const takenTasks = new Set();
+      let allTaskLocked = false;
       const pNorm = (project || "").trim().toLowerCase();
       const iNorm = (isbn || "").trim().toLowerCase();
       const tNorm = (title || "").trim().toLowerCase();
@@ -993,11 +995,15 @@
             (t.isbn || "").trim().toLowerCase() === iNorm &&
             (t.title || "").trim().toLowerCase() === tNorm &&
             t.task) {
-          unavailable.add(t.task.trim().toLowerCase());
+          if (isAllTaskName(t.task)) {
+            allTaskLocked = true;
+          } else {
+            takenTasks.add(t.task.trim().toLowerCase());
+          }
         }
       });
 
-      // 2. Check inventory rows for this title that are already In Progress or Completed/RFD
+      // 2. Check inventory rows for this title that are already In Progress / Completed / RFD
       const inv = getInventory();
       inv.forEach(item => {
         if ((item.project || "").trim().toLowerCase() === pNorm &&
@@ -1005,15 +1011,36 @@
             (item.title || "").trim().toLowerCase() === tNorm) {
           const st = (item.status || "").trim();
           if ((st === "In Progress" || st === "Completed" || st === "RFD") && item.task) {
-            unavailable.add(item.task.trim().toLowerCase());
+            if (isAllTaskName(item.task)) {
+              allTaskLocked = true;
+            } else {
+              takenTasks.add(item.task.trim().toLowerCase());
+            }
           }
         }
       });
 
-      return unavailable;
+      return { allTaskLocked, takenTasks };
     }
 
-    function populateTaskDropdownForProject(projectName, selectElementId, selectedTaskValue, excludeSet) {
+    // A Title is visible ONLY IF "All Task" has NOT been picked/completed, AND at least one task remains available
+    function titleHasRemainingTasks(item) {
+      const state = getTitleTaskLockState(item.project, item.isbn, item.title);
+      if (state.allTaskLocked) return false;
+
+      const pm = getProjectMaster();
+      const matchedKey = Object.keys(pm).find(k => k.trim().toLowerCase() === (item.project || "").trim().toLowerCase());
+      const allProjectTasks = (matchedKey && pm[matchedKey].tasks) ? pm[matchedKey].tasks : ["All Task", "Pagination"];
+
+      // If any individual task has already been taken, "All Task" is automatically excluded too
+      const available = allProjectTasks.filter(t => {
+        if (isAllTaskName(t)) return state.takenTasks.size === 0;
+        return !state.takenTasks.has(t.trim().toLowerCase());
+      });
+      return available.length > 0;
+    }
+
+    function populateTaskDropdownForProject(projectName, selectElementId, selectedTaskValue, lockState) {
       const pm = getProjectMaster();
       const el = document.getElementById(selectElementId);
       el.innerHTML = "";
@@ -1024,13 +1051,18 @@
         tasks.unshift(selectedTaskValue);
       }
 
-      // Filter out tasks already taken/completed by another resource on this same Title
-      if (excludeSet && excludeSet.size > 0) {
-        tasks = tasks.filter(t => !excludeSet.has(t.trim().toLowerCase()));
+      if (lockState) {
+        if (lockState.allTaskLocked) {
+          // Rule 1: If "All Task" is selected/running/completed, NO tasks are visible to anyone
+          tasks = [];
+        } else if (lockState.takenTasks && lockState.takenTasks.size > 0) {
+          // Rule 2: If ANY individual task is already selected/running/completed, hide "All Task" AND hide the taken tasks
+          tasks = tasks.filter(t => !isAllTaskName(t) && !lockState.takenTasks.has(t.trim().toLowerCase()));
+        }
       }
 
       if (tasks.length === 0) {
-        el.innerHTML = `<option value="">-- All Tasks Taken --</option>`;
+        el.innerHTML = `<option value="">-- No Tasks Available --</option>`;
         return false;
       }
 
@@ -1145,32 +1177,30 @@
       return "bg-slate-100 text-slate-700";
     }
 
-    // ==================== MULTI-TASK PER TITLE VISIBILITY LOGIC ====================
-    // A Title remains visible in Project -> ISBN -> Title dropdown as long as AT LEAST ONE task
-    // configured for that Project is still available (not yet taken/completed on that Title).
-    function titleHasRemainingTasks(item) {
-      const pm = getProjectMaster();
-      const matchedKey = Object.keys(pm).find(k => k.trim().toLowerCase() === (item.project || "").trim().toLowerCase());
-      const allProjectTasks = (matchedKey && pm[matchedKey].tasks) ? pm[matchedKey].tasks : ["All Task", "Pagination"];
-      const unavailable = getUnavailableTasksForTitle(item.project, item.isbn, item.title);
-      return allProjectTasks.some(t => !unavailable.has(t.trim().toLowerCase()));
-    }
-
     function populateProjectDropdowns() {
       const pm = getProjectMaster();
       const inv = getInventory();
+
+      // Master list of all projects for Inventory & Modals
       const allProjects = [...new Set([...Object.keys(pm), ...inv.map(i => i.project)])];
+
+      // For Workspace dropdown: show projects that have at least one title with remaining unlocked tasks
+      const workspaceProjects = allProjects.filter(p => {
+        const projItems = inv.filter(i => (i.project || "").trim() === p.trim());
+        if (projItems.length === 0) return true; // Keep empty configured projects visible
+        return projItems.some(i => titleHasRemainingTasks(i));
+      });
 
       const selProj = document.getElementById("selProject");
       const prevVal = selProj.value;
       selProj.innerHTML = `<option value="">-- Project --</option>`;
-      allProjects.forEach(p => {
+      workspaceProjects.forEach(p => {
         const opt = document.createElement("option");
         opt.value = p;
         opt.textContent = p;
         selProj.appendChild(opt);
       });
-      if (allProjects.includes(prevVal)) selProj.value = prevVal;
+      if (workspaceProjects.includes(prevVal)) selProj.value = prevVal;
 
       const invProjFilter = document.getElementById("invProjectFilter");
       const prevFilter = invProjFilter.value;
@@ -1216,7 +1246,7 @@
         document.getElementById("infoTargetInline").textContent = `${pm[matchedKey].target} / shift`;
       }
 
-      // Show ISBN even if Resource 1 is working on one task of this title, so Resource 2 can pick another task
+      // Only show ISBNs whose titles still have unlocked tasks (hidden completely if All Task was picked)
       const inv = getInventory().filter(i => (i.project || "").trim() === proj.trim() && titleHasRemainingTasks(i));
       const isbns = [...new Set(inv.map(i => i.isbn))];
       isbns.forEach(isbn => {
@@ -1240,7 +1270,6 @@
       if (!isbn) return;
       const items = getInventory().filter(i => (i.project || "").trim() === proj.trim() && i.isbn === isbn && titleHasRemainingTasks(i));
 
-      // Deduplicate by Title Name so each Title shows once even if multiple task rows exist
       const seenTitles = new Set();
       items.forEach(item => {
         const tKey = (item.title || "").trim().toLowerCase();
@@ -1272,10 +1301,10 @@
       document.getElementById("inpTotalUom").value = item.uom;
       document.getElementById("selStage").value = item.stage || "Alpha";
 
-      // Exclude ONLY the tasks already running/completed on THIS Title so other tasks remain selectable
-      const unavailable = getUnavailableTasksForTitle(item.project, item.isbn, item.title);
-      const preferredTask = !unavailable.has((item.task || "").trim().toLowerCase()) ? item.task : null;
-      const hasAvailable = populateTaskDropdownForProject(item.project, "selTaskType", preferredTask, unavailable);
+      // Apply Mutual Exclusion lockState ("All Task" vs individual tasks)
+      const lockState = getTitleTaskLockState(item.project, item.isbn, item.title);
+      const preferredTask = (!lockState.allTaskLocked && !lockState.takenTasks.has((item.task || "").trim().toLowerCase())) ? item.task : null;
+      const hasAvailable = populateTaskDropdownForProject(item.project, "selTaskType", preferredTask, lockState);
 
       document.getElementById("inpDueDate").value = item.dueDate || "";
       document.getElementById("infoTargetInline").textContent = `${item.target} / shift`;
@@ -1292,7 +1321,7 @@
       btnStart.disabled = Boolean(activeTasks[targetAssignee]) || !hasAvailable;
     }
 
-    // ==================== START & COMPLETE TASK FLOW (PARALLEL TASKS ON SAME TITLE) ====================
+    // ==================== START & COMPLETE TASK FLOW ====================
     function startTask() {
       const assignee = document.getElementById("taskResourceSelect").value;
       const invId = document.getElementById("selTitleItem").value;
@@ -1314,10 +1343,20 @@
       const baseItem = inv.find(i => i.id === invId);
       if (!baseItem) return;
 
-      // Double-check this specific Task is not already taken on this Title
-      const unavailable = getUnavailableTasksForTitle(baseItem.project, baseItem.isbn, baseItem.title);
-      if (unavailable.has(chosenTask.trim().toLowerCase())) {
-        alert(`Task "${chosenTask}" is already in progress or completed for this title. Please select another task.`);
+      // Enforce mutual exclusion rules before starting
+      const lockState = getTitleTaskLockState(baseItem.project, baseItem.isbn, baseItem.title);
+      if (lockState.allTaskLocked) {
+        alert(`"All Task" is already selected or completed for this title. No further tasks can be started.`);
+        window.refreshAllViews();
+        return;
+      }
+      if (isAllTaskName(chosenTask) && lockState.takenTasks.size > 0) {
+        alert(`Individual tasks are already in progress/completed on this title, so "All Task" cannot be selected.`);
+        onTitleItemChange();
+        return;
+      }
+      if (lockState.takenTasks.has(chosenTask.trim().toLowerCase())) {
+        alert(`Task "${chosenTask}" is already in progress or completed for this title.`);
         onTitleItemChange();
         return;
       }
@@ -1325,8 +1364,6 @@
       const nowIso = new Date().toISOString();
       let targetRowId = baseItem.id;
 
-      // If the base inventory row is Pending/HOLD/Rejected and not yet used by another active task, claim it;
-      // otherwise spawn a dedicated task row for this Title + new Task so both resources are tracked cleanly!
       const isBaseFree = (baseItem.status === "Pending" || baseItem.status === "HOLD" || baseItem.status === "Rejected") &&
                          !Object.values(activeTasks).some(t => t.invId === baseItem.id);
 
