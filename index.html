@@ -153,7 +153,7 @@
       </div>
     </header>
 
-    <!-- Main Content Container (Full Width - No Horizontal Clipping) -->
+    <!-- Main Content Container -->
     <main class="flex-1 w-full mx-auto px-2 sm:px-4 py-4 space-y-4">
 
       <!-- ==================== TAB 1: TASK WORKSPACE ==================== -->
@@ -193,7 +193,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
             <div>
               <h3 class="text-sm font-bold text-slate-900">Task Entry Sheet (Single Horizontal Row)</h3>
-              <p class="text-[11px] text-slate-500">All non-completed Inventory titles appear automatically sorted by <strong>Client Due Date</strong>. Existing Status loads automatically.</p>
+              <p class="text-[11px] text-slate-500">Multiple resources can work on the same ISBN/Title simultaneously for different Tasks. Only the active/completed Task for that Title is hidden.</p>
             </div>
             <div class="flex items-center gap-2">
               <span class="text-xs text-slate-500">1-Shift Target: <strong id="infoTargetInline" class="text-slate-800">-</strong></span>
@@ -416,7 +416,7 @@
           <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
             <div>
               <h2 class="text-base font-bold text-slate-900">Project &amp; Task Master Configuration (Admin Only)</h2>
-              <p class="text-xs text-slate-500">Define which Tasks appear in the dropdown for each Project Name. Regular resources cannot modify this list.</p>
+              <p class="text-xs text-slate-500">Saved permanently in browser storage. Add new Projects or edit Tasks anytime — your changes stay locked across refreshes.</p>
             </div>
             <button type="button" onclick="toggleProjectModal(true)" class="px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm">
               + Add New Project &amp; Tasks
@@ -712,7 +712,7 @@
         <div>
           <label class="block font-semibold text-slate-700 mb-1">Allowed Tasks for this Project (One Task per line)</label>
           <textarea id="pmTasks" rows="7" required
-            placeholder="Pagination&#10;TOC (Content & Navigation)&#10;CCA&#10;Alt text&#10;Audio (If Applicable)&#10;Accessibility (NVDA)"
+            placeholder="All Task&#10;Pagination&#10;TOC (Content & Navigation)&#10;CCA&#10;Alt text&#10;Audio (If Applicable)&#10;Accessibility (NVDA)"
             class="w-full p-3 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
         </div>
         <div class="pt-2 flex justify-end gap-2">
@@ -732,10 +732,17 @@
 
     const STAGE_OPTIONS = ["Alpha", "Beta", "Gold", "Alpha Update"];
 
+    // Permanent Master Key (Never reset on code updates; includes "All Task" across projects)
+    const MASTER_STORAGE_KEY = "dt_ebook_project_master_permanent";
+    const INV_STORAGE_KEY = "dt_ebook_inventory_permanent";
+    const ACTIVE_STORAGE_KEY = "dt_ebook_active_permanent";
+    const LOGS_STORAGE_KEY = "dt_ebook_logs_permanent";
+
     const DEFAULT_PROJECT_MASTER = {
       "P16335375_Haremi Ltd : Haremi_FL_ePub_Remediation": {
         target: 80,
         tasks: [
+          "All Task",
           "Pagination",
           "TOC (Content & Navigation)",
           "CCA",
@@ -747,6 +754,7 @@
       "P27335887_Canadian_Scholars_QTI_Oct2026": {
         target: 100,
         tasks: [
+          "All Task",
           "Canvas",
           "Blackboard",
           "Brightspace",
@@ -756,6 +764,7 @@
       "P27335773_MHE_NA_B-Print_GK-G5_SC_FPL": {
         target: 150,
         tasks: [
+          "All Task",
           "Pagination",
           "TOC (Content & Navigation)",
           "Image Popup",
@@ -765,6 +774,7 @@
       "P27335912_MHE_DL_FPL_eBook_CA_NA": {
         target: 150,
         tasks: [
+          "All Task",
           "Pagination",
           "TOC (Content & Navigation)",
           "Image Popup",
@@ -774,6 +784,7 @@
       "P27335904_BH365_50Stars_Reading_Order": {
         target: 350,
         tasks: [
+          "All Task",
           "Accessibility(NVDA)"
         ]
       }
@@ -816,44 +827,65 @@
       });
     }
 
-    function getProjectMaster() {
-      const raw = localStorage.getItem("dt_ebook_pm_v4");
+    // Automatic Migration from older storage keys so user edits are never lost
+    function migrateIfNeeded(permKey, legacyKeys, fallbackData, isSortedList) {
+      let raw = localStorage.getItem(permKey);
       if (!raw) {
-        localStorage.setItem("dt_ebook_pm_v4", JSON.stringify(DEFAULT_PROJECT_MASTER));
-        return DEFAULT_PROJECT_MASTER;
+        for (const lk of legacyKeys) {
+          const old = localStorage.getItem(lk);
+          if (old) {
+            raw = old;
+            localStorage.setItem(permKey, old);
+            break;
+          }
+        }
       }
-      return JSON.parse(raw);
+      if (!raw) {
+        const initial = isSortedList ? sortByClientDueDate(fallbackData) : fallbackData;
+        localStorage.setItem(permKey, JSON.stringify(initial));
+        return initial;
+      }
+      const parsed = JSON.parse(raw);
+      return isSortedList ? sortByClientDueDate(parsed) : parsed;
+    }
+
+    function getProjectMaster() {
+      const pm = migrateIfNeeded(MASTER_STORAGE_KEY, ["dt_ebook_pm_v4", "dt_ebook_pm_v3", "dt_ebook_pm_v2"], DEFAULT_PROJECT_MASTER, false);
+      // Ensure "All Task" is present in every project if not already there
+      let changed = false;
+      Object.keys(pm).forEach(p => {
+        if (pm[p] && Array.isArray(pm[p].tasks) && !pm[p].tasks.includes("All Task")) {
+          pm[p].tasks.unshift("All Task");
+          changed = true;
+        }
+      });
+      if (changed) saveProjectMaster(pm);
+      return pm;
     }
     function saveProjectMaster(data) {
-      localStorage.setItem("dt_ebook_pm_v4", JSON.stringify(data));
+      localStorage.setItem(MASTER_STORAGE_KEY, JSON.stringify(data));
     }
 
     function getInventory() {
-      const raw = localStorage.getItem("dt_ebook_inv_v4");
-      if (!raw) {
-        const sorted = sortByClientDueDate(DEFAULT_INVENTORY);
-        localStorage.setItem("dt_ebook_inv_v4", JSON.stringify(sorted));
-        return sorted;
-      }
-      return sortByClientDueDate(JSON.parse(raw));
+      return migrateIfNeeded(INV_STORAGE_KEY, ["dt_ebook_inv_v4", "dt_ebook_inv_v3", "dt_ebook_inv_v2"], DEFAULT_INVENTORY, true);
     }
     function saveInventory(data) {
       const sorted = sortByClientDueDate(data);
-      localStorage.setItem("dt_ebook_inv_v4", JSON.stringify(sorted));
+      localStorage.setItem(INV_STORAGE_KEY, JSON.stringify(sorted));
     }
 
     function getActiveTasks() {
-      return JSON.parse(localStorage.getItem("dt_ebook_active_v4") || "{}");
+      return migrateIfNeeded(ACTIVE_STORAGE_KEY, ["dt_ebook_active_v4", "dt_ebook_active_v3", "dt_ebook_active_v2"], {}, false);
     }
     function saveActiveTasks(data) {
-      localStorage.setItem("dt_ebook_active_v4", JSON.stringify(data));
+      localStorage.setItem(ACTIVE_STORAGE_KEY, JSON.stringify(data));
     }
 
     function getLogs() {
-      return JSON.parse(localStorage.getItem("dt_ebook_logs_v4") || "[]");
+      return migrateIfNeeded(LOGS_STORAGE_KEY, ["dt_ebook_logs_v4", "dt_ebook_logs_v3", "dt_ebook_logs_v2"], [], false);
     }
     function saveLogs(data) {
-      localStorage.setItem("dt_ebook_logs_v4", JSON.stringify(data));
+      localStorage.setItem(LOGS_STORAGE_KEY, JSON.stringify(data));
     }
 
     window.currentUser = null;
@@ -916,11 +948,11 @@
     }
 
     function resetDemoData() {
-      if (confirm("Reset Project Master, Inventory, and Logs to default values?")) {
-        localStorage.removeItem("dt_ebook_pm_v4");
-        localStorage.removeItem("dt_ebook_inv_v4");
-        localStorage.removeItem("dt_ebook_active_v4");
-        localStorage.removeItem("dt_ebook_logs_v4");
+      if (confirm("WARNING: This will reset all your custom Projects, Tasks, Inventory, and Logs back to defaults. Continue?")) {
+        localStorage.removeItem(MASTER_STORAGE_KEY);
+        localStorage.removeItem(INV_STORAGE_KEY);
+        localStorage.removeItem(ACTIVE_STORAGE_KEY);
+        localStorage.removeItem(LOGS_STORAGE_KEY);
         localStorage.removeItem("dt_ebook_gsheet_url");
         alert("Reset complete.");
       }
@@ -946,24 +978,73 @@
       STAGE_OPTIONS.forEach(s => invStageFilter.innerHTML += `<option value="${s}">${s}</option>`);
     }
 
-    function populateTaskDropdownForProject(projectName, selectElementId, selectedTaskValue) {
+    // ==================== PER-TITLE TASK AVAILABILITY LOGIC ====================
+    // Checks which tasks are ALREADY running or completed for a specific (Project + ISBN + Title)
+    function getUnavailableTasksForTitle(project, isbn, title) {
+      const unavailable = new Set();
+      const pNorm = (project || "").trim().toLowerCase();
+      const iNorm = (isbn || "").trim().toLowerCase();
+      const tNorm = (title || "").trim().toLowerCase();
+
+      // 1. Check currently running active tasks across all resources
+      const activeTasks = getActiveTasks();
+      Object.values(activeTasks).forEach(t => {
+        if ((t.project || "").trim().toLowerCase() === pNorm &&
+            (t.isbn || "").trim().toLowerCase() === iNorm &&
+            (t.title || "").trim().toLowerCase() === tNorm &&
+            t.task) {
+          unavailable.add(t.task.trim().toLowerCase());
+        }
+      });
+
+      // 2. Check inventory rows for this title that are already In Progress or Completed/RFD
+      const inv = getInventory();
+      inv.forEach(item => {
+        if ((item.project || "").trim().toLowerCase() === pNorm &&
+            (item.isbn || "").trim().toLowerCase() === iNorm &&
+            (item.title || "").trim().toLowerCase() === tNorm) {
+          const st = (item.status || "").trim();
+          if ((st === "In Progress" || st === "Completed" || st === "RFD") && item.task) {
+            unavailable.add(item.task.trim().toLowerCase());
+          }
+        }
+      });
+
+      return unavailable;
+    }
+
+    function populateTaskDropdownForProject(projectName, selectElementId, selectedTaskValue, excludeSet) {
       const pm = getProjectMaster();
       const el = document.getElementById(selectElementId);
       el.innerHTML = "";
       const matchedKey = Object.keys(pm).find(k => k.trim().toLowerCase() === (projectName || "").trim().toLowerCase());
-      const tasks = (matchedKey && pm[matchedKey].tasks) ? [...pm[matchedKey].tasks] : ["Pagination"];
+      let tasks = (matchedKey && pm[matchedKey].tasks) ? [...pm[matchedKey].tasks] : ["All Task", "Pagination"];
+
       if (selectedTaskValue && !tasks.includes(selectedTaskValue)) {
         tasks.unshift(selectedTaskValue);
       }
+
+      // Filter out tasks already taken/completed by another resource on this same Title
+      if (excludeSet && excludeSet.size > 0) {
+        tasks = tasks.filter(t => !excludeSet.has(t.trim().toLowerCase()));
+      }
+
+      if (tasks.length === 0) {
+        el.innerHTML = `<option value="">-- All Tasks Taken --</option>`;
+        return false;
+      }
+
       tasks.forEach(t => {
         const opt = document.createElement("option");
         opt.value = t;
         opt.textContent = t;
         el.appendChild(opt);
       });
-      if (selectedTaskValue) {
+
+      if (selectedTaskValue && tasks.includes(selectedTaskValue)) {
         el.value = selectedTaskValue;
       }
+      return true;
     }
 
     function initAppShell() {
@@ -1064,9 +1145,15 @@
       return "bg-slate-100 text-slate-700";
     }
 
-    function isPickableItem(item) {
-      const st = (item.status || "Pending").trim();
-      return st !== "Completed" && st !== "In Progress";
+    // ==================== MULTI-TASK PER TITLE VISIBILITY LOGIC ====================
+    // A Title remains visible in Project -> ISBN -> Title dropdown as long as AT LEAST ONE task
+    // configured for that Project is still available (not yet taken/completed on that Title).
+    function titleHasRemainingTasks(item) {
+      const pm = getProjectMaster();
+      const matchedKey = Object.keys(pm).find(k => k.trim().toLowerCase() === (item.project || "").trim().toLowerCase());
+      const allProjectTasks = (matchedKey && pm[matchedKey].tasks) ? pm[matchedKey].tasks : ["All Task", "Pagination"];
+      const unavailable = getUnavailableTasksForTitle(item.project, item.isbn, item.title);
+      return allProjectTasks.some(t => !unavailable.has(t.trim().toLowerCase()));
     }
 
     function populateProjectDropdowns() {
@@ -1121,7 +1208,7 @@
 
       if (!proj) return;
 
-      populateTaskDropdownForProject(proj, "selTaskType", null);
+      populateTaskDropdownForProject(proj, "selTaskType", null, null);
 
       const pm = getProjectMaster();
       const matchedKey = Object.keys(pm).find(k => k.trim().toLowerCase() === proj.trim().toLowerCase());
@@ -1129,7 +1216,8 @@
         document.getElementById("infoTargetInline").textContent = `${pm[matchedKey].target} / shift`;
       }
 
-      const inv = getInventory().filter(i => (i.project || "").trim() === proj.trim() && isPickableItem(i));
+      // Show ISBN even if Resource 1 is working on one task of this title, so Resource 2 can pick another task
+      const inv = getInventory().filter(i => (i.project || "").trim() === proj.trim() && titleHasRemainingTasks(i));
       const isbns = [...new Set(inv.map(i => i.isbn))];
       isbns.forEach(isbn => {
         const earliest = inv.find(x => x.isbn === isbn);
@@ -1150,12 +1238,18 @@
       document.getElementById("btnStartTask").disabled = true;
 
       if (!isbn) return;
-      const items = getInventory().filter(i => (i.project || "").trim() === proj.trim() && i.isbn === isbn && isPickableItem(i));
+      const items = getInventory().filter(i => (i.project || "").trim() === proj.trim() && i.isbn === isbn && titleHasRemainingTasks(i));
+
+      // Deduplicate by Title Name so each Title shows once even if multiple task rows exist
+      const seenTitles = new Set();
       items.forEach(item => {
+        const tKey = (item.title || "").trim().toLowerCase();
+        if (seenTitles.has(tKey)) return;
+        seenTitles.add(tKey);
+
         const opt = document.createElement("option");
         opt.value = item.id;
-        const stTag = item.status ? ` • ${item.status}` : "";
-        opt.textContent = item.dueDate ? `${item.title} [Due: ${item.dueDate}${stTag}]` : `${item.title} [${item.status || "Pending"}]`;
+        opt.textContent = item.dueDate ? `${item.title} [Due: ${item.dueDate}]` : item.title;
         selTitle.appendChild(opt);
       });
     }
@@ -1177,12 +1271,17 @@
       document.getElementById("selType").value = item.type || "Pages";
       document.getElementById("inpTotalUom").value = item.uom;
       document.getElementById("selStage").value = item.stage || "Alpha";
-      populateTaskDropdownForProject(item.project, "selTaskType", item.task);
+
+      // Exclude ONLY the tasks already running/completed on THIS Title so other tasks remain selectable
+      const unavailable = getUnavailableTasksForTitle(item.project, item.isbn, item.title);
+      const preferredTask = !unavailable.has((item.task || "").trim().toLowerCase()) ? item.task : null;
+      const hasAvailable = populateTaskDropdownForProject(item.project, "selTaskType", preferredTask, unavailable);
+
       document.getElementById("inpDueDate").value = item.dueDate || "";
       document.getElementById("infoTargetInline").textContent = `${item.target} / shift`;
 
       const selStatus = document.getElementById("selStatus");
-      const currentStatus = item.status || "Pending";
+      const currentStatus = (item.status === "In Progress") ? "Pending" : (item.status || "Pending");
       if (![...selStatus.options].some(o => o.value === currentStatus)) {
         selStatus.innerHTML += `<option value="${currentStatus}">${currentStatus}</option>`;
       }
@@ -1190,9 +1289,10 @@
 
       const activeTasks = getActiveTasks();
       const targetAssignee = document.getElementById("taskResourceSelect").value;
-      btnStart.disabled = Boolean(activeTasks[targetAssignee]);
+      btnStart.disabled = Boolean(activeTasks[targetAssignee]) || !hasAvailable;
     }
 
+    // ==================== START & COMPLETE TASK FLOW (PARALLEL TASKS ON SAME TITLE) ====================
     function startTask() {
       const assignee = document.getElementById("taskResourceSelect").value;
       const invId = document.getElementById("selTitleItem").value;
@@ -1201,9 +1301,8 @@
       const chosenStage = document.getElementById("selStage").value;
       const chosenTask = document.getElementById("selTaskType").value;
       const chosenDue = document.getElementById("inpDueDate").value;
-      const chosenStatus = document.getElementById("selStatus").value || "Pending";
 
-      if (!assignee || !invId) return;
+      if (!assignee || !invId || !chosenTask) return;
 
       const activeTasks = getActiveTasks();
       if (activeTasks[assignee]) {
@@ -1212,36 +1311,67 @@
       }
 
       const inv = getInventory();
-      const itemIdx = inv.findIndex(i => i.id === invId);
-      if (itemIdx === -1 || !isPickableItem(inv[itemIdx])) {
-        alert("Selected title is already picked.");
-        window.refreshAllViews();
+      const baseItem = inv.find(i => i.id === invId);
+      if (!baseItem) return;
+
+      // Double-check this specific Task is not already taken on this Title
+      const unavailable = getUnavailableTasksForTitle(baseItem.project, baseItem.isbn, baseItem.title);
+      if (unavailable.has(chosenTask.trim().toLowerCase())) {
+        alert(`Task "${chosenTask}" is already in progress or completed for this title. Please select another task.`);
+        onTitleItemChange();
         return;
       }
 
       const nowIso = new Date().toISOString();
-      inv[itemIdx].status = "In Progress";
-      inv[itemIdx].assignee = assignee;
-      inv[itemIdx].type = chosenType;
-      inv[itemIdx].uom = chosenUom;
-      inv[itemIdx].stage = chosenStage;
-      inv[itemIdx].task = chosenTask;
-      inv[itemIdx].dueDate = chosenDue;
-      inv[itemIdx].startTime = nowIso;
+      let targetRowId = baseItem.id;
+
+      // If the base inventory row is Pending/HOLD/Rejected and not yet used by another active task, claim it;
+      // otherwise spawn a dedicated task row for this Title + new Task so both resources are tracked cleanly!
+      const isBaseFree = (baseItem.status === "Pending" || baseItem.status === "HOLD" || baseItem.status === "Rejected") &&
+                         !Object.values(activeTasks).some(t => t.invId === baseItem.id);
+
+      if (isBaseFree) {
+        const idx = inv.findIndex(i => i.id === baseItem.id);
+        inv[idx].status = "In Progress";
+        inv[idx].assignee = assignee;
+        inv[idx].type = chosenType;
+        inv[idx].uom = chosenUom;
+        inv[idx].stage = chosenStage;
+        inv[idx].task = chosenTask;
+        inv[idx].dueDate = chosenDue;
+        inv[idx].startTime = nowIso;
+      } else {
+        targetRowId = "INV-TASK-" + Date.now();
+        inv.push({
+          id: targetRowId,
+          project: baseItem.project,
+          isbn: baseItem.isbn,
+          title: baseItem.title,
+          type: chosenType,
+          uom: chosenUom,
+          stage: chosenStage,
+          task: chosenTask,
+          dueDate: chosenDue,
+          assignee: assignee,
+          startTime: nowIso,
+          endTime: "",
+          target: baseItem.target,
+          status: "In Progress"
+        });
+      }
       saveInventory(inv);
 
       activeTasks[assignee] = {
-        invId: inv[itemIdx].id,
-        project: inv[itemIdx].project,
-        isbn: inv[itemIdx].isbn,
-        title: inv[itemIdx].title,
+        invId: targetRowId,
+        project: baseItem.project,
+        isbn: baseItem.isbn,
+        title: baseItem.title,
         type: chosenType,
         uom: chosenUom,
         stage: chosenStage,
         task: chosenTask,
         dueDate: chosenDue,
-        prevStatus: chosenStatus,
-        target: inv[itemIdx].target,
+        target: baseItem.target,
         startTime: nowIso
       };
       saveActiveTasks(activeTasks);
@@ -1280,7 +1410,7 @@
         document.getElementById("selType").value = task.type;
         document.getElementById("inpTotalUom").value = task.uom;
         document.getElementById("selStage").value = task.stage;
-        populateTaskDropdownForProject(task.project, "selTaskType", task.task);
+        populateTaskDropdownForProject(task.project, "selTaskType", task.task, null);
         document.getElementById("inpDueDate").value = task.dueDate || "";
         document.getElementById("infoTargetInline").textContent = `${task.target} / shift`;
 
@@ -1294,7 +1424,7 @@
         btnStart.classList.add("hidden");
         btnComp.classList.remove("hidden");
         strip.classList.remove("hidden");
-        document.getElementById("runSummaryText").textContent = `${assignee} is working on ${task.isbn} (${task.title}) • Select final Status (RFD / Completed / HOLD / Rejected) and click Save & End.`;
+        document.getElementById("runSummaryText").textContent = `${assignee} is working on ${task.isbn} (${task.title}) — Task: ${task.task} • Select final Status and click Save & End.`;
         updateLiveTimerDisplay();
       } else {
         rowInputs.forEach(id => document.getElementById(id).disabled = false);
@@ -1512,7 +1642,7 @@
 
         const matchedKey = Object.keys(pm).find(k => k.trim().toLowerCase() === proj.toLowerCase());
         const targetVal = (matchedKey && pm[matchedKey].target) ? pm[matchedKey].target : 100;
-        const defTask = (matchedKey && pm[matchedKey].tasks && pm[matchedKey].tasks.length) ? pm[matchedKey].tasks[0] : "Pagination";
+        const defTask = (matchedKey && pm[matchedKey].tasks && pm[matchedKey].tasks.length) ? pm[matchedKey].tasks[0] : "All Task";
         const rawDue = (idxDue !== -1) ? cols[idxDue] : (cols[7] || "");
         const rawStatus = (idxStatus !== -1) ? cols[idxStatus] : (cols[11] || "");
         const rawUom = (idxUom !== -1) ? cols[idxUom] : (cols[4] || 50);
@@ -1572,7 +1702,7 @@
     function downloadExcelTemplate() {
       const sampleRows = [
         ["Project Name", "Ebook_ISBN", "Title Name", "Type", "Total UOM", "Stage", "Task", "Client Due Date", "Assignee", "Start Time", "End Time", "Status"],
-        ["P16335375_Haremi Ltd : Haremi_FL_ePub_Remediation", "978-1-789-44130", "Florida Science Grade 8", "Pages", 220, "Alpha", "Pagination", "2026-12-06", "", "", "", "Pending"],
+        ["P16335375_Haremi Ltd : Haremi_FL_ePub_Remediation", "978-1-789-44130", "Florida Science Grade 8", "Pages", 220, "Alpha", "All Task", "2026-12-06", "", "", "", "Pending"],
         ["P27335887_Canadian_Scholars_QTI_Oct2026", "978-1-773-38105", "Psychology QTI Assessment", "Questions", 150, "Alpha", "Canvas", "2026-12-07", "", "", "", "RFD"],
         ["P27335773_MHE_NA_B-Print_GK-G5_SC_FPL", "978-0-076-88205", "MHE Grade 3 Science FPL", "Pages", 310, "Alpha", "Pagination", "2026-12-08", "", "", "", "Pending"]
       ];
@@ -1738,7 +1868,7 @@
 
     function onNewInvProjectChange() {
       const proj = document.getElementById("newInvProject").value;
-      populateTaskDropdownForProject(proj, "newInvTask", null);
+      populateTaskDropdownForProject(proj, "newInvTask", null, null);
     }
 
     function handleAddInventory(e) {
@@ -1782,7 +1912,7 @@
 
       const pm = getProjectMaster();
       const targetVal = (pm[proj] && pm[proj].target) ? pm[proj].target : 100;
-      const defTask = (pm[proj] && pm[proj].tasks && pm[proj].tasks.length) ? pm[proj].tasks[0] : "Pagination";
+      const defTask = (pm[proj] && pm[proj].tasks && pm[proj].tasks.length) ? pm[proj].tasks[0] : "All Task";
       const todayStr = new Date().toISOString().split("T")[0];
 
       const lines = rawText.split(/\r?\n/).filter(l => l.trim());
@@ -1860,7 +1990,7 @@
         document.getElementById("pmName").value = "";
         document.getElementById("pmName").readOnly = false;
         document.getElementById("pmTarget").value = 100;
-        document.getElementById("pmTasks").value = "";
+        document.getElementById("pmTasks").value = "All Task\n";
       }
     }
 
@@ -1888,7 +2018,7 @@
       saveProjectMaster(pm);
       toggleProjectModal(false);
       window.refreshAllViews();
-      alert(`Saved project configuration for ${name}!`);
+      alert(`Saved project configuration for ${name} permanently!`);
     }
 
     function deleteProjectMaster(projName) {
