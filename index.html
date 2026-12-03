@@ -28,7 +28,7 @@
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
             Publishing Production Suite
           </div>
-          <h1 class="text-2xl font-bold tracking-tight mb-2">ePubPro Productivity & Inventory Tracker</h1>
+          <h1 class="text-2xl font-bold tracking-tight mb-2">ePubPro Productivity &amp; Inventory Tracker</h1>
           <p class="text-slate-400 text-sm leading-relaxed">
             Track resource occupancy (7-member team), select ISBN/Title/Chapter tasks from built-in inventory, log exact Start &amp; Completion timestamps, and generate Daily, Weekly &amp; Monthly productivity reports.
           </p>
@@ -37,35 +37,35 @@
         <div class="mt-8">
           <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-3">1-Click Quick Login (Demo / Team IDs)</p>
           <div class="grid grid-cols-2 gap-2 text-xs">
-            <button onclick="quickLogin('ADMIN')" class="p-2.5 rounded-lg bg-blue-600/20 hover:bg-blue-600/40 border border-blue-500/30 text-left transition">
+            <button type="button" onclick="quickLogin('ADMIN')" class="p-2.5 rounded-lg bg-blue-600/20 hover:bg-blue-600/40 border border-blue-500/30 text-left transition">
               <div class="font-bold text-blue-300">ADMIN (Team Lead)</div>
               <div class="text-slate-400 text-[11px]">Full Access &amp; Inventory</div>
             </button>
-            <button onclick="quickLogin('RES01')" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition">
+            <button type="button" onclick="quickLogin('RES01')" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition">
               <div class="font-semibold text-white">RES01 — Priya</div>
               <div class="text-slate-400 text-[11px]">Resource 1</div>
             </button>
-            <button onclick="quickLogin('RES02')" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition">
+            <button type="button" onclick="quickLogin('RES02')" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition">
               <div class="font-semibold text-white">RES02 — Karthik</div>
               <div class="text-slate-400 text-[11px]">Resource 2</div>
             </button>
-            <button onclick="quickLogin('RES03')" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition">
+            <button type="button" onclick="quickLogin('RES03')" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition">
               <div class="font-semibold text-white">RES03 — Divya</div>
               <div class="text-slate-400 text-[11px]">Resource 3</div>
             </button>
-            <button onclick="quickLogin('RES04')" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition">
+            <button type="button" onclick="quickLogin('RES04')" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition">
               <div class="font-semibold text-white">RES04 — Arun</div>
               <div class="text-slate-400 text-[11px]">Resource 4</div>
             </button>
-            <button onclick="quickLogin('RES05')" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition">
+            <button type="button" onclick="quickLogin('RES05')" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition">
               <div class="font-semibold text-white">RES05 — Meena</div>
               <div class="text-slate-400 text-[11px]">Resource 5</div>
             </button>
-            <button onclick="quickLogin('RES06')" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition">
+            <button type="button" onclick="quickLogin('RES06')" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition">
               <div class="font-semibold text-white">RES06 — Vignesh</div>
               <div class="text-slate-400 text-[11px]">Resource 6</div>
             </button>
-            <button onclick="quickLogin('RES07')" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition">
+            <button type="button" onclick="quickLogin('RES07')" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition">
               <div class="font-semibold text-white">RES07 — Sneha</div>
               <div class="text-slate-400 text-[11px]">Resource 7</div>
             </button>
@@ -97,7 +97,7 @@
 
         <div class="mt-6 pt-5 border-t border-slate-200 text-xs text-slate-500 flex items-center justify-between">
           <span>Storage: <strong id="storageModeBadge" class="text-slate-700">Browser Local + CSV Sync</strong></span>
-          <button onclick="resetDemoData()" class="text-blue-600 hover:underline">Reset Sample Data</button>
+          <button type="button" onclick="resetDemoData()" class="text-blue-600 hover:underline">Reset Sample Data</button>
         </div>
       </div>
     </div>
@@ -122,13 +122,13 @@
 
         <!-- Navigation Tabs -->
         <nav class="hidden md:flex items-center gap-6 h-full">
-          <button onclick="switchTab('workspace')" id="tabBtn-workspace" class="tab-active h-full px-1 text-sm flex items-center gap-2">
+          <button type="button" onclick="switchTab('workspace')" id="tabBtn-workspace" class="tab-active h-full px-1 text-sm flex items-center gap-2">
             Task Workspace
           </button>
-          <button onclick="switchTab('inventory')" id="tabBtn-inventory" class="text-slate-600 hover:text-slate-900 h-full px-1 text-sm flex items-center gap-2">
+          <button type="button" onclick="switchTab('inventory')" id="tabBtn-inventory" class="text-slate-600 hover:text-slate-900 h-full px-1 text-sm flex items-center gap-2">
             Inventory Master
           </button>
-          <button onclick="switchTab('reports')" id="tabBtn-reports" class="text-slate-600 hover:text-slate-900 h-full px-1 text-sm flex items-center gap-2">
+          <button type="button" onclick="switchTab('reports')" id="tabBtn-reports" class="text-slate-600 hover:text-slate-900 h-full px-1 text-sm flex items-center gap-2">
             Productivity Reports
           </button>
         </nav>
@@ -139,7 +139,7 @@
             <div id="currentUserName" class="text-sm font-semibold text-slate-800">User</div>
             <div id="currentUserRole" class="text-xs text-slate-500">Role</div>
           </div>
-          <button onclick="logout()" class="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+          <button type="button" onclick="logout()" class="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
             Logout
           </button>
         </div>
@@ -147,9 +147,9 @@
 
       <!-- Mobile Tabs -->
       <div class="md:hidden flex border-t border-slate-200 bg-slate-50">
-        <button onclick="switchTab('workspace')" class="flex-1 py-2.5 text-xs font-semibold text-center border-r">Workspace</button>
-        <button onclick="switchTab('inventory')" class="flex-1 py-2.5 text-xs font-semibold text-center border-r">Inventory</button>
-        <button onclick="switchTab('reports')" class="flex-1 py-2.5 text-xs font-semibold text-center">Reports</button>
+        <button type="button" onclick="switchTab('workspace')" class="flex-1 py-2.5 text-xs font-semibold text-center border-r">Workspace</button>
+        <button type="button" onclick="switchTab('inventory')" class="flex-1 py-2.5 text-xs font-semibold text-center border-r">Inventory</button>
+        <button type="button" onclick="switchTab('reports')" class="flex-1 py-2.5 text-xs font-semibold text-center">Reports</button>
       </div>
     </header>
 
@@ -205,7 +205,7 @@
                 </span>
               </div>
 
-              <!-- Resource Selector (If Admin logged in, can assign/start for any resource) -->
+              <!-- Resource Selector -->
               <div class="grid sm:grid-cols-2 gap-4 mb-4">
                 <div>
                   <label class="block text-xs font-semibold text-slate-600 mb-1">Working Resource</label>
@@ -279,7 +279,7 @@
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Remarks (Optional)</label>
                     <input type="text" id="completedRemarksInput" placeholder="e.g., QA passed" class="w-full px-3 py-2 rounded-lg border border-blue-300 bg-white text-sm" />
                   </div>
-                  <button onclick="completeActiveTask()" class="w-full py-2 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg shadow text-sm transition">
+                  <button type="button" onclick="completeActiveTask()" class="w-full py-2 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg shadow text-sm transition">
                     ✓ Complete Task
                   </button>
                 </div>
@@ -287,7 +287,7 @@
 
               <!-- Start Button -->
               <div id="startActionRow" class="flex items-center justify-end gap-3">
-                <button id="btnStartTask" onclick="startTask()" disabled
+                <button type="button" id="btnStartTask" onclick="startTask()" disabled
                   class="px-5 py-2.5 bg-blue-600 disabled:bg-slate-300 disabled:cursor-not-allowed hover:bg-blue-700 text-white font-semibold rounded-lg shadow text-sm transition">
                   ▶ Start Task &amp; Log Time
                 </button>
@@ -338,14 +338,14 @@
               <p class="text-xs text-slate-500">Upload your weekly CSV inventory or add ISBN / Title / Chapter entries directly</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button onclick="downloadInventoryTemplate()" class="px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg border border-slate-300">
+              <button type="button" onclick="downloadInventoryTemplate()" class="px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg border border-slate-300">
                 ↓ Sample CSV Template
               </button>
               <label class="px-3 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer shadow-sm">
                 ↑ Import Inventory CSV
                 <input type="file" id="csvUploadInput" accept=".csv" onchange="handleCsvUpload(event)" class="hidden" />
               </label>
-              <button onclick="toggleAddModal(true)" class="px-3 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm">
+              <button type="button" onclick="toggleAddModal(true)" class="px-3 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm">
                 + Add ISBN / Chapter
               </button>
             </div>
@@ -399,16 +399,16 @@
             <div class="flex flex-wrap items-center gap-2">
               <!-- Period Switcher -->
               <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200">
-                <button onclick="setReportPeriod('daily')" id="repBtn-daily" class="px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-blue-600 shadow-sm">Daily</button>
-                <button onclick="setReportPeriod('weekly')" id="repBtn-weekly" class="px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600">Weekly</button>
-                <button onclick="setReportPeriod('monthly')" id="repBtn-monthly" class="px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600">Monthly</button>
+                <button type="button" onclick="setReportPeriod('daily')" id="repBtn-daily" class="px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-blue-600 shadow-sm">Daily</button>
+                <button type="button" onclick="setReportPeriod('weekly')" id="repBtn-weekly" class="px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600">Weekly</button>
+                <button type="button" onclick="setReportPeriod('monthly')" id="repBtn-monthly" class="px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600">Monthly</button>
               </div>
 
               <select id="repResourceFilter" onchange="renderReports()" class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-medium">
                 <option value="ALL">All 7 Resources</option>
               </select>
 
-              <button onclick="exportReportCsv()" class="px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm">
+              <button type="button" onclick="exportReportCsv()" class="px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm">
                 ↓ Export Report (CSV / Excel)
               </button>
             </div>
@@ -491,7 +491,7 @@
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-4">
         <h3 class="text-base font-bold text-slate-900">Add Inventory Title / Chapter</h3>
-        <button onclick="toggleAddModal(false)" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
+        <button type="button" onclick="toggleAddModal(false)" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
       </div>
       <form onsubmit="handleAddInventory(event)" class="space-y-3 text-xs">
         <div>
@@ -544,49 +544,6 @@
     </div>
   </div>
 
-  <!-- ==================== OPTIONAL FIREBASE CLOUD SYNC ==================== -->
-  <!-- If you want multi-PC live sync, paste your Firebase config inside FIREBASE_CONFIG below -->
-  <script type="module">
-    const FIREBASE_CONFIG = {
-      apiKey: "",
-      authDomain: "",
-      projectId: "",
-      storageBucket: "",
-      messagingSenderId: "",
-      appId: ""
-    };
-
-    window.CLOUD_ENABLED = Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
-    if (window.CLOUD_ENABLED) {
-      import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js").then(async ({ initializeApp }) => {
-        const { getAuth, signInAnonymously } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
-        const { getFirestore, doc, setDoc, onSnapshot } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
-        const app = initializeApp(FIREBASE_CONFIG);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
-        await signInAnonymously(auth);
-        const sharedDoc = doc(db, "epub_tracker", "live_state");
-
-        window.pushCloudState = async (stateObj) => {
-          await setDoc(sharedDoc, stateObj);
-        };
-
-        onSnapshot(sharedDoc, (snap) => {
-          if (snap.exists()) {
-            const remote = snap.data();
-            if (remote.inventory) localStorage.setItem("epub_inventory_v1", JSON.stringify(remote.inventory));
-            if (remote.activeTasks) localStorage.setItem("epub_active_v1", JSON.stringify(remote.activeTasks));
-            if (remote.logs) localStorage.setItem("epub_logs_v1", JSON.stringify(remote.logs));
-            if (window.currentUser) window.refreshAllViews();
-          }
-        });
-
-        document.getElementById("storageModeBadge").textContent = "Live Firebase Cloud Sync";
-        document.getElementById("cloudStatusText").textContent = "● Cloud Sync Live";
-      }).catch(err => console.warn("Cloud fallback to local:", err));
-    }
-  </script>
-
   <!-- ==================== CORE APPLICATION LOGIC ==================== -->
   <script>
     // 1. Team Credentials (7 Resources + Team Lead)
@@ -627,7 +584,6 @@
       { id: "INV-13", project: "OUP_Phase8_2026-2027", isbn: "OUP-P8-BATCH-01", title: "OUP Digital Assessment Bank", chapter: "Batch 01 Assets", count: 3, metric: "Asset", target: 100, status: "Pending", assignedTo: "" }
     ];
 
-    // Sample initial logs so Reports tab immediately demonstrates Daily/Weekly/Monthly metrics
     function getSampleLogs() {
       const now = new Date();
       const todayStr = now.toISOString().split("T")[0];
@@ -654,7 +610,6 @@
       ];
     }
 
-    // State Helpers
     function getInventory() {
       const raw = localStorage.getItem("epub_inventory_v1");
       if (!raw) {
@@ -721,15 +676,18 @@
     function quickLogin(userId) {
       document.getElementById("loginUser").value = userId;
       document.getElementById("loginPass").value = "1234";
-      handleLogin(new Event("submit"));
+      doLogin(userId, "1234");
     }
 
     function handleLogin(e) {
-      e.preventDefault();
+      if (e) e.preventDefault();
       const uid = document.getElementById("loginUser").value.trim().toUpperCase();
       const pin = document.getElementById("loginPass").value.trim();
-      const errEl = document.getElementById("loginError");
+      doLogin(uid, pin);
+    }
 
+    function doLogin(uid, pin) {
+      const errEl = document.getElementById("loginError");
       const user = USERS[uid];
       if (!user || user.pin !== pin) {
         errEl.textContent = "Invalid Resource ID or PIN. Use RES01–RES07 or ADMIN with PIN 1234.";
@@ -766,7 +724,6 @@
       document.getElementById("currentUserName").textContent = window.currentUser.name;
       document.getElementById("currentUserRole").textContent = `${window.currentUser.id} • ${window.currentUser.role}`;
 
-      // Populate Working Resource dropdown
       const resSel = document.getElementById("taskResourceSelect");
       resSel.innerHTML = "";
       Object.values(USERS).filter(u => u.id !== "ADMIN").forEach(u => {
@@ -781,10 +738,9 @@
         resSel.disabled = true;
       } else {
         resSel.disabled = false;
-        resSel.onchange = () => refreshAllViews();
+        resSel.onchange = () => window.refreshAllViews();
       }
 
-      // Populate Report Resource Filter
       const repFilter = document.getElementById("repResourceFilter");
       repFilter.innerHTML = `<option value="ALL">All 7 Resources</option>`;
       Object.values(USERS).filter(u => u.id !== "ADMIN").forEach(u => {
@@ -933,7 +889,7 @@
       const itemIdx = inv.findIndex(i => i.id === invId);
       if (itemIdx === -1 || inv[itemIdx].status !== "Pending") {
         alert("Selected file is already picked by another resource.");
-        refreshAllViews();
+        window.refreshAllViews();
         return;
       }
 
@@ -956,7 +912,7 @@
       saveActiveTasks(activeTasks);
 
       document.getElementById("selectedFileCard").classList.add("hidden");
-      refreshAllViews();
+      window.refreshAllViews();
     }
 
     function checkRunningTaskUI() {
@@ -1006,11 +962,9 @@
       const endObj = new Date();
       const startObj = new Date(task.startTime);
 
-      // Calculate hours worked (minimum 0.05 hrs = 3 mins for clean test logs)
       const rawHours = (endObj.getTime() - startObj.getTime()) / (1000 * 3600);
       const durationHours = Math.max(0.05, parseFloat(rawHours.toFixed(2)));
 
-      // Expected output in durationHours based on 8-hour shift target
       const hourlyTarget = task.target / 8;
       const expectedUnits = hourlyTarget * durationHours;
       const efficiency = Math.min(250, Math.round((completedUnits / expectedUnits) * 100));
@@ -1036,7 +990,6 @@
       });
       saveLogs(logs);
 
-      // Mark inventory item Completed
       const inv = getInventory();
       const idx = inv.findIndex(i => i.id === task.invId);
       if (idx !== -1) {
@@ -1048,7 +1001,7 @@
       saveActiveTasks(activeTasks);
 
       document.getElementById("completedRemarksInput").value = "";
-      refreshAllViews();
+      window.refreshAllViews();
     }
 
     // ==================== OCCUPANCY BOARD (7 RESOURCES) ====================
@@ -1160,7 +1113,7 @@
             </span>
           </td>
           <td class="py-2.5 px-3 text-right">
-            <button onclick="deleteInventoryItem('${item.id}')" class="text-red-600 hover:underline font-medium">Delete</button>
+            <button type="button" onclick="deleteInventoryItem('${item.id}')" class="text-red-600 hover:underline font-medium">Delete</button>
           </td>
         `;
         tbody.appendChild(tr);
@@ -1198,14 +1151,14 @@
       });
       saveInventory(inv);
       toggleAddModal(false);
-      refreshAllViews();
+      window.refreshAllViews();
     }
 
     function deleteInventoryItem(id) {
       if (!confirm("Remove this item from inventory?")) return;
       const inv = getInventory().filter(i => i.id !== id);
       saveInventory(inv);
-      refreshAllViews();
+      window.refreshAllViews();
     }
 
     function downloadInventoryTemplate() {
@@ -1214,8 +1167,7 @@
         "Scholastic_Magazine_26_27,978-1-338-90105,Scholastic Science Jan,Issue 04,32,Page,100",
         "BH365_50Stars_Reading_Order,978-0-544-77215,BH365 Anthology Vol 2,Part 1,350,Page,350",
         "OUP_Phase8_2026-2027,OUP-P8-BATCH-02,OUP Interactive Pack,Batch 02,100,Asset,100"
-      ].join("
-");
+      ].join("\n");
       triggerCsvDownload(csv, "ePubPro_Inventory_Template.csv");
     }
 
@@ -1224,8 +1176,7 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = function (e) {
-        const lines = e.target.result.split(/?
-/).filter(l => l.trim());
+        const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
         const inv = getInventory();
         let added = 0;
         for (let i = 1; i < lines.length; i++) {
@@ -1249,7 +1200,7 @@
           }
         }
         saveInventory(inv);
-        refreshAllViews();
+        window.refreshAllViews();
         alert(`Successfully imported ${added} inventory items!`);
       };
       reader.readAsText(file);
@@ -1298,7 +1249,6 @@
       document.getElementById("repTotalAssets").textContent = assets.toLocaleString();
       document.getElementById("repAvgEff").textContent = `${avgEff}%`;
 
-      // Scorecard per Resource (RES01..RES07)
       const resourceIds = ["RES01", "RES02", "RES03", "RES04", "RES05", "RES06", "RES07"];
       const scorecardBody = document.getElementById("resourceScorecardBody");
       scorecardBody.innerHTML = "";
@@ -1328,28 +1278,29 @@
         scorecardBody.appendChild(tr);
       });
 
-      // Render Chart.js
-      const ctx = document.getElementById("productivityChart").getContext("2d");
-      if (chartInstance) chartInstance.destroy();
-      chartInstance = new Chart(ctx, {
-        type: "bar",
-        data: {
-          labels: chartLabels,
-          datasets: [{
-            label: "Productivity Efficiency %",
-            data: chartValues,
-            backgroundColor: "#2563eb",
-            borderRadius: 6
-          }]
-        },
-        options: {
-          responsive: true,
-          scales: { y: { beginAtZero: true, max: 160 } },
-          plugins: { legend: { display: false } }
-        }
-      });
+      const canvas = document.getElementById("productivityChart");
+      if (canvas && typeof Chart !== "undefined") {
+        const ctx = canvas.getContext("2d");
+        if (chartInstance) chartInstance.destroy();
+        chartInstance = new Chart(ctx, {
+          type: "bar",
+          data: {
+            labels: chartLabels,
+            datasets: [{
+              label: "Productivity Efficiency %",
+              data: chartValues,
+              backgroundColor: "#2563eb",
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            scales: { y: { beginAtZero: true, max: 160 } },
+            plugins: { legend: { display: false } }
+          }
+        });
+      }
 
-      // Detailed Audit Log
       const logBody = document.getElementById("detailedLogBody");
       logBody.innerHTML = "";
       logs.forEach(l => {
@@ -1381,8 +1332,7 @@
         l.durationHours, l.units, l.metric, l.shiftTarget, `${l.efficiency}%`, `"${l.remarks}"`
       ].join(","));
 
-      const csvContent = [headers.join(","), ...rows].join("
-");
+      const csvContent = [headers.join(","), ...rows].join("\n");
       triggerCsvDownload(csvContent, `ePubPro_Productivity_${currentReportPeriod.toUpperCase()}_${new Date().toISOString().split("T")[0]}.csv`);
     }
 
