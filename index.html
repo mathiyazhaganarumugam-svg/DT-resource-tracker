@@ -43,6 +43,11 @@
       border-color: #2563eb;
       box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
     }
+    .excel-select:disabled {
+      background-color: #f8fafc;
+      color: #475569;
+      cursor: not-allowed;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -59,7 +64,7 @@
           </div>
           <h1 class="text-2xl font-bold tracking-tight mb-2">DT(eBook) - Productivity Tracker</h1>
           <p class="text-slate-400 text-sm leading-relaxed">
-            Excel-style horizontal production tracker for Project ID&amp; Name, Ebook_ISBN, Title Name, Type, Total UOM, Stage, Task, Due Date, Assignee, Start Time &amp; End Time.
+            Project-mapped dynamic Task dropdowns with Admin-only master configuration, Bulk Excel/CSV ISBN &amp; Title import, and live Occupied vs Idle tracking.
           </p>
         </div>
 
@@ -125,8 +130,8 @@
         </form>
 
         <div class="mt-6 pt-5 border-t border-slate-200 text-xs text-slate-500 flex items-center justify-between">
-          <span>Mode: <strong class="text-slate-700">Excel Sheet Grid + CSV Export</strong></span>
-          <button type="button" onclick="resetDemoData()" class="text-blue-600 hover:underline">Reset Sample Data</button>
+          <span>Mode: <strong class="text-slate-700">Project-Mapped RBAC + Bulk Import</strong></span>
+          <button type="button" onclick="resetDemoData()" class="text-blue-600 hover:underline">Reset All Data</button>
         </div>
       </div>
     </div>
@@ -155,7 +160,10 @@
             Task Workspace
           </button>
           <button type="button" onclick="switchTab('inventory')" id="tabBtn-inventory" class="text-slate-600 hover:text-slate-900 h-full px-1 text-sm flex items-center gap-2">
-            Inventory Sheet
+            Inventory Sheet (Bulk Upload)
+          </button>
+          <button type="button" onclick="switchTab('projects')" id="tabBtn-projects" class="hidden text-slate-600 hover:text-slate-900 h-full px-1 text-sm flex items-center gap-2">
+            Project &amp; Task Master (Admin)
           </button>
           <button type="button" onclick="switchTab('reports')" id="tabBtn-reports" class="text-slate-600 hover:text-slate-900 h-full px-1 text-sm flex items-center gap-2">
             Productivity Reports
@@ -178,6 +186,7 @@
       <div class="md:hidden flex border-t border-slate-200 bg-slate-50">
         <button type="button" onclick="switchTab('workspace')" class="flex-1 py-2.5 text-xs font-semibold text-center border-r">Workspace</button>
         <button type="button" onclick="switchTab('inventory')" class="flex-1 py-2.5 text-xs font-semibold text-center border-r">Inventory</button>
+        <button type="button" id="mobBtn-projects" onclick="switchTab('projects')" class="hidden flex-1 py-2.5 text-xs font-semibold text-center border-r">Projects</button>
         <button type="button" onclick="switchTab('reports')" class="flex-1 py-2.5 text-xs font-semibold text-center">Reports</button>
       </div>
     </header>
@@ -223,7 +232,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
               <h3 class="text-base font-bold text-slate-900">Task Entry Sheet (Single Horizontal Row)</h3>
-              <p class="text-xs text-slate-500">Exact Excel columns: Select values across the row and click Start / Complete</p>
+              <p class="text-xs text-slate-500" id="taskLockHint">Selecting Project ID&amp; Name automatically loads its mapped Tasks. Only Admin can edit Task lists.</p>
             </div>
             <div class="flex items-center gap-2">
               <span class="text-xs text-slate-500">1-Shift Target: <strong id="infoTargetInline" class="text-slate-800">-</strong></span>
@@ -231,20 +240,20 @@
           </div>
 
           <div class="overflow-x-auto pb-2">
-            <table class="w-full border-collapse min-w-[1380px]">
+            <table class="w-full border-collapse min-w-[1420px]">
               <thead>
                 <tr>
-                  <th class="excel-th" style="width: 15%;">Project ID&amp; Name</th>
+                  <th class="excel-th" style="width: 17%;">Project ID&amp; Name</th>
                   <th class="excel-th" style="width: 11%;">Ebook_ISBN</th>
-                  <th class="excel-th" style="width: 16%;">Title Name</th>
-                  <th class="excel-th" style="width: 10%;">Type</th>
+                  <th class="excel-th" style="width: 15%;">Title Name</th>
+                  <th class="excel-th" style="width: 9%;">Type</th>
                   <th class="excel-th" style="width: 7%;">Total UOM</th>
                   <th class="excel-th" style="width: 8%;">Stage</th>
-                  <th class="excel-th" style="width: 11%;">Task</th>
+                  <th class="excel-th" style="width: 12%;">Task</th>
                   <th class="excel-th" style="width: 8%;">Due Date</th>
-                  <th class="excel-th" style="width: 9%;">Assignee</th>
-                  <th class="excel-th" style="width: 7%;">Start Time</th>
-                  <th class="excel-th" style="width: 8%;">End Time / Action</th>
+                  <th class="excel-th" style="width: 8%;">Assignee</th>
+                  <th class="excel-th" style="width: 6%;">Start Time</th>
+                  <th class="excel-th" style="width: 7%;">End Time / Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -279,7 +288,7 @@
                   <td class="excel-td">
                     <select id="selStage" class="excel-select"></select>
                   </td>
-                  <!-- G: Task -->
+                  <!-- G: Task (Dynamically mapped per Project) -->
                   <td class="excel-td">
                     <select id="selTaskType" class="excel-select"></select>
                   </td>
@@ -311,7 +320,7 @@
             </table>
           </div>
 
-          <!-- Active Timer & Remarks Strip (Appears cleanly below row when task is running) -->
+          <!-- Active Timer & Remarks Strip -->
           <div id="runningTaskStrip" class="hidden mt-3 px-4 py-2.5 rounded-lg bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-4 text-xs">
             <div class="flex items-center gap-3">
               <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold animate-pulse">● Running</span>
@@ -357,24 +366,27 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 2: INVENTORY SHEET ==================== -->
+      <!-- ==================== TAB 2: INVENTORY SHEET (WITH BULK IMPORT) ==================== -->
       <section id="tab-inventory" class="hidden space-y-5">
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
             <div>
               <h2 class="text-lg font-bold text-slate-900">Production Inventory Sheet</h2>
-              <p class="text-xs text-slate-500">Exact Excel columns: Project ID&amp; Name, Ebook_ISBN, Title Name, Type, Total UOM, Stage, Task, Due Date, Assignee, Start Time, End Time</p>
+              <p class="text-xs text-slate-500">Add 50+ ISBNs &amp; Titles at once using **Bulk Paste from Excel** or **CSV Upload**</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" onclick="downloadInventoryTemplate()" class="px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg border border-slate-300">
                 ↓ Sample CSV Template
               </button>
               <label class="px-3 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer shadow-sm">
-                ↑ Import Inventory CSV
+                ↑ Upload CSV File
                 <input type="file" id="csvUploadInput" accept=".csv" onchange="handleCsvUpload(event)" class="hidden" />
               </label>
+              <button type="button" onclick="toggleBulkModal(true)" class="px-3 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm">
+                📋 Bulk Paste ISBN &amp; Titles (Excel Copy-Paste)
+              </button>
               <button type="button" onclick="toggleAddModal(true)" class="px-3 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm">
-                + Add Title Row
+                + Add Single Row
               </button>
             </div>
           </div>
@@ -397,7 +409,7 @@
             </select>
           </div>
 
-          <!-- Inventory Table with Exact Sheet Headers -->
+          <!-- Inventory Table -->
           <div class="overflow-x-auto">
             <table class="w-full border-collapse text-xs">
               <thead>
@@ -422,7 +434,36 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 3: PRODUCTIVITY REPORTS ==================== -->
+      <!-- ==================== TAB 3: PROJECT & TASK MASTER (ADMIN ONLY) ==================== -->
+      <section id="tab-projects" class="hidden space-y-5">
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Project &amp; Task Master Configuration (Admin Only)</h2>
+              <p class="text-xs text-slate-500">Define which Tasks appear in the dropdown for each Project ID&amp; Name. Regular resources cannot modify this list.</p>
+            </div>
+            <button type="button" onclick="toggleProjectModal(true)" class="px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm">
+              + Add New Project &amp; Tasks
+            </button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-xs">
+              <thead>
+                <tr>
+                  <th class="excel-th text-left" style="width: 30%;">Project ID&amp; Name</th>
+                  <th class="excel-th" style="width: 12%;">1-Shift Target</th>
+                  <th class="excel-th text-left" style="width: 46%;">Allowed Tasks (Dropdown Options for this Project)</th>
+                  <th class="excel-th" style="width: 12%;">Admin Action</th>
+                </tr>
+              </thead>
+              <tbody id="projectMasterTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: PRODUCTIVITY REPORTS ==================== -->
       <section id="tab-reports" class="hidden space-y-5">
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
@@ -459,7 +500,7 @@
               <div id="repTotalPages" class="text-2xl font-bold text-blue-700 mt-1">0</div>
             </div>
             <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
-              <div class="text-xs text-slate-500 font-semibold uppercase">Other UOM (Assets/Chapters/etc.)</div>
+              <div class="text-xs text-slate-500 font-semibold uppercase">Other UOM (QTI/Assets/Chapters)</div>
               <div id="repTotalAssets" class="text-2xl font-bold text-indigo-700 mt-1">0</div>
             </div>
             <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
@@ -522,35 +563,27 @@
     </main>
   </div>
 
-  <!-- ==================== ADD INVENTORY ITEM MODAL ==================== -->
+  <!-- ==================== MODAL 1: ADD SINGLE INVENTORY ROW ==================== -->
   <div id="addInvModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-4">
-        <h3 class="text-base font-bold text-slate-900">Add Production Inventory Row</h3>
+        <h3 class="text-base font-bold text-slate-900">Add Single Production Row</h3>
         <button type="button" onclick="toggleAddModal(false)" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
       </div>
       <form onsubmit="handleAddInventory(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Project ID&amp; Name</label>
+          <select id="newInvProject" onchange="onNewInvProjectChange()" required class="w-full px-3 py-2 rounded-lg border border-slate-300"></select>
+        </div>
         <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">Project ID&amp; Name</label>
-            <input type="text" id="newInvProject" list="projectSuggestions" placeholder="e.g., Scholastic_Magazine_26_27" required class="w-full px-3 py-2 rounded-lg border border-slate-300" />
-            <datalist id="projectSuggestions">
-              <option value="Scholastic_Magazine_26_27">
-              <option value="BH365_50Stars_Reading_Order">
-              <option value="IWB_Prime_Scholastic_2026">
-              <option value="Haremi_FL_ePub_WCAG_2024">
-              <option value="New Literacy DL CA28 GK-5 FPL Project">
-              <option value="OUP_Phase8_2026-2027">
-            </datalist>
-          </div>
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Ebook_ISBN</label>
             <input type="text" id="newInvIsbn" placeholder="978-1-338-84901-1" required class="w-full px-3 py-2 rounded-lg border border-slate-300" />
           </div>
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Title Name</label>
-          <input type="text" id="newInvTitle" placeholder="e.g., Scholastic Science World - Ch 01" required class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Title Name</label>
+            <input type="text" id="newInvTitle" placeholder="e.g., Grade 5 Science Reader" required class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          </div>
         </div>
         <div class="grid grid-cols-3 gap-3">
           <div>
@@ -559,34 +592,101 @@
           </div>
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Total UOM</label>
-            <input type="number" id="newInvUom" min="1" value="24" required class="w-full px-3 py-2 rounded-lg border border-slate-300" />
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">1-Shift Target</label>
-            <input type="number" id="newInvTarget" min="1" value="100" required class="w-full px-3 py-2 rounded-lg border border-slate-300" />
-          </div>
-        </div>
-        <div class="grid grid-cols-3 gap-3">
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">Stage</label>
-            <select id="newInvStage" class="w-full px-3 py-2 rounded-lg border border-slate-300"></select>
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">Task</label>
-            <select id="newInvTask" class="w-full px-3 py-2 rounded-lg border border-slate-300"></select>
+            <input type="number" id="newInvUom" min="1" value="50" required class="w-full px-3 py-2 rounded-lg border border-slate-300" />
           </div>
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Due Date</label>
             <input type="date" id="newInvDueDate" required class="w-full px-3 py-2 rounded-lg border border-slate-300" />
           </div>
         </div>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Pre-Assign To (Optional)</label>
-          <select id="newInvAssignee" class="w-full px-3 py-2 rounded-lg border border-slate-300"></select>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Default Stage</label>
+            <select id="newInvStage" class="w-full px-3 py-2 rounded-lg border border-slate-300"></select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Default Task (Project-Mapped)</label>
+            <select id="newInvTask" class="w-full px-3 py-2 rounded-lg border border-slate-300"></select>
+          </div>
         </div>
         <div class="pt-3 flex justify-end gap-2">
           <button type="button" onclick="toggleAddModal(false)" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 font-semibold">Cancel</button>
-          <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700">Save to Inventory</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700">Save Row</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: BULK PASTE ISBN & TITLES FROM EXCEL ==================== -->
+  <div id="bulkInvModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Bulk Import ISBNs &amp; Titles (Copy-Paste from Excel)</h3>
+          <p class="text-xs text-slate-500">Select Project once, then paste multiple rows directly from Excel (`Ebook_ISBN`, `Title Name`, `Total UOM`, `Due Date`)</p>
+        </div>
+        <button type="button" onclick="toggleBulkModal(false)" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
+      </div>
+
+      <form onsubmit="handleBulkPasteSubmit(event)" class="space-y-3 text-xs">
+        <div class="grid sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Select Project ID&amp; Name</label>
+            <select id="bulkProject" required class="w-full px-3 py-2 rounded-lg border border-slate-300"></select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Default Type</label>
+            <select id="bulkType" class="w-full px-3 py-2 rounded-lg border border-slate-300"></select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Default Stage</label>
+            <select id="bulkStage" class="w-full px-3 py-2 rounded-lg border border-slate-300"></select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">
+            Paste Excel Columns Here (Format: <code>Ebook_ISBN [Tab/Comma] Title Name [Tab/Comma] Total UOM [Tab/Comma] Due Date</code>)
+          </label>
+          <textarea id="bulkTextarea" rows="8" required
+            placeholder="978-1-789-44120&#9;Florida Science Grade 6&#9;210&#9;2026-12-10&#10;978-1-789-44121&#9;Florida Science Grade 7&#9;245&#9;2026-12-12&#10;978-1-789-44122&#9;Florida History Grade 8&#9;180&#9;2026-12-15"
+            class="w-full p-3 rounded-lg border border-slate-300 font-mono text-xs focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
+          <p class="text-[11px] text-slate-500 mt-1">Tip: You can copy 2, 3, or 4 columns straight from Excel/Google Sheets and press Ctrl+V here.</p>
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="toggleBulkModal(false)" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 font-semibold">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Import All Rows</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: ADMIN EDIT / ADD PROJECT & TASKS ==================== -->
+  <div id="projectMasterModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="projModalTitle" class="text-base font-bold text-slate-900">Configure Project &amp; Allowed Tasks (Admin)</h3>
+        <button type="button" onclick="toggleProjectModal(false)" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
+      </div>
+      <form onsubmit="handleSaveProjectMaster(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Project ID&amp; Name</label>
+          <input type="text" id="pmName" placeholder="e.g., P16335375_Haremi Ltd : Haremi_FL_ePub_Remediation" required class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">1-Shift Benchmark Target (UOM / 8 Hrs)</label>
+          <input type="number" id="pmTarget" min="1" value="100" required class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Allowed Tasks for this Project (One Task per line)</label>
+          <textarea id="pmTasks" rows="7" required
+            placeholder="Pagination&#10;TOC (Content & Navigation)&#10;CCA&#10;Alt text&#10;Audio (If Applicable)&#10;Accessibility (NVDA)"
+            class="w-full p-3 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="toggleProjectModal(false)" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 font-semibold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700">Save Project Configuration</button>
         </div>
       </form>
     </div>
@@ -601,10 +701,53 @@
 
     const STAGE_OPTIONS = ["Alpha", "Beta", "Gold", "Alpha Update"];
 
-    const TASK_OPTIONS = [
-      "Pagination", "TOC(content & Navigation)", "Image Popup", "Content",
-      "Audio", "Video", "Reading Order", "Audio Sync", "Accessibility(NVDA)", "CCA", "Alt Text"
-    ];
+    // Exact User-Defined Project & Task Mapping
+    const DEFAULT_PROJECT_MASTER = {
+      "P16335375_Haremi Ltd : Haremi_FL_ePub_Remediation": {
+        target: 80,
+        tasks: [
+          "Pagination",
+          "TOC (Content & Navigation)",
+          "CCA",
+          "Alt text",
+          "Audio (If Applicable)",
+          "Accessibility (NVDA)"
+        ]
+      },
+      "P27335887_Canadian_Scholars_QTI_Oct2026": {
+        target: 100,
+        tasks: [
+          "Canvas",
+          "Blackboard",
+          "Brightspace",
+          "Moodle"
+        ]
+      },
+      "P27335773_MHE_NA_B-Print_GK-G5_SC_FPL": {
+        target: 150,
+        tasks: [
+          "Pagination",
+          "TOC (Content & Navigation)",
+          "Image Popup",
+          "Meta data"
+        ]
+      },
+      "P27335912_MHE_DL_FPL_eBook_CA_NA": {
+        target: 150,
+        tasks: [
+          "Pagination",
+          "TOC (Content & Navigation)",
+          "Image Popup",
+          "Meta data"
+        ]
+      },
+      "P27335904_BH365_50Stars_Reading_Order": {
+        target: 350,
+        tasks: [
+          "Accessibility(NVDA)"
+        ]
+      }
+    };
 
     const ASSIGNEE_LIST = [
       "Mathiyazhagan", "Sridharshan", "Nusrath", "Sharmila",
@@ -612,8 +755,8 @@
     ];
 
     const USERS = {
-      "ADMIN": { key: "ADMIN", name: "Mathiyazhagan", role: "Team Lead", pin: "1234" },
-      "MATHIYAZHAGAN": { key: "ADMIN", name: "Mathiyazhagan", role: "Team Lead", pin: "1234" },
+      "ADMIN": { key: "ADMIN", name: "Mathiyazhagan", role: "Team Lead (Admin)", pin: "1234" },
+      "MATHIYAZHAGAN": { key: "ADMIN", name: "Mathiyazhagan", role: "Team Lead (Admin)", pin: "1234" },
       "SRIDHARSHAN": { key: "SRIDHARSHAN", name: "Sridharshan", role: "Resource 1", pin: "1234" },
       "NUSRATH": { key: "NUSRATH", name: "Nusrath", role: "Resource 2", pin: "1234" },
       "SHARMILA": { key: "SHARMILA", name: "Sharmila", role: "Resource 3", pin: "1234" },
@@ -627,88 +770,60 @@
       "Sridharshan", "Nusrath", "Sharmila", "Rasiga", "Suguna", "Divya", "Delith"
     ];
 
-    const PROJECT_BENCHMARKS = {
-      "Scholastic_Magazine_26_27": 100,
-      "BH365_50Stars_Reading_Order": 350,
-      "IWB_Prime_Scholastic_2026": 100,
-      "Haremi_FL_ePub_WCAG_2024": 80,
-      "New Literacy DL CA28 GK-5 FPL Project": 1000,
-      "OUP_Phase8_2026-2027": 100
-    };
-
     const DEFAULT_INVENTORY = [
-      { id: "INV-01", project: "Scholastic_Magazine_26_27", isbn: "978-1-338-90101", title: "Scholastic Scope Nov - Full Issue", type: "Pages", uom: 24, stage: "Alpha", task: "Pagination", dueDate: "2026-12-04", assignee: "", startTime: "", endTime: "", target: 100, status: "Pending" },
-      { id: "INV-02", project: "Scholastic_Magazine_26_27", isbn: "978-1-338-90102", title: "Scholastic Action Dec - Feature Articles", type: "Pages", uom: 24, stage: "Alpha", task: "Content", dueDate: "2026-12-04", assignee: "", startTime: "", endTime: "", target: 100, status: "Pending" },
-      { id: "INV-03", project: "BH365_50Stars_Reading_Order", isbn: "978-0-544-77210", title: "BH365 50 Stars Anthology - Part 1", type: "Pages", uom: 420, stage: "Beta", task: "Reading Order", dueDate: "2026-12-03", assignee: "", startTime: "", endTime: "", target: 350, status: "Pending" },
-      { id: "INV-04", project: "BH365_50Stars_Reading_Order", isbn: "978-0-544-77210", title: "BH365 50 Stars Anthology - Part 2", type: "Pages", uom: 420, stage: "Beta", task: "Reading Order", dueDate: "2026-12-04", assignee: "", startTime: "", endTime: "", target: 350, status: "Pending" },
-      { id: "INV-05", project: "IWB_Prime_Scholastic_2026", isbn: "978-9-814-88201", title: "Prime Mathematics Grade 4 - Unit 1-4", type: "Pages", uom: 198, stage: "Alpha", task: "TOC(content & Navigation)", dueDate: "2026-12-04", assignee: "", startTime: "", endTime: "", target: 100, status: "Pending" },
-      { id: "INV-06", project: "Haremi_FL_ePub_WCAG_2024", isbn: "978-1-789-44112", title: "Florida Science Grade 6 WCAG - Ch 1-3", type: "Pages", uom: 208, stage: "Gold", task: "Accessibility(NVDA)", dueDate: "2026-12-04", assignee: "", startTime: "", endTime: "", target: 80, status: "Pending" },
-      { id: "INV-07", project: "Haremi_FL_ePub_WCAG_2024", isbn: "978-1-789-44113", title: "Florida History Grade 7 WCAG - Ch 4-6", type: "Pages", uom: 248, stage: "Gold", task: "Alt Text", dueDate: "2026-12-05", assignee: "", startTime: "", endTime: "", target: 80, status: "Pending" },
-      { id: "INV-08", project: "New Literacy DL CA28 GK-5 FPL Project", isbn: "978-1-642-33001", title: "CA28 GK-5 Literacy Reader A", type: "Pages", uom: 1000, stage: "Alpha", task: "Pagination", dueDate: "2026-12-05", assignee: "", startTime: "", endTime: "", target: 1000, status: "Pending" },
-      { id: "INV-09", project: "OUP_Phase8_2026-2027", isbn: "OUP-P8-BATCH-01", title: "OUP Digital Assessment Audio/Video Pack", type: "Assets - Audio/Video", uom: 3, stage: "Alpha Update", task: "Audio Sync", dueDate: "2026-12-04", assignee: "", startTime: "", endTime: "", target: 100, status: "Pending" }
+      { id: "INV-01", project: "P16335375_Haremi Ltd : Haremi_FL_ePub_Remediation", isbn: "978-1-789-44112", title: "Florida Science Grade 6 WCAG", type: "Pages", uom: 208, stage: "Alpha", task: "Pagination", dueDate: "2026-12-06", assignee: "", startTime: "", endTime: "", target: 80, status: "Pending" },
+      { id: "INV-02", project: "P27335887_Canadian_Scholars_QTI_Oct2026", isbn: "978-1-773-38101", title: "Canadian Scholars Sociology QTI Pack", type: "Questions", uom: 120, stage: "Alpha", task: "Canvas", dueDate: "2026-12-07", assignee: "", startTime: "", endTime: "", target: 100, status: "Pending" },
+      { id: "INV-03", project: "P27335773_MHE_NA_B-Print_GK-G5_SC_FPL", isbn: "978-0-076-88201", title: "MHE GK-G5 Science Print-to-FPL", type: "Pages", uom: 320, stage: "Alpha", task: "Pagination", dueDate: "2026-12-08", assignee: "", startTime: "", endTime: "", target: 150, status: "Pending" },
+      { id: "INV-04", project: "P27335912_MHE_DL_FPL_eBook_CA_NA", isbn: "978-0-076-99105", title: "MHE DL FPL eBook CA/NA Grade 4", type: "Pages", uom: 280, stage: "Beta", task: "Image Popup", dueDate: "2026-12-09", assignee: "", startTime: "", endTime: "", target: 150, status: "Pending" },
+      { id: "INV-05", project: "P27335904_BH365_50Stars_Reading_Order", isbn: "978-0-544-77210", title: "BH365 50 Stars Anthology", type: "Pages", uom: 420, stage: "Gold", task: "Accessibility(NVDA)", dueDate: "2026-12-05", assignee: "", startTime: "", endTime: "", target: 350, status: "Pending" }
     ];
 
-    function getSampleLogs() {
-      const now = new Date();
-      const todayStr = now.toISOString().split("T")[0];
-      const yest = new Date(now.getTime() - 86400000).toISOString().split("T")[0];
-      return [
-        {
-          id: "LOG-101", date: todayStr, project: "Scholastic_Magazine_26_27", isbn: "978-1-338-90100", title: "Scholastic News Oct",
-          type: "Pages", uom: 24, stage: "Alpha", task: "Pagination", dueDate: todayStr, assignee: "Sridharshan",
-          startTime: `${todayStr}T09:00:00`, endTime: `${todayStr}T10:45:00`, durationHours: 1.75,
-          shiftTarget: 100, efficiency: 110, remarks: "Completed ahead of schedule"
-        },
-        {
-          id: "LOG-102", date: yest, project: "BH365_50Stars_Reading_Order", isbn: "978-0-544-77209", title: "BH365 Reader Vol 1",
-          type: "Pages", uom: 365, stage: "Beta", task: "Reading Order", dueDate: yest, assignee: "Nusrath",
-          startTime: `${yest}T09:15:00`, endTime: `${yest}T17:15:00`, durationHours: 8.0,
-          shiftTarget: 350, efficiency: 104, remarks: "Clean validation"
-        },
-        {
-          id: "LOG-103", date: yest, project: "Haremi_FL_ePub_WCAG_2024", isbn: "978-1-789-44110", title: "FL Math WCAG Unit 1",
-          type: "Pages", uom: 84, stage: "Gold", task: "Accessibility(NVDA)", dueDate: yest, assignee: "Divya",
-          startTime: `${yest}T09:30:00`, endTime: `${yest}T17:30:00`, durationHours: 8.0,
-          shiftTarget: 80, efficiency: 105, remarks: "NVDA & Alt Text verified"
-        }
-      ];
+    // Storage Helpers
+    function getProjectMaster() {
+      const raw = localStorage.getItem("dt_ebook_pm_v2");
+      if (!raw) {
+        localStorage.setItem("dt_ebook_pm_v2", JSON.stringify(DEFAULT_PROJECT_MASTER));
+        return DEFAULT_PROJECT_MASTER;
+      }
+      return JSON.parse(raw);
+    }
+    function saveProjectMaster(data) {
+      localStorage.setItem("dt_ebook_pm_v2", JSON.stringify(data));
     }
 
     function getInventory() {
-      const raw = localStorage.getItem("dt_ebook_inv_v1");
+      const raw = localStorage.getItem("dt_ebook_inv_v2");
       if (!raw) {
-        localStorage.setItem("dt_ebook_inv_v1", JSON.stringify(DEFAULT_INVENTORY));
+        localStorage.setItem("dt_ebook_inv_v2", JSON.stringify(DEFAULT_INVENTORY));
         return DEFAULT_INVENTORY;
       }
       return JSON.parse(raw);
     }
     function saveInventory(data) {
-      localStorage.setItem("dt_ebook_inv_v1", JSON.stringify(data));
+      localStorage.setItem("dt_ebook_inv_v2", JSON.stringify(data));
     }
 
     function getActiveTasks() {
-      return JSON.parse(localStorage.getItem("dt_ebook_active_v1") || "{}");
+      return JSON.parse(localStorage.getItem("dt_ebook_active_v2") || "{}");
     }
     function saveActiveTasks(data) {
-      localStorage.setItem("dt_ebook_active_v1", JSON.stringify(data));
+      localStorage.setItem("dt_ebook_active_v2", JSON.stringify(data));
     }
 
     function getLogs() {
-      const raw = localStorage.getItem("dt_ebook_logs_v1");
-      if (!raw) {
-        const sample = getSampleLogs();
-        localStorage.setItem("dt_ebook_logs_v1", JSON.stringify(sample));
-        return sample;
-      }
-      return JSON.parse(raw);
+      return JSON.parse(localStorage.getItem("dt_ebook_logs_v2") || "[]");
     }
     function saveLogs(data) {
-      localStorage.setItem("dt_ebook_logs_v1", JSON.stringify(data));
+      localStorage.setItem("dt_ebook_logs_v2", JSON.stringify(data));
     }
 
     window.currentUser = null;
     let currentReportPeriod = "daily";
     let chartInstance = null;
+
+    function isAdmin() {
+      return window.currentUser && window.currentUser.key === "ADMIN";
+    }
 
     setInterval(() => {
       const now = new Date();
@@ -746,62 +861,61 @@
 
       errEl.classList.add("hidden");
       window.currentUser = user;
-      sessionStorage.setItem("dt_ebook_session", JSON.stringify(user));
+      sessionStorage.setItem("dt_ebook_session_v2", JSON.stringify(user));
       initAppShell();
     }
 
     function logout() {
       window.currentUser = null;
-      sessionStorage.removeItem("dt_ebook_session");
+      sessionStorage.removeItem("dt_ebook_session_v2");
       document.getElementById("appShell").classList.add("hidden");
       document.getElementById("loginScreen").classList.remove("hidden");
     }
 
     function resetDemoData() {
-      if (confirm("Reset inventory and logs back to default sample data?")) {
-        localStorage.removeItem("dt_ebook_inv_v1");
-        localStorage.removeItem("dt_ebook_active_v1");
-        localStorage.removeItem("dt_ebook_logs_v1");
-        alert("Sample data reset complete.");
+      if (confirm("Reset Project Master, Inventory, and Logs to default values?")) {
+        localStorage.removeItem("dt_ebook_pm_v2");
+        localStorage.removeItem("dt_ebook_inv_v2");
+        localStorage.removeItem("dt_ebook_active_v2");
+        localStorage.removeItem("dt_ebook_logs_v2");
+        alert("Reset complete.");
       }
     }
 
     function populateStaticDropdowns() {
-      const selType = document.getElementById("selType");
-      const newType = document.getElementById("newInvType");
-      selType.innerHTML = "";
-      newType.innerHTML = "";
-      TYPE_OPTIONS.forEach(tp => {
-        selType.innerHTML += `<option value="${tp}">${tp}</option>`;
-        newType.innerHTML += `<option value="${tp}">${tp}</option>`;
+      const typeIds = ["selType", "newInvType", "bulkType"];
+      typeIds.forEach(id => {
+        const el = document.getElementById(id);
+        el.innerHTML = "";
+        TYPE_OPTIONS.forEach(tp => el.innerHTML += `<option value="${tp}">${tp}</option>`);
       });
 
-      const selStage = document.getElementById("selStage");
-      const newStage = document.getElementById("newInvStage");
+      const stageIds = ["selStage", "newInvStage", "bulkStage"];
+      stageIds.forEach(id => {
+        const el = document.getElementById(id);
+        el.innerHTML = "";
+        STAGE_OPTIONS.forEach(s => el.innerHTML += `<option value="${s}">${s}</option>`);
+      });
+
       const invStageFilter = document.getElementById("invStageFilter");
-      selStage.innerHTML = "";
-      newStage.innerHTML = "";
       invStageFilter.innerHTML = `<option value="ALL">All Stages</option>`;
-      STAGE_OPTIONS.forEach(s => {
-        selStage.innerHTML += `<option value="${s}">${s}</option>`;
-        newStage.innerHTML += `<option value="${s}">${s}</option>`;
-        invStageFilter.innerHTML += `<option value="${s}">${s}</option>`;
-      });
+      STAGE_OPTIONS.forEach(s => invStageFilter.innerHTML += `<option value="${s}">${s}</option>`);
+    }
 
-      const selTask = document.getElementById("selTaskType");
-      const newTask = document.getElementById("newInvTask");
-      selTask.innerHTML = "";
-      newTask.innerHTML = "";
-      TASK_OPTIONS.forEach(t => {
-        selTask.innerHTML += `<option value="${t}">${t}</option>`;
-        newTask.innerHTML += `<option value="${t}">${t}</option>`;
+    function populateTaskDropdownForProject(projectName, selectElementId, selectedTaskValue) {
+      const pm = getProjectMaster();
+      const el = document.getElementById(selectElementId);
+      el.innerHTML = "";
+      const tasks = (pm[projectName] && pm[projectName].tasks) ? pm[projectName].tasks : ["Pagination"];
+      tasks.forEach(t => {
+        const opt = document.createElement("option");
+        opt.value = t;
+        opt.textContent = t;
+        el.appendChild(opt);
       });
-
-      const newAssignee = document.getElementById("newInvAssignee");
-      newAssignee.innerHTML = `<option value="">-- Unassigned --</option>`;
-      ASSIGNEE_LIST.forEach(a => {
-        newAssignee.innerHTML += `<option value="${a}">${a}</option>`;
-      });
+      if (selectedTaskValue && tasks.includes(selectedTaskValue)) {
+        el.value = selectedTaskValue;
+      }
     }
 
     function initAppShell() {
@@ -809,6 +923,17 @@
       document.getElementById("appShell").classList.remove("hidden");
       document.getElementById("currentUserName").textContent = window.currentUser.name;
       document.getElementById("currentUserRole").textContent = window.currentUser.role;
+
+      // Show Project Master tab ONLY to Admin (Mathiyazhagan)
+      const adminTab = document.getElementById("tabBtn-projects");
+      const mobAdminTab = document.getElementById("mobBtn-projects");
+      if (isAdmin()) {
+        adminTab.classList.remove("hidden");
+        mobAdminTab.classList.remove("hidden");
+      } else {
+        adminTab.classList.add("hidden");
+        mobAdminTab.classList.add("hidden");
+      }
 
       populateStaticDropdowns();
 
@@ -821,7 +946,7 @@
         resSel.appendChild(opt);
       });
 
-      if (window.currentUser.key !== "ADMIN") {
+      if (!isAdmin()) {
         resSel.value = window.currentUser.name;
         resSel.disabled = true;
       } else {
@@ -850,11 +975,16 @@
       checkRunningTaskUI();
       renderOccupancyTable();
       renderInventoryTable();
+      renderProjectMasterTable();
       renderReports();
     };
 
     function switchTab(tabName) {
-      ["workspace", "inventory", "reports"].forEach(t => {
+      if (tabName === "projects" && !isAdmin()) {
+        alert("Access Denied: Only Admin can edit Project & Task lists.");
+        return;
+      }
+      ["workspace", "inventory", "projects", "reports"].forEach(t => {
         document.getElementById(`tab-${t}`).classList.add("hidden");
         const btn = document.getElementById(`tabBtn-${t}`);
         if (btn) {
@@ -871,32 +1001,45 @@
       if (tabName === "reports") renderReports();
     }
 
-    // ==================== CASCADING INVENTORY DROPDOWNS ====================
+    // ==================== CASCADING DROPDOWNS (PROJECT -> ISBN -> TITLE -> PROJECT TASKS) ====================
     function populateProjectDropdowns() {
+      const pm = getProjectMaster();
       const inv = getInventory();
-      const projects = [...new Set(inv.map(i => i.project))];
+      const allProjects = [...new Set([...Object.keys(pm), ...inv.map(i => i.project)])];
 
       const selProj = document.getElementById("selProject");
       const prevVal = selProj.value;
       selProj.innerHTML = `<option value="">-- Select Project --</option>`;
-      projects.forEach(p => {
+      allProjects.forEach(p => {
         const opt = document.createElement("option");
         opt.value = p;
         opt.textContent = p;
         selProj.appendChild(opt);
       });
-      if (projects.includes(prevVal)) selProj.value = prevVal;
+      if (allProjects.includes(prevVal)) selProj.value = prevVal;
 
       const invProjFilter = document.getElementById("invProjectFilter");
       const prevFilter = invProjFilter.value;
       invProjFilter.innerHTML = `<option value="ALL">All Projects</option>`;
-      projects.forEach(p => {
+      allProjects.forEach(p => {
         const opt = document.createElement("option");
         opt.value = p;
         opt.textContent = p;
         invProjFilter.appendChild(opt);
       });
       if (prevFilter) invProjFilter.value = prevFilter;
+
+      // Populate Modal Project dropdowns
+      ["newInvProject", "bulkProject"].forEach(id => {
+        const el = document.getElementById(id);
+        el.innerHTML = "";
+        allProjects.forEach(p => {
+          const opt = document.createElement("option");
+          opt.value = p;
+          opt.textContent = p;
+          el.appendChild(opt);
+        });
+      });
     }
 
     function onProjectChange() {
@@ -911,6 +1054,15 @@
       document.getElementById("btnStartTask").disabled = true;
 
       if (!proj) return;
+
+      // Load Project-specific tasks into Task dropdown
+      populateTaskDropdownForProject(proj, "selTaskType", null);
+
+      const pm = getProjectMaster();
+      if (pm[proj]) {
+        document.getElementById("infoTargetInline").textContent = `${pm[proj].target} / shift`;
+      }
+
       const inv = getInventory().filter(i => i.project === proj && i.status === "Pending");
       const isbns = [...new Set(inv.map(i => i.isbn))];
       isbns.forEach(isbn => {
@@ -928,7 +1080,6 @@
       selTitle.innerHTML = `<option value="">-- Select Title --</option>`;
       document.getElementById("inpTotalUom").value = "";
       document.getElementById("inpDueDate").value = "";
-      document.getElementById("infoTargetInline").textContent = "-";
       document.getElementById("btnStartTask").disabled = true;
 
       if (!isbn) return;
@@ -948,7 +1099,6 @@
       if (!invId) {
         document.getElementById("inpTotalUom").value = "";
         document.getElementById("inpDueDate").value = "";
-        document.getElementById("infoTargetInline").textContent = "-";
         btnStart.disabled = true;
         return;
       }
@@ -959,7 +1109,7 @@
       document.getElementById("selType").value = item.type || "Pages";
       document.getElementById("inpTotalUom").value = item.uom;
       document.getElementById("selStage").value = item.stage || "Alpha";
-      document.getElementById("selTaskType").value = item.task || "Pagination";
+      populateTaskDropdownForProject(item.project, "selTaskType", item.task);
       document.getElementById("inpDueDate").value = item.dueDate || "";
       document.getElementById("infoTargetInline").textContent = `${item.target} / shift`;
 
@@ -1036,7 +1186,6 @@
       const rowInputs = ["selProject", "selIsbn", "selTitleItem", "selType", "selStage", "selTaskType", "inpDueDate"];
 
       if (task) {
-        // Populate row with active task details & lock selectors except UOM
         const selProj = document.getElementById("selProject");
         if (![...selProj.options].some(o => o.value === task.project)) {
           selProj.innerHTML += `<option value="${task.project}">${task.project}</option>`;
@@ -1054,7 +1203,7 @@
         document.getElementById("selType").value = task.type;
         document.getElementById("inpTotalUom").value = task.uom;
         document.getElementById("selStage").value = task.stage;
-        document.getElementById("selTaskType").value = task.task;
+        populateTaskDropdownForProject(task.project, "selTaskType", task.task);
         document.getElementById("inpDueDate").value = task.dueDate || "";
         document.getElementById("infoTargetInline").textContent = `${task.target} / shift`;
 
@@ -1066,7 +1215,7 @@
         btnStart.classList.add("hidden");
         btnComp.classList.remove("hidden");
         strip.classList.remove("hidden");
-        document.getElementById("runSummaryText").textContent = `${assignee} is working on ${task.isbn} (${task.title}) • You can adjust Completed UOM in the row before clicking Complete Task.`;
+        document.getElementById("runSummaryText").textContent = `${assignee} is working on ${task.isbn} (${task.title}) • Adjust Completed UOM in the row if needed before clicking Complete Task.`;
         updateLiveTimerDisplay();
       } else {
         rowInputs.forEach(id => document.getElementById(id).disabled = false);
@@ -1210,7 +1359,7 @@
       document.getElementById("kpiIdle").textContent = idleCount;
     }
 
-    // ==================== INVENTORY MANAGEMENT ====================
+    // ==================== INVENTORY MANAGEMENT & BULK IMPORT ====================
     function renderInventoryTable() {
       const inv = getInventory();
       const search = document.getElementById("invSearch").value.toLowerCase();
@@ -1262,12 +1411,21 @@
       document.getElementById("addInvModal").classList.toggle("hidden", !show);
       if (show) {
         document.getElementById("newInvDueDate").value = new Date().toISOString().split("T")[0];
+        onNewInvProjectChange();
       }
+    }
+
+    function onNewInvProjectChange() {
+      const proj = document.getElementById("newInvProject").value;
+      populateTaskDropdownForProject(proj, "newInvTask", null);
     }
 
     function handleAddInventory(e) {
       e.preventDefault();
-      const proj = document.getElementById("newInvProject").value.trim();
+      const proj = document.getElementById("newInvProject").value;
+      const pm = getProjectMaster();
+      const targetVal = (pm[proj] && pm[proj].target) ? pm[proj].target : 100;
+
       const inv = getInventory();
       inv.push({
         id: "INV-" + Date.now(),
@@ -1279,15 +1437,74 @@
         stage: document.getElementById("newInvStage").value,
         task: document.getElementById("newInvTask").value,
         dueDate: document.getElementById("newInvDueDate").value,
-        assignee: document.getElementById("newInvAssignee").value,
+        assignee: "",
         startTime: "",
         endTime: "",
-        target: parseInt(document.getElementById("newInvTarget").value, 10) || PROJECT_BENCHMARKS[proj] || 100,
+        target: targetVal,
         status: "Pending"
       });
       saveInventory(inv);
       toggleAddModal(false);
       window.refreshAllViews();
+    }
+
+    function toggleBulkModal(show) {
+      document.getElementById("bulkInvModal").classList.toggle("hidden", !show);
+    }
+
+    function handleBulkPasteSubmit(e) {
+      e.preventDefault();
+      const proj = document.getElementById("bulkProject").value;
+      const defType = document.getElementById("bulkType").value;
+      const defStage = document.getElementById("bulkStage").value;
+      const rawText = document.getElementById("bulkTextarea").value;
+
+      const pm = getProjectMaster();
+      const targetVal = (pm[proj] && pm[proj].target) ? pm[proj].target : 100;
+      const defTask = (pm[proj] && pm[proj].tasks && pm[proj].tasks.length) ? pm[proj].tasks[0] : "Pagination";
+      const todayStr = new Date().toISOString().split("T")[0];
+
+      const lines = rawText.split(/\r?\n/).filter(l => l.trim());
+      const inv = getInventory();
+      let added = 0;
+
+      lines.forEach((line, idx) => {
+        // Support Tab-separated (from Excel copy) or Comma-separated
+        const parts = line.includes("\t") ? line.split("\t") : line.split(",");
+        const isbn = (parts[0] || "").trim();
+        const title = (parts[1] || "").trim();
+        if (!isbn && !title) return;
+
+        // Skip header row if pasted
+        if (isbn.toLowerCase().includes("isbn") && title.toLowerCase().includes("title")) return;
+
+        const uom = parseInt((parts[2] || "50").trim(), 10) || 50;
+        const due = (parts[3] || todayStr).trim() || todayStr;
+
+        inv.push({
+          id: "INV-BULK-" + Date.now() + "-" + idx,
+          project: proj,
+          isbn: isbn || "ISBN-PENDING",
+          title: title || "Untitled Book",
+          type: defType,
+          uom: uom,
+          stage: defStage,
+          task: defTask,
+          dueDate: due,
+          assignee: "",
+          startTime: "",
+          endTime: "",
+          target: targetVal,
+          status: "Pending"
+        });
+        added++;
+      });
+
+      saveInventory(inv);
+      document.getElementById("bulkTextarea").value = "";
+      toggleBulkModal(false);
+      window.refreshAllViews();
+      alert(`Successfully imported ${added} ISBN & Title rows into ${proj}!`);
     }
 
     function deleteInventoryItem(id) {
@@ -1300,11 +1517,11 @@
     function downloadInventoryTemplate() {
       const csv = [
         "Project ID& Name,Ebook_ISBN,Title Name,Type,Total UOM,Stage,Task,Due Date,Assignee,Start Time,End Time",
-        "Scholastic_Magazine_26_27,978-1-338-90105,Scholastic Science Jan,Pages,32,Alpha,Pagination,2026-12-06,Sridharshan,,",
-        "BH365_50Stars_Reading_Order,978-0-544-77215,BH365 Anthology Vol 2,Chapters,12,Beta,Reading Order,2026-12-07,Nusrath,,",
-        "OUP_Phase8_2026-2027,OUP-P8-BATCH-02,OUP Interactive Pack,Assets - Audio/Video,100,Alpha Update,Audio Sync,2026-12-08,Divya,,"
+        "P16335375_Haremi Ltd : Haremi_FL_ePub_Remediation,978-1-789-44130,Florida Science Grade 8,Pages,220,Alpha,Pagination,2026-12-10,,,",
+        "P27335887_Canadian_Scholars_QTI_Oct2026,978-1-773-38105,Psychology QTI Assessment,Questions,150,Alpha,Canvas,2026-12-11,,,",
+        "P27335773_MHE_NA_B-Print_GK-G5_SC_FPL,978-0-076-88205,MHE Grade 3 Science FPL,Pages,310,Alpha,Pagination,2026-12-12,,,"
       ].join("\n");
-      triggerCsvDownload(csv, "DT_eBook_Inventory_Template.csv");
+      triggerCsvDownload(csv, "DT_eBook_Bulk_Inventory_Template.csv");
     }
 
     function handleCsvUpload(event) {
@@ -1314,26 +1531,30 @@
       reader.onload = function (e) {
         const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
         const inv = getInventory();
+        const pm = getProjectMaster();
         let added = 0;
+
         for (let i = 1; i < lines.length; i++) {
           const cols = lines[i].split(",").map(c => c.trim());
-          if (cols.length >= 5) {
+          if (cols.length >= 3) {
             const proj = cols[0];
-            const defaultTarget = PROJECT_BENCHMARKS[proj] || 100;
+            const targetVal = (pm[proj] && pm[proj].target) ? pm[proj].target : 100;
+            const defTask = (pm[proj] && pm[proj].tasks && pm[proj].tasks.length) ? pm[proj].tasks[0] : "Pagination";
+
             inv.push({
-              id: "INV-" + Date.now() + "-" + i,
+              id: "INV-CSV-" + Date.now() + "-" + i,
               project: proj,
               isbn: cols[1] || "-",
               title: cols[2] || "Untitled",
               type: cols[3] || "Pages",
-              uom: parseInt(cols[4], 10) || 10,
+              uom: parseInt(cols[4], 10) || 50,
               stage: cols[5] || "Alpha",
-              task: cols[6] || "Pagination",
+              task: cols[6] || defTask,
               dueDate: cols[7] || "",
               assignee: cols[8] || "",
               startTime: cols[9] || "",
               endTime: cols[10] || "",
-              target: defaultTarget,
+              target: targetVal,
               status: "Pending"
             });
             added++;
@@ -1341,9 +1562,78 @@
         }
         saveInventory(inv);
         window.refreshAllViews();
-        alert(`Successfully imported ${added} rows!`);
+        alert(`Successfully imported ${added} rows from CSV!`);
       };
       reader.readAsText(file);
+    }
+
+    // ==================== ADMIN ONLY: PROJECT & TASK MASTER ====================
+    function renderProjectMasterTable() {
+      if (!isAdmin()) return;
+      const pm = getProjectMaster();
+      const tbody = document.getElementById("projectMasterTableBody");
+      tbody.innerHTML = "";
+
+      Object.entries(pm).forEach(([projName, config]) => {
+        const badges = config.tasks.map(t => `<span class="inline-block px-2 py-0.5 mr-1 mb-1 rounded bg-blue-50 text-blue-700 border border-blue-200 font-medium">${t}</span>`).join("");
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="excel-td font-bold text-slate-900">${projName}</td>
+          <td class="excel-td text-center font-semibold">${config.target} / shift</td>
+          <td class="excel-td">${badges}</td>
+          <td class="excel-td text-center whitespace-nowrap">
+            <button type="button" onclick="editProjectMaster('${projName.replace(/'/g, "\\'")}')" class="text-blue-600 hover:underline font-semibold mr-3">Edit Tasks</button>
+            <button type="button" onclick="deleteProjectMaster('${projName.replace(/'/g, "\\'")}')" class="text-red-600 hover:underline font-semibold">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function toggleProjectModal(show) {
+      document.getElementById("projectMasterModal").classList.toggle("hidden", !show);
+      if (show) {
+        document.getElementById("pmName").value = "";
+        document.getElementById("pmName").readOnly = false;
+        document.getElementById("pmTarget").value = 100;
+        document.getElementById("pmTasks").value = "";
+      }
+    }
+
+    function editProjectMaster(projName) {
+      if (!isAdmin()) return;
+      const pm = getProjectMaster();
+      const cfg = pm[projName];
+      if (!cfg) return;
+      toggleProjectModal(true);
+      document.getElementById("pmName").value = projName;
+      document.getElementById("pmTarget").value = cfg.target;
+      document.getElementById("pmTasks").value = cfg.tasks.join("\n");
+    }
+
+    function handleSaveProjectMaster(e) {
+      e.preventDefault();
+      if (!isAdmin()) return;
+      const name = document.getElementById("pmName").value.trim();
+      const target = parseInt(document.getElementById("pmTarget").value, 10) || 100;
+      const tasks = document.getElementById("pmTasks").value.split(/\r?\n/).map(t => t.trim()).filter(Boolean);
+
+      if (!name || tasks.length === 0) return;
+      const pm = getProjectMaster();
+      pm[name] = { target, tasks };
+      saveProjectMaster(pm);
+      toggleProjectModal(false);
+      window.refreshAllViews();
+      alert(`Saved project configuration for ${name}!`);
+    }
+
+    function deleteProjectMaster(projName) {
+      if (!isAdmin()) return;
+      if (!confirm(`Delete project "${projName}" from master list?`)) return;
+      const pm = getProjectMaster();
+      delete pm[projName];
+      saveProjectMaster(pm);
+      window.refreshAllViews();
     }
 
     // ==================== PRODUCTIVITY REPORTS (DAILY / WEEKLY / MONTHLY) ====================
@@ -1516,7 +1806,7 @@
     }
 
     window.addEventListener("DOMContentLoaded", () => {
-      const savedUser = sessionStorage.getItem("dt_ebook_session");
+      const savedUser = sessionStorage.getItem("dt_ebook_session_v2");
       if (savedUser) {
         window.currentUser = JSON.parse(savedUser);
         initAppShell();
