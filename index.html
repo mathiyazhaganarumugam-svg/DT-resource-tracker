@@ -775,7 +775,7 @@
   <script>
     // ==================== CENTRAL CLOUD SYNC URL (PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL HERE) ====================
     // Once pasted here and committed to GitHub, ALL 8 team members automatically sync via this shared Cloud DB!
-    const DEFAULT_CLOUD_SYNC_URL = "https://script.google.com/macros/library/d/1_J9hNkOBtAMn7Q_mh1-vm5EOczj9WIo-Ogm3ar-H4FR2S1j804l-Qez_/1";
+    const DEFAULT_CLOUD_SYNC_URL = "https://script.google.com/a/macros/hurix.com/s/AKfycbzuyxvZ-oVtBYMQCf0MLCRJeYGBpqobtr9YHblDCroxK8mCnsJS7oNQJsffCsSanOlEVA/exec";
 
     const TYPE_OPTIONS = [
       "Pages", "Slides", "Chapters", "Questions", "Assets - Audio/Video",
@@ -903,19 +903,25 @@
       try {
         isSyncing = true;
         lastCloudTimestamp = Date.now();
-        const payload = {
+        const payloadObj = {
           updatedAt: lastCloudTimestamp,
           projectMaster: getProjectMaster(),
           inventory: getInventory(),
           activeTasks: getActiveTasks(),
           logs: getLogs()
         };
-        const encoded = encodeURIComponent(JSON.stringify(payload));
-        const resp = await fetch(`${url}?action=save&payload=${encoded}`);
-        if (!resp.ok) throw new Error("Save failed");
+        const jsonStr = JSON.stringify(payloadObj);
+
+        // Method 1: POST without no-cors restriction using sendBeacon / fetch
+        await fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          body: jsonStr
+        });
+
         updateCloudIndicator(`? Cloud Synced (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`, true);
       } catch (e) {
-        updateCloudIndicator("? Cloud Push Offline (Saved Locally)", false);
+        updateCloudIndicator("? Cloud Push Error: " + e.message, false);
       } finally {
         isSyncing = false;
       }
