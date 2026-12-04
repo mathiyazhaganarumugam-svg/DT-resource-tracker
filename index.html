@@ -910,15 +910,12 @@
           activeTasks: getActiveTasks(),
           logs: getLogs()
         };
-        await fetch(url, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(payload)
-        });
-        updateCloudIndicator(`● Cloud Synced (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`, true);
+        const encoded = encodeURIComponent(JSON.stringify(payload));
+        const resp = await fetch(`${url}?action=save&payload=${encoded}`);
+        if (!resp.ok) throw new Error("Save failed");
+        updateCloudIndicator(`? Cloud Synced (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`, true);
       } catch (e) {
-        updateCloudIndicator("● Cloud Push Offline (Saved Locally)", false);
+        updateCloudIndicator("? Cloud Push Offline (Saved Locally)", false);
       } finally {
         isSyncing = false;
       }
