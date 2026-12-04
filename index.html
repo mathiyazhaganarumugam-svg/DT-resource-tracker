@@ -775,7 +775,7 @@
   <script>
     // ==================== CENTRAL CLOUD SYNC URL (PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL HERE) ====================
     // Once pasted here and committed to GitHub, ALL 8 team members automatically sync via this shared Cloud DB!
-    const DEFAULT_CLOUD_SYNC_URL = "https://script.google.com/a/macros/hurix.com/s/AKfycbzuyxvZ-oVtBYMQCf0MLCRJeYGBpqobtr9YHblDCroxK8mCnsJS7oNQJsffCsSanOlEVA/exec";
+    const DEFAULT_CLOUD_SYNC_URL = "";
 
     const TYPE_OPTIONS = [
       "Pages", "Slides", "Chapters", "Questions", "Assets - Audio/Video",
@@ -903,25 +903,34 @@
       try {
         isSyncing = true;
         lastCloudTimestamp = Date.now();
-        const payloadObj = {
+        const payload = {
           updatedAt: lastCloudTimestamp,
           projectMaster: getProjectMaster(),
           inventory: getInventory(),
           activeTasks: getActiveTasks(),
           logs: getLogs()
         };
-        const jsonStr = JSON.stringify(payloadObj);
+        const fullJson = JSON.stringify(payload);
+        const CHUNK_SIZE = 1400;
+        const chunks = [];
+        for (let i = 0; i < fullJson.length; i += CHUNK_SIZE) {
+          chunks.push(fullJson.slice(i, i + CHUNK_SIZE));
+        }
 
-        // Method 1: POST without no-cors restriction using sendBeacon / fetch
-        await fetch(url, {
-          method: "POST",
-          mode: "no-cors",
-          body: jsonStr
-        });
-
-        updateCloudIndicator(`? Cloud Synced (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`, true);
+        if (chunks.length === 1) {
+          const resp = await fetch(`${url}?action=save&payload=${encodeURIComponent(fullJson)}&t=${Date.now()}`);
+          if (!resp.ok) throw new Error("Save failed");
+        } else {
+          for (let idx = 0; idx < chunks.length; idx++) {
+            const resp = await fetch(
+              `${url}?action=chunk&idx=${idx}&total=${chunks.length}&data=${encodeURIComponent(chunks[idx])}&t=${Date.now()}`
+            );
+            if (!resp.ok) throw new Error(`Chunk ${idx} failed`);
+          }
+        }
+        updateCloudIndicator(`● Cloud Synced (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`, true);
       } catch (e) {
-        updateCloudIndicator("? Cloud Push Error: " + e.message, false);
+        updateCloudIndicator("● Cloud Push Error (Retrying...)", false);
       } finally {
         isSyncing = false;
       }
