@@ -1,4 +1,4 @@
-html_content = r"""<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -18,6 +18,7 @@ html_content = r"""<!DOCTYPE html>
     .badge-completed { background-color: #dcfce7; color: #166534; }
     .badge-hold { background-color: #fef3c7; color: #92400e; }
     .badge-rejected { background-color: #fee2e2; color: #991b1b; }
+    .badge-yts { background-color: #e0e7ff; color: #3730a3; }
     .excel-th {
       background-color: #d9e4e8;
       color: #0f172a;
@@ -193,7 +194,7 @@ html_content = r"""<!DOCTYPE html>
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
             <div>
               <h3 class="text-sm font-bold text-slate-900">Task Entry Sheet (Single Horizontal Row)</h3>
-              <p class="text-[11px] text-slate-500">Selecting <strong>All Task</strong> locks the entire Title/ISBN for all resources; selecting an individual Task hides <strong>All Task</strong> and only blocks that specific Task.</p>
+              <p class="text-[11px] text-slate-500">Only projects &amp; titles with <strong>QC Current Status = YTS / Yet to Start</strong> are shown here, sorted by earliest <strong>Client Due Date</strong>.</p>
             </div>
             <div class="flex items-center gap-2">
               <span class="text-xs text-slate-500">1-Shift Target: <strong id="infoTargetInline" class="text-slate-800">-</strong></span>
@@ -258,7 +259,7 @@ html_content = r"""<!DOCTYPE html>
                   </td>
                   <td class="excel-td">
                     <select id="selStatus" class="excel-select font-semibold">
-                      <option value="Pending">Pending</option>
+                      <option value="YTS">YTS</option>
                       <option value="RFD">RFD</option>
                       <option value="Completed">Completed</option>
                       <option value="HOLD">HOLD</option>
@@ -333,7 +334,7 @@ html_content = r"""<!DOCTYPE html>
           <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
             <div>
               <h2 class="text-base font-bold text-slate-900">Production Inventory Sheet (Sorted by Client Due Date)</h2>
-              <p class="text-xs text-slate-500">Upload <strong>Excel (.xls / .xlsx)</strong> or <strong>CSV (.csv)</strong> files directly — sorted automatically by earliest <strong>Client Due Date</strong>.</p>
+              <p class="text-xs text-slate-500">Fetches exact <strong>QC Current Status</strong> from Google Sheet / Excel / CSV. Titles with <strong>YTS / Yet to Start</strong> appear in Task Workspace.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" onclick="downloadExcelTemplate()" class="px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg border border-slate-300">
@@ -366,7 +367,7 @@ html_content = r"""<!DOCTYPE html>
           </div>
 
           <div class="grid sm:grid-cols-4 gap-3 mb-4">
-            <input type="text" id="invSearch" onkeyup="renderInventoryTable()" placeholder="Search Project, ISBN, Title..."
+            <input type="text" id="invSearch" onkeyup="renderInventoryTable()" placeholder="Search Project, ISBN, Title, QC Status..."
               class="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
             <select id="invProjectFilter" onchange="renderInventoryTable()" class="px-3 py-2 rounded-lg border border-slate-300 text-xs">
               <option value="ALL">All Projects</option>
@@ -375,13 +376,7 @@ html_content = r"""<!DOCTYPE html>
               <option value="ALL">All Stages</option>
             </select>
             <select id="invStatusFilter" onchange="renderInventoryTable()" class="px-3 py-2 rounded-lg border border-slate-300 text-xs">
-              <option value="ALL">All Statuses</option>
-              <option value="Pending">Pending</option>
-              <option value="In Progress">In Progress</option>
-              <option value="RFD">RFD</option>
-              <option value="Completed">Completed</option>
-              <option value="HOLD">HOLD</option>
-              <option value="Rejected">Rejected</option>
+              <option value="ALL">All QC Statuses</option>
             </select>
           </div>
 
@@ -400,8 +395,8 @@ html_content = r"""<!DOCTYPE html>
                   <th class="excel-th" style="width: 7.5%;">Assignee</th>
                   <th class="excel-th" style="width: 5.5%;">Start</th>
                   <th class="excel-th" style="width: 5.5%;">End</th>
-                  <th class="excel-th" style="width: 7.5%;">Status</th>
-                  <th class="excel-th" style="width: 5%;">Action</th>
+                  <th class="excel-th" style="width: 8%;">QC Current Status</th>
+                  <th class="excel-th" style="width: 4.5%;">Action</th>
                 </tr>
               </thead>
               <tbody id="inventoryTableBody"></tbody>
@@ -563,14 +558,14 @@ html_content = r"""<!DOCTYPE html>
       <div class="flex items-center justify-between mb-3">
         <div>
           <h3 class="text-base font-bold text-slate-900">Import Inventory from Google Sheet Link</h3>
-          <p class="text-xs text-slate-500">Fills inventory automatically &amp; sorts by earliest <strong>Client Due Date</strong></p>
+          <p class="text-xs text-slate-500">Reads exact <strong>QC Current Status</strong> column &amp; sorts by earliest <strong>Client Due Date</strong></p>
         </div>
         <button type="button" onclick="toggleGoogleSheetModal(false)" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
       </div>
 
       <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600 mb-4 space-y-1">
-        <div><strong>If your company network blocks direct Google Sheet links:</strong></div>
-        <div>• Download your Google Sheet as <strong>Excel (.xlsx / .xls)</strong> or <strong>CSV</strong> and click <strong>"↑ Upload Excel (.xls / .xlsx) or CSV"</strong>, OR copy rows and use <strong>"📋 Bulk Paste ISBN &amp; Titles"</strong>.</div>
+        <div><strong>Google Sheet Columns Supported:</strong></div>
+        <div>• Automatically maps <code>Project Name</code>, <code>Ebook_ISBN</code>, <code>Title Name</code>, <code>Type</code>, <code>Total UOM</code>, <code>Stage</code>, <code>Task</code>, <code>Client Due Date</code>, and <strong><code>QC Current Status</code></strong> (any status value like <code>YTS</code>, <code>Yet to Start</code>, <code>WIP</code>, <code>RFD</code>, <code>Completed</code>, <code>HOLD</code>, etc.).</div>
       </div>
 
       <form onsubmit="handleGoogleSheetImport(event)" class="space-y-3 text-xs">
@@ -581,8 +576,8 @@ html_content = r"""<!DOCTYPE html>
             class="w-full px-3 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-xs" />
         </div>
         <div class="flex items-center gap-2">
-          <input type="checkbox" id="gsheetReplaceExisting" class="rounded border-slate-300" />
-          <label for="gsheetReplaceExisting" class="text-slate-600">Replace existing Pending items with this Google Sheet data</label>
+          <input type="checkbox" id="gsheetReplaceExisting" checked class="rounded border-slate-300" />
+          <label for="gsheetReplaceExisting" class="text-slate-600">Replace existing non-running Inventory items with this Google Sheet data</label>
         </div>
         <div id="gsheetStatusMsg" class="hidden text-xs p-2.5 rounded-lg"></div>
         <div class="pt-2 flex justify-end gap-2">
@@ -631,14 +626,18 @@ html_content = r"""<!DOCTYPE html>
             <input type="date" id="newInvDueDate" required class="w-full px-3 py-2 rounded-lg border border-slate-300" />
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-3 gap-3">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Default Stage</label>
             <select id="newInvStage" class="w-full px-3 py-2 rounded-lg border border-slate-300"></select>
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Default Task (Project-Mapped)</label>
+            <label class="block font-semibold text-slate-700 mb-1">Default Task</label>
             <select id="newInvTask" class="w-full px-3 py-2 rounded-lg border border-slate-300"></select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">QC Current Status</label>
+            <input type="text" id="newInvStatus" value="YTS" required class="w-full px-3 py-2 rounded-lg border border-slate-300 font-semibold" />
           </div>
         </div>
         <div class="pt-3 flex justify-end gap-2">
@@ -678,10 +677,10 @@ html_content = r"""<!DOCTYPE html>
 
         <div>
           <label class="block font-semibold text-slate-700 mb-1">
-            Paste Excel Columns Here (Format: <code>Ebook_ISBN [Tab/Comma] Title Name [Tab/Comma] Total UOM [Tab/Comma] Client Due Date</code>)
+            Paste Excel Columns Here (Format: <code>Ebook_ISBN [Tab/Comma] Title Name [Tab/Comma] Total UOM [Tab/Comma] Client Due Date [Tab/Comma] QC Current Status</code>)
           </label>
           <textarea id="bulkTextarea" rows="8" required
-            placeholder="978-1-789-44120&#9;Florida Science Grade 6&#9;210&#9;2026-12-10&#10;978-1-789-44121&#9;Florida Science Grade 7&#9;245&#9;2026-12-05"
+            placeholder="978-1-789-44120&#9;Florida Science Grade 6&#9;210&#9;2026-12-10&#9;YTS&#10;978-1-789-44121&#9;Florida Science Grade 7&#9;245&#9;2026-12-05&#9;Yet to Start"
             class="w-full p-3 rounded-lg border border-slate-300 font-mono text-xs focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
         </div>
 
@@ -811,11 +810,11 @@ html_content = r"""<!DOCTYPE html>
     ];
 
     const DEFAULT_INVENTORY = [
-      { id: "INV-05", project: "P27335904_BH365_50Stars_Reading_Order", isbn: "978-0-544-77210", title: "BH365 50 Stars Anthology", type: "Pages", uom: 420, stage: "Gold", task: "Accessibility(NVDA)", dueDate: "2026-12-05", assignee: "", startTime: "", endTime: "", target: 350, status: "Pending" },
-      { id: "INV-01", project: "P16335375_Haremi Ltd : Haremi_FL_ePub_Remediation", isbn: "978-1-789-44112", title: "Florida Science Grade 6 WCAG", type: "Pages", uom: 208, stage: "Alpha", task: "Pagination", dueDate: "2026-12-06", assignee: "", startTime: "", endTime: "", target: 80, status: "Pending" },
-      { id: "INV-02", project: "P27335887_Canadian_Scholars_QTI_Oct2026", isbn: "978-1-773-38101", title: "Canadian Scholars Sociology QTI Pack", type: "Questions", uom: 120, stage: "Alpha", task: "Canvas", dueDate: "2026-12-07", assignee: "", startTime: "", endTime: "", target: 100, status: "Pending" },
-      { id: "INV-03", project: "P27335773_MHE_NA_B-Print_GK-G5_SC_FPL", isbn: "978-0-076-88201", title: "MHE GK-G5 Science Print-to-FPL", type: "Pages", uom: 320, stage: "Alpha", task: "Pagination", dueDate: "2026-12-08", assignee: "", startTime: "", endTime: "", target: 150, status: "Pending" },
-      { id: "INV-04", project: "P27335912_MHE_DL_FPL_eBook_CA_NA", isbn: "978-0-076-99105", title: "MHE DL FPL eBook CA/NA Grade 4", type: "Pages", uom: 280, stage: "Beta", task: "Image Popup", dueDate: "2026-12-09", assignee: "", startTime: "", endTime: "", target: 150, status: "Pending" }
+      { id: "INV-05", project: "P27335904_BH365_50Stars_Reading_Order", isbn: "978-0-544-77210", title: "BH365 50 Stars Anthology", type: "Pages", uom: 420, stage: "Gold", task: "Accessibility(NVDA)", dueDate: "2026-12-05", assignee: "", startTime: "", endTime: "", target: 350, status: "YTS" },
+      { id: "INV-01", project: "P16335375_Haremi Ltd : Haremi_FL_ePub_Remediation", isbn: "978-1-789-44112", title: "Florida Science Grade 6 WCAG", type: "Pages", uom: 208, stage: "Alpha", task: "Pagination", dueDate: "2026-12-06", assignee: "", startTime: "", endTime: "", target: 80, status: "YTS" },
+      { id: "INV-02", project: "P27335887_Canadian_Scholars_QTI_Oct2026", isbn: "978-1-773-38101", title: "Canadian Scholars Sociology QTI Pack", type: "Questions", uom: 120, stage: "Alpha", task: "Canvas", dueDate: "2026-12-07", assignee: "", startTime: "", endTime: "", target: 100, status: "YTS" },
+      { id: "INV-03", project: "P27335773_MHE_NA_B-Print_GK-G5_SC_FPL", isbn: "978-0-076-88201", title: "MHE GK-G5 Science Print-to-FPL", type: "Pages", uom: 320, stage: "Alpha", task: "Pagination", dueDate: "2026-12-08", assignee: "", startTime: "", endTime: "", target: 150, status: "Yet to Start" },
+      { id: "INV-04", project: "P27335912_MHE_DL_FPL_eBook_CA_NA", isbn: "978-0-076-99105", title: "MHE DL FPL eBook CA/NA Grade 4", type: "Pages", uom: 280, stage: "Beta", task: "Image Popup", dueDate: "2026-12-09", assignee: "", startTime: "", endTime: "", target: 150, status: "YTS" }
     ];
 
     function sortByClientDueDate(list) {
@@ -975,6 +974,12 @@ html_content = r"""<!DOCTYPE html>
       STAGE_OPTIONS.forEach(s => invStageFilter.innerHTML += `<option value="${s}">${s}</option>`);
     }
 
+    // ==================== STATUS MATCHING: ONLY "YTS" OR "YET TO START" ====================
+    function isYtsStatus(statusStr) {
+      const s = (statusStr || "").trim().toLowerCase();
+      return s === "yts" || s === "yet to start";
+    }
+
     // ==================== MUTUAL EXCLUSION: "ALL TASK" VS INDIVIDUAL TASKS ====================
     function isAllTaskName(taskName) {
       return (taskName || "").trim().toLowerCase() === "all task";
@@ -1003,14 +1008,13 @@ html_content = r"""<!DOCTYPE html>
         }
       });
 
-      // 2. Check inventory rows for this title that are already In Progress / Completed / RFD
+      // 2. Check inventory rows for this title that are NOT in YTS / Yet to Start (i.e. already In Progress / Completed / RFD / etc.)
       const inv = getInventory();
       inv.forEach(item => {
         if ((item.project || "").trim().toLowerCase() === pNorm &&
             (item.isbn || "").trim().toLowerCase() === iNorm &&
             (item.title || "").trim().toLowerCase() === tNorm) {
-          const st = (item.status || "").trim();
-          if ((st === "In Progress" || st === "Completed" || st === "RFD") && item.task) {
+          if (!isYtsStatus(item.status) && item.task) {
             if (isAllTaskName(item.task)) {
               allTaskLocked = true;
             } else {
@@ -1023,8 +1027,13 @@ html_content = r"""<!DOCTYPE html>
       return { allTaskLocked, takenTasks };
     }
 
-    // A Title is visible ONLY IF "All Task" has NOT been picked/completed, AND at least one task remains available
-    function titleHasRemainingTasks(item) {
+    // A Title is visible in Task Workspace ONLY IF:
+    // 1. Its QC Current Status in Inventory is "YTS" or "Yet to Start"
+    // 2. "All Task" has NOT been picked/completed
+    // 3. At least one task remains available for that title
+    function isTitleEligibleForWorkspace(item) {
+      if (!isYtsStatus(item.status)) return false;
+
       const state = getTitleTaskLockState(item.project, item.isbn, item.title);
       if (state.allTaskLocked) return false;
 
@@ -1032,7 +1041,6 @@ html_content = r"""<!DOCTYPE html>
       const matchedKey = Object.keys(pm).find(k => k.trim().toLowerCase() === (item.project || "").trim().toLowerCase());
       const allProjectTasks = (matchedKey && pm[matchedKey].tasks) ? pm[matchedKey].tasks : ["All Task", "Pagination"];
 
-      // If any individual task has already been taken, "All Task" is automatically excluded too
       const available = allProjectTasks.filter(t => {
         if (isAllTaskName(t)) return state.takenTasks.size === 0;
         return !state.takenTasks.has(t.trim().toLowerCase());
@@ -1053,10 +1061,8 @@ html_content = r"""<!DOCTYPE html>
 
       if (lockState) {
         if (lockState.allTaskLocked) {
-          // Rule 1: If "All Task" is selected/running/completed, NO tasks are visible to anyone
           tasks = [];
         } else if (lockState.takenTasks && lockState.takenTasks.size > 0) {
-          // Rule 2: If ANY individual task is already selected/running/completed, hide "All Task" AND hide the taken tasks
           tasks = tasks.filter(t => !isAllTaskName(t) && !lockState.takenTasks.has(t.trim().toLowerCase()));
         }
       }
@@ -1169,11 +1175,13 @@ html_content = r"""<!DOCTYPE html>
     }
 
     function getStatusBadgeClass(st) {
-      if (st === "Completed") return "badge-completed";
-      if (st === "RFD") return "badge-rfd";
-      if (st === "HOLD") return "badge-hold";
-      if (st === "Rejected") return "badge-rejected";
-      if (st === "In Progress") return "badge-inprogress";
+      const lower = (st || "").trim().toLowerCase();
+      if (lower === "completed" || lower === "complete") return "badge-completed";
+      if (lower === "rfd") return "badge-rfd";
+      if (lower === "hold" || lower === "on hold") return "badge-hold";
+      if (lower === "rejected" || lower === "reject") return "badge-rejected";
+      if (lower === "in progress" || lower === "wip") return "badge-inprogress";
+      if (lower === "yts" || lower === "yet to start") return "badge-yts";
       return "bg-slate-100 text-slate-700";
     }
 
@@ -1181,26 +1189,23 @@ html_content = r"""<!DOCTYPE html>
       const pm = getProjectMaster();
       const inv = getInventory();
 
-      // Master list of all projects for Inventory & Modals
       const allProjects = [...new Set([...Object.keys(pm), ...inv.map(i => i.project)])];
 
-      // For Workspace dropdown: show projects that have at least one title with remaining unlocked tasks
-      const workspaceProjects = allProjects.filter(p => {
-        const projItems = inv.filter(i => (i.project || "").trim() === p.trim());
-        if (projItems.length === 0) return true; // Keep empty configured projects visible
-        return projItems.some(i => titleHasRemainingTasks(i));
-      });
+      // Task Workspace: ONLY show projects that currently have at least one title in "YTS" or "Yet to Start"
+      const ytsWorkspaceProjects = [...new Set(
+        inv.filter(i => isTitleEligibleForWorkspace(i)).map(i => i.project)
+      )];
 
       const selProj = document.getElementById("selProject");
       const prevVal = selProj.value;
-      selProj.innerHTML = `<option value="">-- Project --</option>`;
-      workspaceProjects.forEach(p => {
+      selProj.innerHTML = `<option value="">-- Project (YTS Only) --</option>`;
+      ytsWorkspaceProjects.forEach(p => {
         const opt = document.createElement("option");
         opt.value = p;
         opt.textContent = p;
         selProj.appendChild(opt);
       });
-      if (workspaceProjects.includes(prevVal)) selProj.value = prevVal;
+      if (ytsWorkspaceProjects.includes(prevVal)) selProj.value = prevVal;
 
       const invProjFilter = document.getElementById("invProjectFilter");
       const prevFilter = invProjFilter.value;
@@ -1212,6 +1217,21 @@ html_content = r"""<!DOCTYPE html>
         invProjFilter.appendChild(opt);
       });
       if (prevFilter) invProjFilter.value = prevFilter;
+
+      // Dynamic Status Filter populated with ALL statuses present in Inventory
+      const invStatusFilter = document.getElementById("invStatusFilter");
+      const prevStat = invStatusFilter.value;
+      const distinctStatuses = [...new Set(inv.map(i => (i.status || "").trim()).filter(Boolean))];
+      invStatusFilter.innerHTML = `<option value="ALL">All QC Statuses (${inv.length})</option>`;
+      distinctStatuses.forEach(st => {
+        const opt = document.createElement("option");
+        opt.value = st;
+        opt.textContent = st;
+        invStatusFilter.appendChild(opt);
+      });
+      if (prevStat && (prevStat === "ALL" || distinctStatuses.includes(prevStat))) {
+        invStatusFilter.value = prevStat;
+      }
 
       ["newInvProject", "bulkProject"].forEach(id => {
         const el = document.getElementById(id);
@@ -1246,8 +1266,8 @@ html_content = r"""<!DOCTYPE html>
         document.getElementById("infoTargetInline").textContent = `${pm[matchedKey].target} / shift`;
       }
 
-      // Only show ISBNs whose titles still have unlocked tasks (hidden completely if All Task was picked)
-      const inv = getInventory().filter(i => (i.project || "").trim() === proj.trim() && titleHasRemainingTasks(i));
+      // Only show ISBNs with YTS / Yet to Start titles
+      const inv = getInventory().filter(i => (i.project || "").trim() === proj.trim() && isTitleEligibleForWorkspace(i));
       const isbns = [...new Set(inv.map(i => i.isbn))];
       isbns.forEach(isbn => {
         const earliest = inv.find(x => x.isbn === isbn);
@@ -1268,7 +1288,7 @@ html_content = r"""<!DOCTYPE html>
       document.getElementById("btnStartTask").disabled = true;
 
       if (!isbn) return;
-      const items = getInventory().filter(i => (i.project || "").trim() === proj.trim() && i.isbn === isbn && titleHasRemainingTasks(i));
+      const items = getInventory().filter(i => (i.project || "").trim() === proj.trim() && i.isbn === isbn && isTitleEligibleForWorkspace(i));
 
       const seenTitles = new Set();
       items.forEach(item => {
@@ -1301,7 +1321,6 @@ html_content = r"""<!DOCTYPE html>
       document.getElementById("inpTotalUom").value = item.uom;
       document.getElementById("selStage").value = item.stage || "Alpha";
 
-      // Apply Mutual Exclusion lockState ("All Task" vs individual tasks)
       const lockState = getTitleTaskLockState(item.project, item.isbn, item.title);
       const preferredTask = (!lockState.allTaskLocked && !lockState.takenTasks.has((item.task || "").trim().toLowerCase())) ? item.task : null;
       const hasAvailable = populateTaskDropdownForProject(item.project, "selTaskType", preferredTask, lockState);
@@ -1310,7 +1329,7 @@ html_content = r"""<!DOCTYPE html>
       document.getElementById("infoTargetInline").textContent = `${item.target} / shift`;
 
       const selStatus = document.getElementById("selStatus");
-      const currentStatus = (item.status === "In Progress") ? "Pending" : (item.status || "Pending");
+      const currentStatus = item.status || "YTS";
       if (![...selStatus.options].some(o => o.value === currentStatus)) {
         selStatus.innerHTML += `<option value="${currentStatus}">${currentStatus}</option>`;
       }
@@ -1343,7 +1362,6 @@ html_content = r"""<!DOCTYPE html>
       const baseItem = inv.find(i => i.id === invId);
       if (!baseItem) return;
 
-      // Enforce mutual exclusion rules before starting
       const lockState = getTitleTaskLockState(baseItem.project, baseItem.isbn, baseItem.title);
       if (lockState.allTaskLocked) {
         alert(`"All Task" is already selected or completed for this title. No further tasks can be started.`);
@@ -1364,7 +1382,7 @@ html_content = r"""<!DOCTYPE html>
       const nowIso = new Date().toISOString();
       let targetRowId = baseItem.id;
 
-      const isBaseFree = (baseItem.status === "Pending" || baseItem.status === "HOLD" || baseItem.status === "Rejected") &&
+      const isBaseFree = isYtsStatus(baseItem.status) &&
                          !Object.values(activeTasks).some(t => t.invId === baseItem.id);
 
       if (isBaseFree) {
@@ -1453,7 +1471,7 @@ html_content = r"""<!DOCTYPE html>
 
         rowInputs.forEach(id => document.getElementById(id).disabled = true);
         selStatus.disabled = false;
-        if (selStatus.value === "Pending") selStatus.value = "Completed";
+        if (isYtsStatus(selStatus.value)) selStatus.value = "Completed";
 
         const st = new Date(task.startTime);
         cellStart.textContent = st.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
@@ -1634,18 +1652,11 @@ html_content = r"""<!DOCTYPE html>
       return s;
     }
 
-    function normalizeStatusValue(rawSt) {
-      if (!rawSt) return "Pending";
+    // Preserve the exact "QC Current Status" text from the Google Sheet / Excel file!
+    function preserveExactQcStatus(rawSt) {
+      if (rawSt === null || rawSt === undefined) return "YTS";
       const s = String(rawSt).trim();
-      if (!s) return "Pending";
-      const lower = s.toLowerCase();
-      if (lower === "rfd") return "RFD";
-      if (lower === "completed" || lower === "complete") return "Completed";
-      if (lower === "hold" || lower === "on hold") return "HOLD";
-      if (lower === "rejected" || lower === "reject") return "Rejected";
-      if (lower === "in progress") return "In Progress";
-      if (lower === "pending") return "Pending";
-      return s;
+      return s || "YTS";
     }
 
     function mapRowsToInventory(rows2D, sourcePrefix) {
@@ -1662,7 +1673,9 @@ html_content = r"""<!DOCTYPE html>
       const idxTask = findCol(["task"]);
       const idxDue = findCol(["client due", "due date", "due"]);
       const idxAssignee = findCol(["assignee"]);
-      const idxStatus = findCol(["status"]);
+      // Priority match for "QC Current Status" column, then fallback to any "status" column
+      let idxStatus = findCol(["qc current status", "qc status", "current status"]);
+      if (idxStatus === -1) idxStatus = findCol(["status"]);
 
       const pm = getProjectMaster();
       const defaultProj = Object.keys(pm)[0] || "P16335375_Haremi Ltd : Haremi_FL_ePub_Remediation";
@@ -1698,7 +1711,7 @@ html_content = r"""<!DOCTYPE html>
           startTime: "",
           endTime: "",
           target: targetVal,
-          status: normalizeStatusValue(rawStatus)
+          status: preserveExactQcStatus(rawStatus)
         });
       }
       return mapped;
@@ -1726,7 +1739,8 @@ html_content = r"""<!DOCTYPE html>
           const currentInv = getInventory();
           saveInventory([...currentInv, ...importedRows]);
           window.refreshAllViews();
-          alert(`Successfully uploaded ${importedRows.length} rows from "${file.name}"! They are now available in Task Workspace.`);
+          const ytsCount = importedRows.filter(r => isYtsStatus(r.status)).length;
+          alert(`Uploaded ${importedRows.length} rows (${ytsCount} in YTS / Yet to Start ready in Task Workspace)!`);
         } catch (err) {
           alert("Error reading Excel/CSV file: " + err.message);
         } finally {
@@ -1738,10 +1752,10 @@ html_content = r"""<!DOCTYPE html>
 
     function downloadExcelTemplate() {
       const sampleRows = [
-        ["Project Name", "Ebook_ISBN", "Title Name", "Type", "Total UOM", "Stage", "Task", "Client Due Date", "Assignee", "Start Time", "End Time", "Status"],
-        ["P16335375_Haremi Ltd : Haremi_FL_ePub_Remediation", "978-1-789-44130", "Florida Science Grade 8", "Pages", 220, "Alpha", "All Task", "2026-12-06", "", "", "", "Pending"],
-        ["P27335887_Canadian_Scholars_QTI_Oct2026", "978-1-773-38105", "Psychology QTI Assessment", "Questions", 150, "Alpha", "Canvas", "2026-12-07", "", "", "", "RFD"],
-        ["P27335773_MHE_NA_B-Print_GK-G5_SC_FPL", "978-0-076-88205", "MHE Grade 3 Science FPL", "Pages", 310, "Alpha", "Pagination", "2026-12-08", "", "", "", "Pending"]
+        ["Project Name", "Ebook_ISBN", "Title Name", "Type", "Total UOM", "Stage", "Task", "Client Due Date", "Assignee", "Start Time", "End Time", "QC Current Status"],
+        ["P16335375_Haremi Ltd : Haremi_FL_ePub_Remediation", "978-1-789-44130", "Florida Science Grade 8", "Pages", 220, "Alpha", "All Task", "2026-12-06", "", "", "", "YTS"],
+        ["P27335887_Canadian_Scholars_QTI_Oct2026", "978-1-773-38105", "Psychology QTI Assessment", "Questions", 150, "Alpha", "Canvas", "2026-12-07", "", "", "", "Yet to Start"],
+        ["P27335773_MHE_NA_B-Print_GK-G5_SC_FPL", "978-0-076-88205", "MHE Grade 3 Science FPL", "Pages", 310, "Alpha", "Pagination", "2026-12-08", "", "", "", "RFD"]
       ];
       const ws = XLSX.utils.aoa_to_sheet(sampleRows);
       const wb = XLSX.utils.book_new();
@@ -1786,11 +1800,11 @@ html_content = r"""<!DOCTYPE html>
 
       let currentInv = getInventory();
       if (replaceExisting) {
-        currentInv = currentInv.filter(item => item.status === "Completed" || item.status === "In Progress");
+        currentInv = currentInv.filter(item => item.status === "In Progress");
       }
       saveInventory([...currentInv, ...importedRows]);
       localStorage.setItem("dt_ebook_gsheet_url", url);
-      return importedRows.length;
+      return importedRows;
     }
 
     async function handleGoogleSheetImport(e) {
@@ -1805,12 +1819,13 @@ html_content = r"""<!DOCTYPE html>
       statusEl.classList.add("hidden");
 
       try {
-        const count = await fetchAndProcessGoogleSheet(url, replaceExisting);
+        const importedRows = await fetchAndProcessGoogleSheet(url, replaceExisting);
         document.getElementById("gsheetLinkedBanner").classList.remove("hidden");
         document.getElementById("gsheetUrlDisplay").textContent = url;
         toggleGoogleSheetModal(false);
         window.refreshAllViews();
-        alert(`Imported ${count} rows from Google Sheet and sorted by Client Due Date!`);
+        const ytsCount = importedRows.filter(r => isYtsStatus(r.status)).length;
+        alert(`Imported ${importedRows.length} rows with all QC Current Status values (${ytsCount} YTS / Yet to Start titles available in Task Workspace)!`);
       } catch (err) {
         statusEl.textContent = err.message;
         statusEl.className = "text-xs p-2.5 rounded-lg bg-red-50 text-red-700 border border-red-200";
@@ -1825,9 +1840,10 @@ html_content = r"""<!DOCTYPE html>
       const savedUrl = localStorage.getItem("dt_ebook_gsheet_url");
       if (!savedUrl) return;
       try {
-        const count = await fetchAndProcessGoogleSheet(savedUrl, true);
+        const importedRows = await fetchAndProcessGoogleSheet(savedUrl, true);
         window.refreshAllViews();
-        alert(`Synced ${count} rows from Google Sheet (sorted by Client Due Date)!`);
+        const ytsCount = importedRows.filter(r => isYtsStatus(r.status)).length;
+        alert(`Synced ${importedRows.length} rows (${ytsCount} YTS / Yet to Start ready in Task Workspace)!`);
       } catch (err) {
         alert(err.message);
       }
@@ -1851,10 +1867,10 @@ html_content = r"""<!DOCTYPE html>
       const statusFilter = document.getElementById("invStatusFilter").value;
 
       const filtered = inv.filter(item => {
-        const matchText = `${item.project} ${item.isbn} ${item.title} ${item.assignee} ${item.dueDate}`.toLowerCase().includes(search);
+        const matchText = `${item.project} ${item.isbn} ${item.title} ${item.assignee} ${item.dueDate} ${item.status}`.toLowerCase().includes(search);
         const matchProj = projFilter === "ALL" || item.project === projFilter;
         const matchStage = stageFilter === "ALL" || item.stage === stageFilter;
-        const matchStat = statusFilter === "ALL" || item.status === statusFilter;
+        const matchStat = statusFilter === "ALL" || (item.status || "").trim() === statusFilter;
         return matchText && matchProj && matchStage && matchStat;
       });
 
@@ -1863,7 +1879,7 @@ html_content = r"""<!DOCTYPE html>
       filtered.forEach(item => {
         const stFmt = item.startTime ? new Date(item.startTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "-";
         const etFmt = item.endTime ? new Date(item.endTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "-";
-        const statusOptions = ["Pending", "In Progress", "RFD", "Completed", "HOLD", "Rejected"];
+        const statusOptions = ["YTS", "Yet to Start", "In Progress", "RFD", "Completed", "HOLD", "Rejected"];
         if (item.status && !statusOptions.includes(item.status)) {
           statusOptions.unshift(item.status);
         }
@@ -1899,6 +1915,7 @@ html_content = r"""<!DOCTYPE html>
       document.getElementById("addInvModal").classList.toggle("hidden", !show);
       if (show) {
         document.getElementById("newInvDueDate").value = new Date().toISOString().split("T")[0];
+        document.getElementById("newInvStatus").value = "YTS";
         onNewInvProjectChange();
       }
     }
@@ -1929,7 +1946,7 @@ html_content = r"""<!DOCTYPE html>
         startTime: "",
         endTime: "",
         target: targetVal,
-        status: "Pending"
+        status: preserveExactQcStatus(document.getElementById("newInvStatus").value)
       });
       saveInventory(inv);
       toggleAddModal(false);
@@ -1965,6 +1982,7 @@ html_content = r"""<!DOCTYPE html>
 
         const uom = parseInt((parts[2] || "50").trim(), 10) || 50;
         const due = normalizeDateString((parts[3] || todayStr).trim()) || todayStr;
+        const qcStatus = preserveExactQcStatus(parts[4] || "YTS");
 
         inv.push({
           id: "INV-BULK-" + Date.now() + "-" + idx,
@@ -1980,7 +1998,7 @@ html_content = r"""<!DOCTYPE html>
           startTime: "",
           endTime: "",
           target: targetVal,
-          status: "Pending"
+          status: qcStatus
         });
         added++;
       });
@@ -2280,9 +2298,3 @@ html_content = r"""<!DOCTYPE html>
   </script>
 </body>
 </html>
-"""
-
-with open("index.html", "w", encoding="utf-8") as f:
-    f.write(html_content)
-
-print("Generated index.html successfully!")
