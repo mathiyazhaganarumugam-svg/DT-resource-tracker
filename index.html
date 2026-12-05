@@ -62,7 +62,7 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- ==================== CLEAN MODERN CENTERED LOGIN SCREEN ==================== -->
+  <!-- ==================== LOGIN SCREEN ==================== -->
   <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-100 via-blue-50 to-indigo-100">
     <div class="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden">
       <div class="bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 px-8 py-7 text-center text-white">
@@ -112,13 +112,13 @@
             <div class="font-bold text-slate-900 leading-tight">DT(eBook) - Productivity Tracker</div>
             <div class="text-xs text-slate-500 flex items-center gap-2">
               <span id="liveClock">--:--:--</span>
-              <span>•</span>
-              <span id="cloudStatusIndicator" class="text-amber-600 font-medium">? Local Mode</span>
+              <span>&bull;</span>
+              <span id="cloudStatusIndicator" class="text-amber-600 font-medium">&#9679; Local Mode</span>
             </div>
           </div>
         </div>
 
-        <!-- Navigation Tabs (Resources ONLY see Task Workspace; Admin sees all tabs) -->
+        <!-- Navigation Tabs -->
         <nav class="hidden md:flex items-center gap-6 h-full">
           <button type="button" onclick="switchTab('workspace')" id="tabBtn-workspace" class="tab-active h-full px-1 text-sm flex items-center gap-2">
             Task Workspace
@@ -138,11 +138,11 @@
         <div class="flex items-center gap-2.5">
           <button type="button" onclick="manualCloudPull()" title="Sync latest data from Cloud now"
             class="px-2.5 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition">
-            ? Sync
+            &#8635; Sync
           </button>
           <button type="button" id="btnCloudSetup" onclick="toggleCloudConfigModal(true)"
             class="hidden px-2.5 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition">
-            ? Team Sync URL
+            Team Sync URL
           </button>
           <div class="text-right hidden sm:block pl-1">
             <div id="currentUserName" class="text-sm font-semibold text-slate-800">User</div>
@@ -198,7 +198,7 @@
           </div>
         </div>
 
-        <!-- ==================== FULL-VISIBLE SINGLE HORIZONTAL ENTRY BAR ==================== -->
+        <!-- ==================== SINGLE HORIZONTAL ENTRY BAR ==================== -->
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
             <div>
@@ -294,7 +294,7 @@
           <!-- Active Timer & Remarks Strip -->
           <div id="runningTaskStrip" class="hidden mt-3 px-4 py-2 rounded-lg bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-4 text-xs">
             <div class="flex items-center gap-3">
-              <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold animate-pulse">? Running</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold animate-pulse">&#9679; Running</span>
               <span id="runSummaryText" class="font-medium text-slate-800">-</span>
             </div>
             <div class="flex items-center gap-3">
@@ -304,7 +304,7 @@
           </div>
         </div>
 
-        <!-- ==================== BOTTOM SECTION: FULL-VISIBLE TEAM OCCUPANCY ==================== -->
+        <!-- ==================== TEAM OCCUPANCY ==================== -->
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <div class="flex items-center justify-between mb-2.5">
             <div>
@@ -338,7 +338,7 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 2: INVENTORY SHEET (GOOGLE SHEET SYNC ONLY - ADMIN) ==================== -->
+      <!-- ==================== TAB 2: INVENTORY SHEET ==================== -->
       <section id="tab-inventory" class="hidden space-y-4">
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
@@ -348,21 +348,21 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" onclick="toggleGoogleSheetModal(true)" class="px-3.5 py-2 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg shadow-sm">
-                ?? Google Sheet Link
+                Google Sheet Link
               </button>
               <button type="button" onclick="syncSavedGoogleSheet()" class="px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm">
-                ? Sync Google Sheet Now
+                &#8635; Sync Google Sheet Now
               </button>
             </div>
           </div>
 
           <div id="gsheetLinkedBanner" class="hidden mb-4 px-4 py-2.5 rounded-lg bg-teal-50 border border-teal-200 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div class="flex items-center gap-2 text-teal-900">
-              <span class="font-bold">? Connected Google Sheet:</span>
+              <span class="font-bold">&#9679; Connected Google Sheet:</span>
               <span id="gsheetUrlDisplay" class="font-mono truncate max-w-xl">-</span>
             </div>
             <button type="button" onclick="syncSavedGoogleSheet()" class="px-3 py-1 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded transition">
-              ? Sync Sheet Now
+              &#8635; Sync Sheet Now
             </button>
           </div>
 
@@ -397,7 +397,7 @@
                   <th class="excel-th" style="width: 5.5%;">End</th>
                   <th class="excel-th" style="width: 9.5%;">
                     <div class="flex flex-col items-center gap-1">
-                      <span>QC Current Status ?</span>
+                      <span>QC Current Status &#9650;</span>
                       <select id="invColHeaderStatusFilter" onchange="syncTopStatusFilter(this.value)"
                         class="w-full text-[10px] font-medium px-1 py-0.5 rounded border border-slate-400 bg-white text-slate-800">
                         <option value="ALL">All</option>
@@ -412,7 +412,7 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 3: PROJECT & TASK MASTER (ADMIN ONLY) ==================== -->
+      <!-- ==================== TAB 3: PROJECT & TASK MASTER ==================== -->
       <section id="tab-projects" class="hidden space-y-4">
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
@@ -422,7 +422,7 @@
             </div>
             <div class="flex items-center gap-2">
               <button type="button" onclick="toggleCloudConfigModal(true)" class="px-3.5 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg">
-                ? Configure Team Cloud Sync URL
+                Configure Team Cloud Sync URL
               </button>
               <button type="button" onclick="toggleProjectModal(true)" class="px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm">
                 + Add New Project &amp; Tasks
@@ -446,7 +446,7 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 4: PRODUCTIVITY REPORTS (ADMIN ONLY) ==================== -->
+      <!-- ==================== TAB 4: PRODUCTIVITY REPORTS ==================== -->
       <section id="tab-reports" class="hidden space-y-4">
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
@@ -467,10 +467,10 @@
               </select>
 
               <button type="button" onclick="exportReportExcel()" class="px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm">
-                ? Export Report (.xlsx)
+                &darr; Export Report (.xlsx)
               </button>
               <button type="button" onclick="exportReportCsv()" class="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg">
-                ? Export (.csv)
+                &darr; Export (.csv)
               </button>
             </div>
           </div>
@@ -547,7 +547,7 @@
     </main>
   </div>
 
-  <!-- ==================== CLOUD SYNC CONFIGURATION MODAL (ADMIN) ==================== -->
+  <!-- ==================== CLOUD SYNC CONFIGURATION MODAL ==================== -->
   <div id="cloudConfigModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-3">
@@ -576,7 +576,7 @@
     </div>
   </div>
 
-  <!-- ==================== LOGOUT CONFIRMATION MODAL (YES / NO) ==================== -->
+  <!-- ==================== LOGOUT CONFIRMATION MODAL ==================== -->
   <div id="logoutConfirmModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl text-center">
       <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-3 text-xl font-bold">?</div>
@@ -606,7 +606,7 @@
 
       <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600 mb-4 space-y-1">
         <div><strong>Google Sheet Columns Supported:</strong></div>
-        <div>• Automatically maps <code>Project Name</code>, <code>Ebook_ISBN</code>, <code>Title Name</code>, <code>Type</code>, <code>Total UOM</code>, <code>Stage</code>, <code>Task</code>, <code>Client Due Date</code>, and <strong><code>QC Current Status</code></strong>.</div>
+        <div>&bull; Automatically maps <code>Project Name</code>, <code>Ebook_ISBN</code>, <code>Title Name</code>, <code>Type</code>, <code>Total UOM</code>, <code>Stage</code>, <code>Task</code>, <code>Client Due Date</code>, and <strong><code>QC Current Status</code></strong>.</div>
       </div>
 
       <form onsubmit="handleGoogleSheetImport(event)" class="space-y-3 text-xs">
@@ -791,7 +791,7 @@
       { id: "INV-04", project: "P27335912_MHE_DL_FPL_eBook_CA_NA", isbn: "978-0-076-99105", title: "MHE DL FPL eBook CA/NA Grade 4", type: "Pages", uom: 280, stage: "Beta", task: "Image Popup", dueDate: "2026-12-09", assignee: "", startTime: "", endTime: "", target: 150, status: "YTS" }
     ];
 
-    // ==================== CLOUD SYNC ENGINE (POST + LOCK PROTECTION) ====================
+    // ==================== CLOUD SYNC ENGINE (NO-CORS POST + CHUNKED SHEET STORAGE) ====================
     let isSyncing = false;
     let lastCloudTimestamp = 0;
 
@@ -808,11 +808,11 @@
       const ind = document.getElementById("cloudStatusIndicator");
       const badge = document.getElementById("loginSyncBadge");
       if (ind) {
-        ind.textContent = stateText;
+        ind.innerHTML = stateText;
         ind.className = isConnected ? "text-emerald-600 font-semibold" : "text-amber-600 font-medium";
       }
       if (badge) {
-        badge.textContent = isConnected ? "? Cloud Sync Connected" : "Local Storage Mode";
+        badge.innerHTML = isConnected ? "&#9679; Cloud Sync Connected" : "Local Storage Mode";
         badge.className = isConnected ? "text-[11px] font-semibold text-emerald-600" : "text-[11px] font-medium text-slate-400";
       }
     }
@@ -822,7 +822,7 @@
       if (!url) return false;
       try {
         isSyncing = true;
-        updateCloudIndicator("? Saving to Cloud...", true);
+        updateCloudIndicator("&#9679; Saving to Cloud...", true);
         lastCloudTimestamp = Date.now();
         const payload = {
           action: "saveAll",
@@ -833,7 +833,6 @@
           logs: getLogs()
         };
 
-        // mode: 'no-cors' prevents Google Apps Script 302 CORS block!
         await fetch(url, {
           method: "POST",
           mode: "no-cors",
@@ -841,11 +840,11 @@
           body: JSON.stringify(payload)
         });
 
-        updateCloudIndicator(`? Cloud Synced (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`, true);
+        updateCloudIndicator(`&#9679; Cloud Synced (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`, true);
         return true;
       } catch (e) {
         console.error("Cloud Push Error:", e);
-        updateCloudIndicator("? Cloud Push Error (Check URL)", false);
+        updateCloudIndicator("&#9679; Cloud Push Error (Check URL)", false);
         return false;
       } finally {
         isSyncing = false;
@@ -855,7 +854,7 @@
     async function pullStateFromCloud(forceRefreshUI = false) {
       const url = getCloudUrl();
       if (!url) {
-        updateCloudIndicator("? Local Mode", false);
+        updateCloudIndicator("&#9679; Local Mode", false);
         return false;
       }
       if (isSyncing) return false;
@@ -868,7 +867,7 @@
           if (cloudData.projectMaster && Object.keys(cloudData.projectMaster).length > 0) {
             localStorage.setItem(MASTER_STORAGE_KEY, JSON.stringify(cloudData.projectMaster));
           }
-          if (cloudData.inventory) {
+          if (cloudData.inventory && cloudData.inventory.length > 0) {
             localStorage.setItem(INV_STORAGE_KEY, JSON.stringify(sortInventoryByWorkflowAndDueDate(cloudData.inventory)));
           }
           if (cloudData.activeTasks) {
@@ -881,10 +880,10 @@
             window.refreshAllViews(true);
           }
         }
-        updateCloudIndicator(`? Cloud Live (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`, true);
+        updateCloudIndicator(`&#9679; Cloud Live (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`, true);
         return true;
       } catch (e) {
-        updateCloudIndicator("? Cloud Sync Connected (Standby)", true);
+        updateCloudIndicator("&#9679; Cloud Sync Connected (Standby)", true);
         return false;
       }
     }
@@ -927,9 +926,9 @@
       try {
         localStorage.setItem(CLOUD_URL_STORAGE_KEY, url);
         const ok = await pushStateToCloud();
-        if (!ok) throw new Error("Unable to reach Google Apps Script URL. Ensure Access is set to 'Anyone'.");
+        if (!ok) throw new Error("Unable to push to Google Apps Script URL.");
         toggleCloudConfigModal(false);
-        alert("Cloud Sync URL saved & pushed!");
+        alert("Cloud Sync URL saved & pushed to Google Sheet!");
       } catch (err) {
         statusEl.textContent = "Error: " + err.message;
         statusEl.className = "text-xs p-2.5 rounded-lg bg-red-50 text-red-700 border border-red-200";
@@ -1088,13 +1087,11 @@
       STAGE_OPTIONS.forEach(s => invStageFilter.innerHTML += `<option value="${s}">${s}</option>`);
     }
 
-    // ==================== STATUS MATCHING: ONLY "YTS" OR "YET TO START" ====================
     function isYtsStatus(statusStr) {
       const s = (statusStr || "").trim().toLowerCase();
       return s === "yts" || s === "yet to start";
     }
 
-    // ==================== MUTUAL EXCLUSION: "ALL TASK" VS INDIVIDUAL TASKS ====================
     function isAllTaskName(taskName) {
       return (taskName || "").trim().toLowerCase() === "all task";
     }
