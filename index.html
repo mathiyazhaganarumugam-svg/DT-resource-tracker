@@ -796,12 +796,16 @@
     let lastCloudTimestamp = 0;
 
     function getCloudUrl() {
+      if (DEFAULT_CLOUD_SYNC_URL && DEFAULT_CLOUD_SYNC_URL.startsWith("http")) {
+        localStorage.setItem(CLOUD_URL_STORAGE_KEY, DEFAULT_CLOUD_SYNC_URL);
+        return DEFAULT_CLOUD_SYNC_URL;
+      }
       const urlParam = new URLSearchParams(window.location.search).get("cloud");
       if (urlParam && urlParam.startsWith("http")) {
         localStorage.setItem(CLOUD_URL_STORAGE_KEY, urlParam);
         return urlParam;
       }
-      return DEFAULT_CLOUD_SYNC_URL || localStorage.getItem(CLOUD_URL_STORAGE_KEY) || "";
+      return localStorage.getItem(CLOUD_URL_STORAGE_KEY) || "";
     }
 
     function updateCloudIndicator(stateText, isConnected) {
@@ -973,10 +977,29 @@
       if (changed) localStorage.setItem(MASTER_STORAGE_KEY, JSON.stringify(pm));
       return pm;
     }
-    function saveProjectMaster(data) {
-      localStorage.setItem(MASTER_STORAGE_KEY, JSON.stringify(data));
-      return pushStateToCloud();
-    }
+    async function saveProjectMaster(data) {
+  localStorage.setItem(MASTER_STORAGE_KEY, JSON.stringify(data));
+  const url = getCloudUrl();
+  if (!url) return false;
+
+  try {
+    isSyncing = true;
+    lastCloudTimestamp = Date.now();
+    const pmJson = JSON.stringify(data);
+    const resp = await fetch(
+      `${url}?action=savePM&updatedAt=${lastCloudTimestamp}&pm=${encodeURIComponent(pmJson)}&t=${Date.now()}`
+    );
+    if (!resp.ok) throw new Error("Save failed");
+    const resJson = await resp.json();
+    updateCloudIndicator(`&#9679; Cloud Synced (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`, true);
+    return resJson && resJson.status === "ok";
+  } catch (e) {
+    console.error("Project Master Sync Error:", e);
+    return false;
+  } finally {
+    isSyncing = false;
+  }
+}
 
     function getInventory() {
       return migrateIfNeeded(INV_STORAGE_KEY, ["dt_ebook_inv_v4", "dt_ebook_inv_v3", "dt_ebook_inv_v2"], DEFAULT_INVENTORY, true);
@@ -1047,6 +1070,9 @@
       errEl.classList.add("hidden");
       window.currentUser = user;
       localStorage.setItem("dt_ebook_persisted_user", JSON.stringify(user));
+
+      // Force pull latest cloud data on every login across any browser
+      lastCloudTimestamp = 0;
       await pullStateFromCloud(false);
       initAppShell();
     }
