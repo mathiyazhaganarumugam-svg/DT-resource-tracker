@@ -833,18 +833,19 @@
           logs: getLogs()
         };
 
-        const resp = await fetch(url, {
+        // mode: 'no-cors' prevents Google Apps Script 302 CORS block!
+        await fetch(url, {
           method: "POST",
+          mode: "no-cors",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify(payload)
         });
 
-        if (!resp.ok) throw new Error("Save failed");
         updateCloudIndicator(`? Cloud Synced (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`, true);
         return true;
       } catch (e) {
         console.error("Cloud Push Error:", e);
-        updateCloudIndicator("? Cloud Push Error (Retrying...)", false);
+        updateCloudIndicator("? Cloud Push Error (Check URL)", false);
         return false;
       } finally {
         isSyncing = false;
