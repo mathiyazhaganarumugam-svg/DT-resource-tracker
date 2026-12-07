@@ -993,11 +993,11 @@
       if (!url) return false;
       try {
         isSyncing = true;
-        cloudPullLockUntil = Date.now() + 15000;
+        cloudPullLockUntil = Date.now() + 20000;
         updateCloudIndicator("&#9679; Saving to Cloud...", true);
         lastCloudTimestamp = Date.now();
+
         const payload = {
-          action: "saveAll",
           updatedAt: lastCloudTimestamp,
           teamMembers: getTeamMembers(),
           projectMaster: getProjectMaster(),
@@ -1006,20 +1006,27 @@
           logs: getLogs()
         };
 
-        const resp = await fetch(url, {
-          method: "POST",
-          redirect: "follow",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(payload)
-        });
+        const jsonStr = JSON.stringify(payload);
+        const chunkLen = 1500;
+        const totalChunks = Math.ceil(jsonStr.length / chunkLen);
 
-        if (!resp.ok) {
-          throw new Error(`HTTP ${resp.status}`);
+        for (let i = 0; i < totalChunks; i++) {
+          const slice = jsonStr.slice(i * chunkLen, (i + 1) * chunkLen);
+          const chunkResp = await fetch(
+            `${url}?action=saveChunk&idx=${i}&data=${encodeURIComponent(slice)}&_t=${Date.now()}`
+          );
+          if (!chunkResp.ok) throw new Error(`Chunk ${i + 1}/${totalChunks} failed`);
+          const cRes = await chunkResp.json();
+          if (!cRes || cRes.status !== "ok") {
+            throw new Error((cRes && cRes.message) || "Chunk save error");
+          }
         }
 
-        const result = await resp.json();
-        if (!result || result.status !== "ok") {
-          throw new Error((result && result.message) || "Google Sheet save failed");
+        const commitResp = await fetch(`${url}?action=commitChunks&_t=${Date.now()}`);
+        if (!commitResp.ok) throw new Error("Commit failed");
+        const finalRes = await commitResp.json();
+        if (!finalRes || finalRes.status !== "ok") {
+          throw new Error((finalRes && finalRes.message) || "Cloud commit error");
         }
 
         updateCloudIndicator(`&#9679; Cloud Synced (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`, true);
@@ -1027,35 +1034,8 @@
       } catch (e) {
         console.error("Cloud Push Error:", e);
         updateCloudIndicator("&#9679; Cloud Save Failed!", false);
-        alert("Cloud Sync Error: Data Google Sheet-la save aagala.\nReason: " + e.message);
+        alert("Cloud Sync Error: " + e.message);
         return false;
-      } finally {
-        isSyncing = false;
-      }
-    }
-
-    async function saveTeamMembers(list) {
-      localStorage.setItem(TEAM_STORAGE_KEY, JSON.stringify(list));
-      const url = getCloudUrl();
-      if (!url) return false;
-
-      try {
-        isSyncing = true;
-        cloudPullLockUntil = Date.now() + 15000;
-        lastCloudTimestamp = Date.now();
-        updateCloudIndicator("&#9679; Syncing Team...", true);
-
-        const resp = await fetch(
-          `${url}?action=saveTeam&updatedAt=${lastCloudTimestamp}&team=${encodeURIComponent(JSON.stringify(list))}&_nocache=${Date.now()}`,
-          { cache: "no-store" }
-        );
-        if (!resp.ok) throw new Error("Team sync failed");
-        const resJson = await resp.json();
-        updateCloudIndicator(`&#9679; Team Synced (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`, true);
-        return resJson && resJson.status === "ok";
-      } catch (e) {
-        console.error("Team Sync Error:", e);
-        return pushStateToCloud();
       } finally {
         isSyncing = false;
       }
