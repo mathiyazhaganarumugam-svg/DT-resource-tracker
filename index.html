@@ -185,7 +185,7 @@
         </button>
         <button type="button" onclick="switchTab('projects')" id="tabBtn-projects"
           class="hidden nav-pill-inactive px-3.5 py-1.5 rounded-lg text-xs sm:text-sm flex items-center gap-1.5 whitespace-nowrap transition">
-          Project &amp; Task Master (Admin)
+          Project &amp; Team Master (Admin)
         </button>
         <button type="button" onclick="switchTab('reports')" id="tabBtn-reports"
           class="hidden nav-pill-inactive px-3.5 py-1.5 rounded-lg text-xs sm:text-sm flex items-center gap-1.5 whitespace-nowrap transition">
@@ -204,7 +204,10 @@
           <div class="bg-indigo-50/60 px-3.5 py-2.5 rounded-xl border border-indigo-200/70 shadow-sm flex items-center justify-between">
             <div>
               <div class="text-[10px] sm:text-[11px] font-bold text-indigo-700 uppercase">Production Team</div>
-              <div class="text-lg sm:text-xl font-extrabold text-slate-900">7 <span class="text-[11px] font-medium text-slate-600">Resources (+ Lead)</span></div>
+              <div class="text-lg sm:text-xl font-extrabold text-slate-900">
+                <span id="kpiTotalTeamCount">7</span>
+                <span class="text-[11px] font-medium text-slate-600">Resources (+ Lead)</span>
+              </div>
             </div>
           </div>
           <!-- Card 2: Occupied -->
@@ -344,7 +347,7 @@
           <div class="flex items-center justify-between mb-2">
             <div>
               <h3 class="text-sm font-bold text-slate-900">Live Team Occupancy (Occupied vs Idle)</h3>
-              <p class="text-[11px] text-slate-500">Shared live status across all 8 team members</p>
+              <p class="text-[11px] text-slate-500">Shared live status across all team members</p>
             </div>
           </div>
           <div class="responsive-table-wrap">
@@ -452,8 +455,37 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 3: PROJECT & TASK MASTER ==================== -->
-      <section id="tab-projects" class="hidden space-y-3">
+      <!-- ==================== TAB 3: PROJECT & TEAM MASTER (ADMIN) ==================== -->
+      <section id="tab-projects" class="hidden space-y-4">
+        <!-- SECTION A: TEAM RESOURCES & ROLES MANAGEMENT -->
+        <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Team Resources &amp; Roles Master (Admin Only)</h2>
+              <p class="text-xs text-slate-500">Edit Assignee Name, Role, Login PIN, or add/remove team members. Changes sync across all logins.</p>
+            </div>
+            <button type="button" onclick="openTeamMemberModal(null)" class="px-3.5 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm whitespace-nowrap">
+              + Add Team Member
+            </button>
+          </div>
+
+          <div class="responsive-table-wrap">
+            <table class="w-full min-w-[680px] border-collapse text-xs">
+              <thead>
+                <tr>
+                  <th class="excel-th text-left" style="width: 26%;">Assignee Name</th>
+                  <th class="excel-th text-left" style="width: 24%;">Role / Designation</th>
+                  <th class="excel-th" style="width: 14%;">Access Type</th>
+                  <th class="excel-th" style="width: 12%;">Login PIN</th>
+                  <th class="excel-th" style="width: 24%;">Admin Action</th>
+                </tr>
+              </thead>
+              <tbody id="teamMasterTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- SECTION B: PROJECT & TASK MASTER -->
         <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div>
@@ -587,13 +619,51 @@
     </main>
   </div>
 
+  <!-- ==================== MODAL: ADMIN EDIT / ADD TEAM RESOURCE ==================== -->
+  <div id="teamMemberModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="tmModalTitle" class="text-base font-bold text-slate-900">Edit Team Member</h3>
+        <button type="button" onclick="closeTeamMemberModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
+      </div>
+      <form onsubmit="handleSaveTeamMember(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="tmEditId" />
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Assignee Name</label>
+          <input type="text" id="tmName" placeholder="e.g., Sridharshan" required class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Role / Designation</label>
+          <input type="text" id="tmRole" placeholder="e.g., Resource 1 or Senior ePub Specialist" required class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Access Level</label>
+            <select id="tmIsAdmin" class="w-full px-3 py-2 rounded-lg border border-slate-300">
+              <option value="false">Team Resource</option>
+              <option value="true">Team Lead (Admin)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Login PIN</label>
+            <input type="text" id="tmPin" value="1234" required class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono" />
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeTeamMemberModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 font-semibold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Save Team Member</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== CLOUD SYNC CONFIGURATION MODAL ==================== -->
   <div id="cloudConfigModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-3">
         <div>
           <h3 class="text-base font-bold text-slate-900">Team Central Cloud Sync (Google Apps Script URL)</h3>
-          <p class="text-xs text-slate-500">Syncs Projects, Tasks, Inventory, Active Timers &amp; Logs across all 8 team systems in real time</p>
+          <p class="text-xs text-slate-500">Syncs Projects, Tasks, Inventory, Active Timers &amp; Logs across all team systems in real time</p>
         </div>
         <button type="button" onclick="toggleCloudConfigModal(false)" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
       </div>
@@ -744,10 +814,49 @@
     }
 
     const MASTER_STORAGE_KEY = "dt_ebook_project_master_permanent";
+    const TEAM_STORAGE_KEY = "dt_ebook_team_members_permanent";
     const INV_STORAGE_KEY = "dt_ebook_inventory_permanent";
     const ACTIVE_STORAGE_KEY = "dt_ebook_active_permanent";
     const LOGS_STORAGE_KEY = "dt_ebook_logs_permanent";
     const CLOUD_URL_STORAGE_KEY = "dt_ebook_cloud_script_url";
+
+    const DEFAULT_TEAM_MEMBERS = [
+      { id: "TM-01", name: "Mathiyazhagan", role: "Team Lead (Admin)", pin: "1234", isAdmin: true },
+      { id: "TM-02", name: "Sridharshan", role: "Resource 1", pin: "1234", isAdmin: false },
+      { id: "TM-03", name: "Nusrath", role: "Resource 2", pin: "1234", isAdmin: false },
+      { id: "TM-04", name: "Sharmila", role: "Resource 3", pin: "1234", isAdmin: false },
+      { id: "TM-05", name: "Rasiga", role: "Resource 4", pin: "1234", isAdmin: false },
+      { id: "TM-06", name: "Suguna", role: "Resource 5", pin: "1234", isAdmin: false },
+      { id: "TM-07", name: "Divya", role: "Resource 6", pin: "1234", isAdmin: false },
+      { id: "TM-08", name: "Delith", role: "Resource 7", pin: "1234", isAdmin: false }
+    ];
+
+    function getTeamMembers() {
+      const raw = localStorage.getItem(TEAM_STORAGE_KEY);
+      if (!raw) {
+        localStorage.setItem(TEAM_STORAGE_KEY, JSON.stringify(DEFAULT_TEAM_MEMBERS));
+        return DEFAULT_TEAM_MEMBERS;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        return (Array.isArray(parsed) && parsed.length > 0) ? parsed : DEFAULT_TEAM_MEMBERS;
+      } catch (e) {
+        return DEFAULT_TEAM_MEMBERS;
+      }
+    }
+
+    function saveTeamMembers(list) {
+      localStorage.setItem(TEAM_STORAGE_KEY, JSON.stringify(list));
+      return pushStateToCloud();
+    }
+
+    function getAssigneeNames() {
+      return getTeamMembers().map(m => m.name);
+    }
+
+    function getProductionResources() {
+      return getTeamMembers().filter(m => !m.isAdmin).map(m => m.name);
+    }
 
     const DEFAULT_PROJECT_MASTER = {
       "P16335375_Haremi Ltd : Haremi_FL_ePub_Remediation": {
@@ -800,27 +909,6 @@
         ]
       }
     };
-
-    const ASSIGNEE_LIST = [
-      "Mathiyazhagan", "Sridharshan", "Nusrath", "Sharmila",
-      "Rasiga", "Suguna", "Divya", "Delith"
-    ];
-
-    const USERS = {
-      "ADMIN": { key: "ADMIN", name: "Mathiyazhagan", role: "Team Lead (Admin)", pin: "1234" },
-      "MATHIYAZHAGAN": { key: "ADMIN", name: "Mathiyazhagan", role: "Team Lead (Admin)", pin: "1234" },
-      "SRIDHARSHAN": { key: "SRIDHARSHAN", name: "Sridharshan", role: "Resource 1", pin: "1234" },
-      "NUSRATH": { key: "NUSRATH", name: "Nusrath", role: "Resource 2", pin: "1234" },
-      "SHARMILA": { key: "SHARMILA", name: "Sharmila", role: "Resource 3", pin: "1234" },
-      "RASIGA": { key: "RASIGA", name: "Rasiga", role: "Resource 4", pin: "1234" },
-      "SUGUNA": { key: "SUGUNA", name: "Suguna", role: "Resource 5", pin: "1234" },
-      "DIVYA": { key: "DIVYA", name: "Divya", role: "Resource 6", pin: "1234" },
-      "DELITH": { key: "DELITH", name: "Delith", role: "Resource 7", pin: "1234" }
-    };
-
-    const PRODUCTION_TEAM = [
-      "Sridharshan", "Nusrath", "Sharmila", "Rasiga", "Suguna", "Divya", "Delith"
-    ];
 
     const DEFAULT_INVENTORY = [
       { id: "INV-05", project: "P27335904_BH365_50Stars_Reading_Order", isbn: "978-0-544-77210", title: "BH365 50 Stars Anthology", type: "Pages", uom: 420, stage: "Gold", task: "Accessibility(NVDA)", dueDate: "2026-12-05", assignee: "", startTime: "", endTime: "", target: 350, status: "YTS" },
@@ -901,6 +989,7 @@
         const payload = {
           action: "saveAll",
           updatedAt: lastCloudTimestamp,
+          teamMembers: getTeamMembers(),
           projectMaster: getProjectMaster(),
           inventory: getInventory(),
           activeTasks: getActiveTasks(),
@@ -938,6 +1027,26 @@
         const cloudData = await resp.json();
         if (cloudData && cloudData.updatedAt && cloudData.updatedAt > lastCloudTimestamp) {
           lastCloudTimestamp = cloudData.updatedAt;
+          if (cloudData.teamMembers && Array.isArray(cloudData.teamMembers) && cloudData.teamMembers.length > 0) {
+            localStorage.setItem(TEAM_STORAGE_KEY, JSON.stringify(cloudData.teamMembers));
+            // Keep currently logged-in user's name/role in sync if Admin edited it
+            if (window.currentUser) {
+              const updatedSelf = cloudData.teamMembers.find(m => m.id === window.currentUser.id);
+              if (updatedSelf) {
+                window.currentUser = {
+                  id: updatedSelf.id,
+                  key: updatedSelf.isAdmin ? "ADMIN" : updatedSelf.id,
+                  name: updatedSelf.name,
+                  role: updatedSelf.role,
+                  pin: updatedSelf.pin,
+                  isAdmin: updatedSelf.isAdmin
+                };
+                localStorage.setItem("dt_ebook_persisted_user", JSON.stringify(window.currentUser));
+                document.getElementById("currentUserName").textContent = window.currentUser.name;
+                document.getElementById("currentUserRole").textContent = window.currentUser.role;
+              }
+            }
+          }
           if (cloudData.projectMaster && Object.keys(cloudData.projectMaster).length > 0) {
             localStorage.setItem(MASTER_STORAGE_KEY, JSON.stringify(cloudData.projectMaster));
           }
@@ -969,14 +1078,14 @@
         if (isAdmin()) {
           toggleCloudConfigModal(true);
         } else {
-          alert("Team Cloud Sync URL is not configured yet. Ask Mathiyazhagan (Admin) to configure it.");
+          alert("Team Cloud Sync URL is not configured yet. Ask Team Lead (Admin) to configure it.");
         }
         return;
       }
       cloudPullLockUntil = 0;
       lastCloudTimestamp = 0;
       const ok = await pullStateFromCloud(true);
-      if (ok) alert("Synced latest Projects, Tasks, Inventory & Live Occupancy from Cloud!");
+      if (ok) alert("Synced latest Team, Projects, Inventory & Live Occupancy from Cloud!");
     }
 
     function toggleCloudConfigModal(show) {
@@ -1052,27 +1161,7 @@
 
     async function saveProjectMaster(data) {
       localStorage.setItem(MASTER_STORAGE_KEY, JSON.stringify(data));
-      const url = getCloudUrl();
-      if (!url) return false;
-
-      try {
-        isSyncing = true;
-        cloudPullLockUntil = Date.now() + 15000;
-        lastCloudTimestamp = Date.now();
-        const pmJson = JSON.stringify(data);
-        const resp = await fetch(
-          `${url}?action=savePM&updatedAt=${lastCloudTimestamp}&pm=${encodeURIComponent(pmJson)}&t=${Date.now()}`
-        );
-        if (!resp.ok) throw new Error("Save failed");
-        const resJson = await resp.json();
-        updateCloudIndicator(`&#9679; Cloud Synced (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`, true);
-        return resJson && resJson.status === "ok";
-      } catch (e) {
-        console.error("Project Master Sync Error:", e);
-        return false;
-      } finally {
-        isSyncing = false;
-      }
+      return pushStateToCloud();
     }
 
     function getInventory() {
@@ -1109,7 +1198,7 @@
     let chartInstance = null;
 
     function isAdmin() {
-      return window.currentUser && window.currentUser.key === "ADMIN";
+      return window.currentUser && (window.currentUser.isAdmin === true || window.currentUser.key === "ADMIN");
     }
 
     let pollCounter = 0;
@@ -1138,19 +1227,33 @@
 
     async function doLogin(uid, pin) {
       const errEl = document.getElementById("loginError");
-      const user = USERS[uid];
-      if (!user || user.pin !== pin) {
+      // Pull latest team list first so renamed members can log in immediately
+      lastCloudTimestamp = 0;
+      await pullStateFromCloud(false);
+
+      const members = getTeamMembers();
+      let matched = members.find(m =>
+        m.name.trim().toUpperCase() === uid ||
+        m.id.trim().toUpperCase() === uid ||
+        (uid === "ADMIN" && m.isAdmin)
+      );
+
+      if (!matched || matched.pin !== pin) {
         errEl.textContent = "Invalid Assignee Name/ID or PIN. Please check your credentials.";
         errEl.classList.remove("hidden");
         return;
       }
 
       errEl.classList.add("hidden");
-      window.currentUser = user;
-      localStorage.setItem("dt_ebook_persisted_user", JSON.stringify(user));
-
-      lastCloudTimestamp = 0;
-      await pullStateFromCloud(false);
+      window.currentUser = {
+        id: matched.id,
+        key: matched.isAdmin ? "ADMIN" : matched.id,
+        name: matched.name,
+        role: matched.role,
+        pin: matched.pin,
+        isAdmin: matched.isAdmin
+      };
+      localStorage.setItem("dt_ebook_persisted_user", JSON.stringify(window.currentUser));
       initAppShell();
     }
 
@@ -1292,6 +1395,40 @@
       return true;
     }
 
+    function populateDynamicTeamDropdowns() {
+      const names = getAssigneeNames();
+      const resSel = document.getElementById("taskResourceSelect");
+      const prevRes = resSel.value;
+      resSel.innerHTML = "";
+      names.forEach(name => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        resSel.appendChild(opt);
+      });
+
+      if (!isAdmin()) {
+        resSel.value = window.currentUser.name;
+        resSel.disabled = true;
+      } else {
+        resSel.value = names.includes(prevRes) ? prevRes : window.currentUser.name;
+        resSel.disabled = false;
+      }
+
+      const repFilter = document.getElementById("repResourceFilter");
+      const prevRep = repFilter.value;
+      repFilter.innerHTML = `<option value="ALL">All Assignees</option>`;
+      names.forEach(name => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        repFilter.appendChild(opt);
+      });
+      if (prevRep && (prevRep === "ALL" || names.includes(prevRep))) {
+        repFilter.value = prevRep;
+      }
+    }
+
     function initAppShell() {
       document.getElementById("loginScreen").classList.add("hidden");
       document.getElementById("appShell").classList.remove("hidden");
@@ -1303,7 +1440,6 @@
       const adminInvControls = document.getElementById("adminInventoryControls");
       const gsheetBanner = document.getElementById("gsheetLinkedBanner");
 
-      // Inventory tab is visible to BOTH Admin & Team Resources
       invTabBtn.classList.remove("hidden");
 
       if (isAdmin()) {
@@ -1318,7 +1454,6 @@
           document.getElementById("gsheetUrlInput").value = savedUrl;
         }
       } else {
-        // Resources see clean "Inventory Sheet" without any Google Sheet sync controls
         invTabBtn.textContent = "Inventory Sheet";
         adminOnlyTabs.forEach(id => document.getElementById(id).classList.add("hidden"));
         adminInvControls.classList.add("hidden");
@@ -1327,33 +1462,7 @@
       }
 
       populateStaticDropdowns();
-
-      const resSel = document.getElementById("taskResourceSelect");
-      resSel.innerHTML = "";
-      ASSIGNEE_LIST.forEach(name => {
-        const opt = document.createElement("option");
-        opt.value = name;
-        opt.textContent = name;
-        resSel.appendChild(opt);
-      });
-
-      if (!isAdmin()) {
-        resSel.value = window.currentUser.name;
-        resSel.disabled = true;
-      } else {
-        resSel.value = "Mathiyazhagan";
-        resSel.disabled = false;
-      }
-
-      const repFilter = document.getElementById("repResourceFilter");
-      repFilter.innerHTML = `<option value="ALL">All Assignees</option>`;
-      ASSIGNEE_LIST.forEach(name => {
-        const opt = document.createElement("option");
-        opt.value = name;
-        opt.textContent = name;
-        repFilter.appendChild(opt);
-      });
-
+      populateDynamicTeamDropdowns();
       window.refreshAllViews();
     }
 
@@ -1362,16 +1471,17 @@
     }
 
     window.refreshAllViews = function (preserveSelections = false) {
+      populateDynamicTeamDropdowns();
       populateProjectDropdowns(preserveSelections);
       checkRunningTaskUI();
       renderOccupancyTable();
       renderInventoryTable();
+      renderTeamMasterTable();
       renderProjectMasterTable();
       renderReports();
     };
 
     function switchTab(tabName) {
-      // Resources can access both "workspace" and view-only "inventory"
       if (!isAdmin() && tabName !== "workspace" && tabName !== "inventory") {
         tabName = "workspace";
       }
@@ -1802,16 +1912,21 @@
       const totalUnitsToday = todayLogs.reduce((acc, l) => acc + l.uom, 0);
       document.getElementById("kpiTodayPages").textContent = `${totalUnitsToday} UOM`;
 
+      const members = getTeamMembers();
+      const totalProdResources = members.filter(m => !m.isAdmin).length || 1;
+      document.getElementById("kpiTotalTeamCount").textContent = members.filter(m => !m.isAdmin).length;
+
       let occupiedCount = 0;
       const tbody = document.getElementById("teamOccupancyTableBody");
       tbody.innerHTML = "";
 
-      ASSIGNEE_LIST.forEach(name => {
+      members.forEach(member => {
+        const name = member.name;
         const task = activeTasks[name];
         const isOccupied = Boolean(task);
-        if (isOccupied && PRODUCTION_TEAM.includes(name)) occupiedCount++;
+        if (isOccupied && !member.isAdmin) occupiedCount++;
 
-        const roleTxt = name === "Mathiyazhagan" ? "Team Lead" : "Resource";
+        const roleTxt = member.role || (member.isAdmin ? "Team Lead" : "Resource");
         let timerTxt = "-";
         if (isOccupied) {
           const diffSec = Math.max(1, Math.floor((Date.now() - new Date(task.startTime).getTime()) / 1000));
@@ -1849,11 +1964,141 @@
         tbody.appendChild(tr);
       });
 
-      const idleCount = Math.max(0, 7 - occupiedCount);
-      const pct = Math.round((occupiedCount / 7) * 100);
+      const idleCount = Math.max(0, totalProdResources - occupiedCount);
+      const pct = Math.round((occupiedCount / totalProdResources) * 100);
       document.getElementById("kpiOccupied").textContent = occupiedCount;
       document.getElementById("kpiOccupiedPct").textContent = `${pct}% Active`;
       document.getElementById("kpiIdle").textContent = idleCount;
+    }
+
+    // ==================== TEAM RESOURCES & ROLES MASTER (ADMIN) ====================
+    function renderTeamMasterTable() {
+      if (!isAdmin()) return;
+      const members = getTeamMembers();
+      const tbody = document.getElementById("teamMasterTableBody");
+      if (!tbody) return;
+      tbody.innerHTML = "";
+
+      members.forEach(m => {
+        const badge = m.isAdmin
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-100 text-indigo-800">Admin</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700">Resource</span>`;
+
+        const delBtn = m.isAdmin
+          ? `<span class="text-slate-400 text-[10px] ml-2">Primary</span>`
+          : `<button type="button" onclick="deleteTeamMember('${m.id}')" class="text-red-600 hover:underline font-semibold ml-3">Remove</button>`;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="excel-td font-bold text-slate-900">${m.name}</td>
+          <td class="excel-td text-slate-700 font-medium">${m.role}</td>
+          <td class="excel-td text-center">${badge}</td>
+          <td class="excel-td text-center font-mono text-slate-600">${m.pin}</td>
+          <td class="excel-td text-center whitespace-nowrap">
+            <button type="button" onclick="openTeamMemberModal('${m.id}')" class="text-blue-600 hover:underline font-semibold">Edit Name / Role</button>
+            ${delBtn}
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function openTeamMemberModal(memberId) {
+      if (!isAdmin()) return;
+      const modal = document.getElementById("teamMemberModal");
+      const titleEl = document.getElementById("tmModalTitle");
+
+      if (memberId) {
+        const m = getTeamMembers().find(x => x.id === memberId);
+        if (!m) return;
+        titleEl.textContent = "Edit Team Member Name & Role";
+        document.getElementById("tmEditId").value = m.id;
+        document.getElementById("tmName").value = m.name;
+        document.getElementById("tmRole").value = m.role;
+        document.getElementById("tmIsAdmin").value = m.isAdmin ? "true" : "false";
+        document.getElementById("tmPin").value = m.pin || "1234";
+      } else {
+        titleEl.textContent = "Add New Team Member";
+        document.getElementById("tmEditId").value = "";
+        document.getElementById("tmName").value = "";
+        document.getElementById("tmRole").value = `Resource ${getTeamMembers().length}`;
+        document.getElementById("tmIsAdmin").value = "false";
+        document.getElementById("tmPin").value = "1234";
+      }
+      modal.classList.remove("hidden");
+    }
+
+    function closeTeamMemberModal() {
+      document.getElementById("teamMemberModal").classList.add("hidden");
+    }
+
+    async function handleSaveTeamMember(e) {
+      e.preventDefault();
+      if (!isAdmin()) return;
+      const editId = document.getElementById("tmEditId").value.trim();
+      const newName = document.getElementById("tmName").value.trim();
+      const newRole = document.getElementById("tmRole").value.trim();
+      const isAdm = document.getElementById("tmIsAdmin").value === "true";
+      const newPin = document.getElementById("tmPin").value.trim() || "1234";
+
+      if (!newName || !newRole) return;
+
+      const members = getTeamMembers();
+      if (editId) {
+        const idx = members.findIndex(m => m.id === editId);
+        if (idx !== -1) {
+          const oldName = members[idx].name;
+          members[idx].name = newName;
+          members[idx].role = newRole;
+          members[idx].isAdmin = isAdm;
+          members[idx].pin = newPin;
+
+          // Migrate active running task if name changed
+          if (oldName !== newName) {
+            const activeTasks = getActiveTasks();
+            if (activeTasks[oldName]) {
+              activeTasks[newName] = activeTasks[oldName];
+              delete activeTasks[oldName];
+              localStorage.setItem(ACTIVE_STORAGE_KEY, JSON.stringify(activeTasks));
+            }
+          }
+
+          // Update current logged-in Admin header if Admin edited own name/role
+          if (window.currentUser && window.currentUser.id === editId) {
+            window.currentUser.name = newName;
+            window.currentUser.role = newRole;
+            window.currentUser.pin = newPin;
+            localStorage.setItem("dt_ebook_persisted_user", JSON.stringify(window.currentUser));
+            document.getElementById("currentUserName").textContent = newName;
+            document.getElementById("currentUserRole").textContent = newRole;
+          }
+        }
+      } else {
+        members.push({
+          id: "TM-" + Date.now(),
+          name: newName,
+          role: newRole,
+          pin: newPin,
+          isAdmin: isAdm
+        });
+      }
+
+      await saveTeamMembers(members);
+      closeTeamMemberModal();
+      window.refreshAllViews();
+      alert(`Team member "${newName}" (${newRole}) saved & synced!`);
+    }
+
+    async function deleteTeamMember(memberId) {
+      if (!isAdmin()) return;
+      const members = getTeamMembers();
+      const target = members.find(m => m.id === memberId);
+      if (!target || target.isAdmin) return;
+      if (!confirm(`Remove "${target.name}" (${target.role}) from the team list?`)) return;
+
+      const updated = members.filter(m => m.id !== memberId);
+      await saveTeamMembers(updated);
+      window.refreshAllViews();
     }
 
     function normalizeDateString(rawDate) {
@@ -2141,7 +2386,6 @@
             </select>
           `;
         } else {
-          // View-only status badge for Team Resources
           statusCellHtml = `
             <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap ${getStatusBadgeClass(item.status)}">
               ${item.status || "YTS"}
@@ -2289,8 +2533,9 @@
 
       const chartLabels = [];
       const chartValues = [];
+      const names = getAssigneeNames();
 
-      ASSIGNEE_LIST.forEach(name => {
+      names.forEach(name => {
         const rLogs = logs.filter(l => l.assignee === name);
         const rPages = rLogs.filter(l => l.type === "Pages").reduce((s, l) => s + l.uom, 0);
         const rOther = rLogs.filter(l => l.type !== "Pages").reduce((s, l) => s + l.uom, 0);
