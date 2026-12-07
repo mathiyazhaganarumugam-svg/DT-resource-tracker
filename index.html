@@ -406,7 +406,7 @@
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-3">
-            <input type="text" id="invSearch" onkeyup="renderInventoryTable()" placeholder="Search Project, ISBN, Title, QC Status..."
+            <input type="text" id="invSearch" onkeyup="renderInventoryTable()" placeholder="Search Project, ISBN, Title, R1 Tested by, QC Status..."
               class="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
             <select id="invProjectFilter" onchange="renderInventoryTable()" class="px-3 py-2 rounded-lg border border-slate-300 text-xs">
               <option value="ALL">All Projects</option>
@@ -431,7 +431,7 @@
                   <th class="excel-th">Total UOM</th>
                   <th class="excel-th">Stage</th>
                   <th class="excel-th">Task</th>
-                  <th class="excel-th">Assignee</th>
+                  <th class="excel-th">R1 Tested by</th>
                   <th class="excel-th">Start</th>
                   <th class="excel-th">End</th>
                   <th class="excel-th" style="min-width: 115px;">
@@ -712,7 +712,7 @@
 
       <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600 mb-4 space-y-1">
         <div><strong>Google Sheet Columns Supported:</strong></div>
-        <div>&bull; Automatically maps <code>Project Name</code>, <code>Ebook_ISBN</code>, <code>Title Name</code>, <code>Type</code>, <code>Total UOM</code>, <code>Stage</code>, <code>Task</code>, <code>Client Due Date</code>, and <strong><code>QC Current Status</code></strong>.</div>
+        <div>&bull; Automatically maps <code>Project Name</code>, <code>Ebook_ISBN</code>, <code>Title Name</code>, <code>Type</code>, <code>Total UOM</code>, <code>Stage</code>, <code>Task</code>, <code>Client Due Date</code>, <strong><code>R1 Tested by</code></strong>, and <strong><code>QC Current Status</code></strong>.</div>
       </div>
 
       <form onsubmit="handleGoogleSheetImport(event)" class="space-y-3 text-xs">
@@ -1013,7 +1013,8 @@
         updateCloudIndicator("&#9679; Syncing Team...", true);
 
         const resp = await fetch(
-          `${url}?action=saveTeam&updatedAt=${lastCloudTimestamp}&team=${encodeURIComponent(JSON.stringify(list))}&t=${Date.now()}`
+          `${url}?action=saveTeam&updatedAt=${lastCloudTimestamp}&team=${encodeURIComponent(JSON.stringify(list))}&_nocache=${Date.now()}`,
+          { cache: "no-store" }
         );
         if (!resp.ok) throw new Error("Team sync failed");
         const resJson = await resp.json();
@@ -1039,7 +1040,8 @@
         updateCloudIndicator("&#9679; Syncing Projects...", true);
 
         const resp = await fetch(
-          `${url}?action=savePM&updatedAt=${lastCloudTimestamp}&pm=${encodeURIComponent(JSON.stringify(data))}&t=${Date.now()}`
+          `${url}?action=savePM&updatedAt=${lastCloudTimestamp}&pm=${encodeURIComponent(JSON.stringify(data))}&_nocache=${Date.now()}`,
+          { cache: "no-store" }
         );
         if (!resp.ok) throw new Error("Project sync failed");
         const resJson = await resp.json();
@@ -1054,51 +1056,65 @@
     }
 
     async function pullStateFromCloud(forceRefreshUI = false) {
-  const url = getCloudUrl();
-  if (!url) {
-    updateCloudIndicator("&#9679; Local Mode", false);
-    return false;
-  }
-  if (isSyncing || Date.now() < cloudPullLockUntil) return false;
-  try {
-    const resp = await fetch(`${url}?action=get&_nocache=${Date.now()}`, {
-      cache: "no-store"
-    });
-    if (!resp.ok) throw new Error("Fetch failed");
-    const cloudData = await resp.json();
+      const url = getCloudUrl();
+      if (!url) {
+        updateCloudIndicator("&#9679; Local Mode", false);
+        return false;
+      }
+      if (isSyncing || Date.now() < cloudPullLockUntil) return false;
+      try {
+        const resp = await fetch(`${url}?action=get&_nocache=${Date.now()}`, {
+          cache: "no-store"
+        });
+        if (!resp.ok) throw new Error("Fetch failed");
+        const cloudData = await resp.json();
 
-    // Always sync teamMembers & projectMaster if present in cloud
-    if (cloudData && Array.isArray(cloudData.teamMembers) && cloudData.teamMembers.length > 0) {
-      localStorage.setItem(TEAM_STORAGE_KEY, JSON.stringify(cloudData.teamMembers));
-    }
-    if (cloudData && cloudData.projectMaster && Object.keys(cloudData.projectMaster).length > 0) {
-      localStorage.setItem(MASTER_STORAGE_KEY, JSON.stringify(cloudData.projectMaster));
-    }
+        if (cloudData && Array.isArray(cloudData.teamMembers) && cloudData.teamMembers.length > 0) {
+          localStorage.setItem(TEAM_STORAGE_KEY, JSON.stringify(cloudData.teamMembers));
+          if (window.currentUser) {
+            const updatedSelf = cloudData.teamMembers.find(m => m.id === window.currentUser.id);
+            if (updatedSelf) {
+              window.currentUser = {
+                id: updatedSelf.id,
+                key: updatedSelf.isAdmin ? "ADMIN" : updatedSelf.id,
+                name: updatedSelf.name,
+                role: updatedSelf.role,
+                pin: updatedSelf.pin,
+                isAdmin: updatedSelf.isAdmin
+              };
+              localStorage.setItem("dt_ebook_persisted_user", JSON.stringify(window.currentUser));
+              document.getElementById("currentUserName").textContent = window.currentUser.name;
+              document.getElementById("currentUserRole").textContent = window.currentUser.role;
+            }
+          }
+        }
+        if (cloudData && cloudData.projectMaster && Object.keys(cloudData.projectMaster).length > 0) {
+          localStorage.setItem(MASTER_STORAGE_KEY, JSON.stringify(cloudData.projectMaster));
+        }
 
-    if (cloudData && cloudData.updatedAt && cloudData.updatedAt > lastCloudTimestamp) {
-      lastCloudTimestamp = cloudData.updatedAt;
-      if (cloudData.inventory && cloudData.inventory.length > 0) {
-        const cleanCloudInv = sortInventoryByWorkflowAndDueDate(deduplicateInventoryList(cloudData.inventory));
-        localStorage.setItem(INV_STORAGE_KEY, JSON.stringify(cleanCloudInv));
-      }
-      if (cloudData.activeTasks) {
-        localStorage.setItem(ACTIVE_STORAGE_KEY, JSON.stringify(cloudData.activeTasks));
-      }
-      if (cloudData.logs) {
-        localStorage.setItem(LOGS_STORAGE_KEY, JSON.stringify(cloudData.logs));
-      }
-      if (forceRefreshUI && window.currentUser) {
-        window.refreshAllViews(true);
+        if (cloudData && cloudData.updatedAt && cloudData.updatedAt > lastCloudTimestamp) {
+          lastCloudTimestamp = cloudData.updatedAt;
+          if (cloudData.inventory && cloudData.inventory.length > 0) {
+            const cleanCloudInv = sortInventoryByWorkflowAndDueDate(deduplicateInventoryList(cloudData.inventory));
+            localStorage.setItem(INV_STORAGE_KEY, JSON.stringify(cleanCloudInv));
+          }
+          if (cloudData.activeTasks) {
+            localStorage.setItem(ACTIVE_STORAGE_KEY, JSON.stringify(cloudData.activeTasks));
+          }
+          if (cloudData.logs) {
+            localStorage.setItem(LOGS_STORAGE_KEY, JSON.stringify(cloudData.logs));
+          }
+          if (forceRefreshUI && window.currentUser) {
+            window.refreshAllViews(true);
+          }
+        }
+        updateCloudIndicator(`&#9679; Cloud Live (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`, true);
+        return true;
+      } catch (e) {
+        updateCloudIndicator("&#9679; Cloud Sync Connected (Standby)", true);
+        return false;
       }
     }
-    updateCloudIndicator(`&#9679; Cloud Live (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`, true);
-    return true;
-  } catch (e) {
-    console.warn("Cloud Pull Warning:", e);
-    updateCloudIndicator("&#9679; Cloud Sync Connected (Standby)", true);
-    return false;
-  }
-}
 
     async function manualCloudPull() {
       const url = getCloudUrl();
@@ -2186,7 +2202,8 @@
       const idxStage = findCol(["stage"]);
       const idxTask = findCol(["task"]);
       const idxDue = findCol(["client due", "due date", "due"]);
-      const idxAssignee = findCol(["assignee"]);
+      // Supports "R1 Tested by", "Tested by", or "Assignee" column from Google Sheet
+      const idxR1TestedBy = findCol(["r1 tested by", "r1 tested", "tested by", "assignee"]);
       let idxStatus = findCol(["qc current status", "qc status", "current status"]);
       if (idxStatus === -1) idxStatus = findCol(["status"]);
 
@@ -2221,7 +2238,7 @@
           stage: (idxStage !== -1 && cols[idxStage]) ? String(cols[idxStage]).trim() : (cols[5] ? String(cols[5]).trim() : "Alpha"),
           task: (idxTask !== -1 && cols[idxTask]) ? String(cols[idxTask]).trim() : (cols[6] ? String(cols[6]).trim() : defTask),
           dueDate: normalizeDateString(rawDue),
-          assignee: (idxAssignee !== -1 && cols[idxAssignee]) ? String(cols[idxAssignee]).trim() : "",
+          assignee: (idxR1TestedBy !== -1 && cols[idxR1TestedBy]) ? String(cols[idxR1TestedBy]).trim() : "",
           startTime: "",
           endTime: "",
           target: targetVal,
@@ -2306,7 +2323,7 @@
             uom: sheetRow.uom || prev.uom,
             dueDate: sheetRow.dueDate || prev.dueDate,
             target: sheetRow.target || prev.target,
-            assignee: prev.assignee || sheetRow.assignee,
+            assignee: sheetRow.assignee || prev.assignee,
             status: isLocallyTracked ? prev.status : sheetRow.status
           });
           updatedCount++;
