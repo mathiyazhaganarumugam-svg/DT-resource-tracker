@@ -405,6 +405,7 @@
             </button>
           </div>
 
+          <!-- Filter Bar with Multi-Select QC Current Status -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-3">
             <input type="text" id="invSearch" onkeyup="renderInventoryTable()" placeholder="Search Project, ISBN, Title, R1 Tested by, QC Status..."
               class="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
@@ -414,9 +415,27 @@
             <select id="invStageFilter" onchange="renderInventoryTable()" class="px-3 py-2 rounded-lg border border-slate-300 text-xs">
               <option value="ALL">All Stages</option>
             </select>
-            <select id="invStatusFilter" onchange="syncHeaderStatusFilter(this.value)" class="px-3 py-2 rounded-lg border border-blue-300 bg-blue-50/40 font-semibold text-xs">
-              <option value="ALL">Filter: All QC Current Statuses</option>
-            </select>
+
+            <!-- Multi-Select QC Current Status Dropdown -->
+            <div class="relative" id="qcMultiFilterWrapper">
+              <button type="button" onclick="toggleQcMultiMenu(event)"
+                class="w-full px-3 py-2 rounded-lg border border-blue-300 bg-blue-50/40 hover:bg-blue-50 font-semibold text-xs text-left flex items-center justify-between gap-2 text-slate-800">
+                <span id="qcMultiFilterLabel" class="truncate">Filter: All QC Current Statuses</span>
+                <span class="text-[10px] text-blue-700 shrink-0">&#9660;</span>
+              </button>
+              <div id="qcMultiFilterMenu" onclick="event.stopPropagation()"
+                class="hidden absolute right-0 mt-1 w-64 bg-white rounded-xl shadow-xl border border-slate-300 z-40 p-2.5 text-xs">
+                <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-200">
+                  <span class="font-bold text-slate-700 text-[11px]">Multi-Select QC Status</span>
+                  <div class="flex items-center gap-2">
+                    <button type="button" onclick="selectAllQcStatuses()" class="text-[11px] font-semibold text-blue-600 hover:underline">Select All</button>
+                    <span class="text-slate-300">|</span>
+                    <button type="button" onclick="clearAllQcStatuses()" class="text-[11px] font-semibold text-rose-600 hover:underline">Clear</button>
+                  </div>
+                </div>
+                <div id="qcMultiOptionsList" class="max-h-56 overflow-y-auto space-y-1"></div>
+              </div>
+            </div>
           </div>
 
           <div class="responsive-table-wrap">
@@ -434,13 +453,14 @@
                   <th class="excel-th">R1 Tested by</th>
                   <th class="excel-th">Start</th>
                   <th class="excel-th">End</th>
-                  <th class="excel-th" style="min-width: 115px;">
+                  <th class="excel-th" style="min-width: 125px;">
                     <div class="flex flex-col items-center gap-1">
                       <span>QC Current Status &#9650;</span>
-                      <select id="invColHeaderStatusFilter" onchange="syncTopStatusFilter(this.value)"
-                        class="w-full text-[10px] font-medium px-1 py-0.5 rounded border border-slate-400 bg-white text-slate-800">
-                        <option value="ALL">All</option>
-                      </select>
+                      <button type="button" onclick="toggleQcMultiMenu(event)"
+                        class="w-full text-[10px] font-medium px-1.5 py-0.5 rounded border border-slate-400 bg-white hover:bg-blue-50 text-slate-800 flex items-center justify-between gap-1">
+                        <span id="qcHeaderMultiLabel" class="truncate">All</span>
+                        <span class="text-[9px]">&#9660;</span>
+                      </button>
                     </div>
                   </th>
                 </tr>
@@ -786,6 +806,9 @@
       "RFD",
       "Delivered"
     ];
+
+    // Multi-Select QC Status Filter State (empty Set = ALL statuses shown)
+    let selectedQcStatuses = new Set();
 
     function getStatusSortRank(statusStr) {
       const s = (statusStr || "").trim().toLowerCase();
@@ -1561,6 +1584,99 @@
       return "bg-slate-100 text-slate-700";
     }
 
+    // ==================== MULTI-SELECT QC CURRENT STATUS FILTER ====================
+    function toggleQcMultiMenu(e) {
+      if (e) e.stopPropagation();
+      const menu = document.getElementById("qcMultiFilterMenu");
+      if (menu) menu.classList.toggle("hidden");
+    }
+
+    document.addEventListener("click", (e) => {
+      const menu = document.getElementById("qcMultiFilterMenu");
+      if (menu && !menu.classList.contains("hidden") && !menu.contains(e.target)) {
+        menu.classList.add("hidden");
+      }
+    });
+
+    function onQcCheckboxToggle(statusVal, isChecked) {
+      if (isChecked) {
+        selectedQcStatuses.add(statusVal);
+      } else {
+        selectedQcStatuses.delete(statusVal);
+      }
+      updateQcMultiLabels();
+      renderInventoryTable();
+    }
+
+    function selectAllQcStatuses() {
+      const inv = getInventory();
+      const allStatuses = [...new Set(inv.map(i => (i.status || "").trim()).filter(Boolean))];
+      selectedQcStatuses = new Set(allStatuses);
+      renderQcMultiFilterMenu(inv);
+      renderInventoryTable();
+    }
+
+    function clearAllQcStatuses() {
+      selectedQcStatuses.clear();
+      renderQcMultiFilterMenu(getInventory());
+      renderInventoryTable();
+    }
+
+    function updateQcMultiLabels() {
+      const inv = getInventory();
+      const topLbl = document.getElementById("qcMultiFilterLabel");
+      const hdrLbl = document.getElementById("qcHeaderMultiLabel");
+      if (!topLbl || !hdrLbl) return;
+
+      if (selectedQcStatuses.size === 0) {
+        topLbl.textContent = `Filter: All QC Statuses (${inv.length})`;
+        hdrLbl.textContent = `All (${inv.length})`;
+      } else {
+        const chosen = Array.from(selectedQcStatuses);
+        const matchedCount = inv.filter(i => selectedQcStatuses.has((i.status || "").trim())).length;
+        topLbl.textContent = chosen.length <= 2
+          ? `${chosen.join(", ")} (${matchedCount})`
+          : `${chosen.length} Statuses (${matchedCount})`;
+        hdrLbl.textContent = chosen.length === 1
+          ? `${chosen[0]} (${matchedCount})`
+          : `${chosen.length} Selected (${matchedCount})`;
+      }
+    }
+
+    function renderQcMultiFilterMenu(inv) {
+      const listEl = document.getElementById("qcMultiOptionsList");
+      if (!listEl) return;
+
+      const rawStatuses = [...new Set(inv.map(i => (i.status || "").trim()).filter(Boolean))];
+      const orderedStatuses = rawStatuses.sort((a, b) => getStatusSortRank(a) - getStatusSortRank(b));
+
+      // Remove stale selections if statuses no longer exist
+      for (const s of Array.from(selectedQcStatuses)) {
+        if (!orderedStatuses.includes(s)) selectedQcStatuses.delete(s);
+      }
+
+      listEl.innerHTML = "";
+      orderedStatuses.forEach(st => {
+        const count = inv.filter(i => (i.status || "").trim() === st).length;
+        const checked = selectedQcStatuses.has(st) ? "checked" : "";
+        const safeSt = st.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+
+        const row = document.createElement("label");
+        row.className = "flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-100 cursor-pointer select-none";
+        row.innerHTML = `
+          <span class="flex items-center gap-2 min-w-0">
+            <input type="checkbox" ${checked} onchange="onQcCheckboxToggle('${safeSt}', this.checked)"
+              class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold truncate ${getStatusBadgeClass(st)}">${st}</span>
+          </span>
+          <span class="text-[11px] font-bold text-slate-500 shrink-0">${count}</span>
+        `;
+        listEl.appendChild(row);
+      });
+
+      updateQcMultiLabels();
+    }
+
     function populateProjectDropdowns(preserveSelections = false) {
       const pm = getProjectMaster();
       const inv = getInventory();
@@ -1593,43 +1709,7 @@
       });
       if (prevFilter) invProjFilter.value = prevFilter;
 
-      const invStatusFilter = document.getElementById("invStatusFilter");
-      const colHeaderFilter = document.getElementById("invColHeaderStatusFilter");
-      const prevStat = invStatusFilter.value;
-
-      const rawStatuses = [...new Set(inv.map(i => (i.status || "").trim()).filter(Boolean))];
-      const orderedStatuses = rawStatuses.sort((a, b) => getStatusSortRank(a) - getStatusSortRank(b));
-
-      invStatusFilter.innerHTML = `<option value="ALL">All QC Statuses (${inv.length})</option>`;
-      colHeaderFilter.innerHTML = `<option value="ALL">All (${inv.length})</option>`;
-
-      orderedStatuses.forEach(st => {
-        const count = inv.filter(i => (i.status || "").trim() === st).length;
-        const opt1 = document.createElement("option");
-        opt1.value = st;
-        opt1.textContent = `${st} (${count})`;
-        invStatusFilter.appendChild(opt1);
-
-        const opt2 = document.createElement("option");
-        opt2.value = st;
-        opt2.textContent = `${st} (${count})`;
-        colHeaderFilter.appendChild(opt2);
-      });
-
-      if (prevStat && (prevStat === "ALL" || orderedStatuses.includes(prevStat))) {
-        invStatusFilter.value = prevStat;
-        colHeaderFilter.value = prevStat;
-      }
-    }
-
-    function syncHeaderStatusFilter(val) {
-      document.getElementById("invColHeaderStatusFilter").value = val;
-      renderInventoryTable();
-    }
-
-    function syncTopStatusFilter(val) {
-      document.getElementById("invStatusFilter").value = val;
-      renderInventoryTable();
+      renderQcMultiFilterMenu(inv);
     }
 
     function onProjectChange() {
@@ -2202,7 +2282,6 @@
       const idxStage = findCol(["stage"]);
       const idxTask = findCol(["task"]);
       const idxDue = findCol(["client due", "due date", "due"]);
-      // Supports "R1 Tested by", "Tested by", or "Assignee" column from Google Sheet
       const idxR1TestedBy = findCol(["r1 tested by", "r1 tested", "tested by", "assignee"]);
       let idxStatus = findCol(["qc current status", "qc status", "current status"]);
       if (idxStatus === -1) idxStatus = findCol(["status"]);
@@ -2414,13 +2493,12 @@
       const search = document.getElementById("invSearch").value.toLowerCase();
       const projFilter = document.getElementById("invProjectFilter").value;
       const stageFilter = document.getElementById("invStageFilter").value;
-      const statusFilter = document.getElementById("invStatusFilter").value;
 
       const filtered = inv.filter(item => {
         const matchText = `${item.project} ${item.isbn} ${item.title} ${item.assignee} ${item.dueDate} ${item.status}`.toLowerCase().includes(search);
         const matchProj = projFilter === "ALL" || item.project === projFilter;
         const matchStage = stageFilter === "ALL" || item.stage === stageFilter;
-        const matchStat = statusFilter === "ALL" || (item.status || "").trim() === statusFilter;
+        const matchStat = selectedQcStatuses.size === 0 || selectedQcStatuses.has((item.status || "").trim());
         return matchText && matchProj && matchStage && matchStat;
       });
 
