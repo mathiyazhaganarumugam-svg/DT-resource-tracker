@@ -15,7 +15,7 @@ st.markdown(
             padding: 0 !important;
             height: 100dvh !important;
             overflow: hidden !important;
-            background-color: #f1f5f9 !important;
+            background-color: #f8fafc !important;
         }
         [data-testid="stMainBlockContainer"], .block-container {
             padding: 0 !important;
