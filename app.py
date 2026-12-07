@@ -7,13 +7,37 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# Hide default Streamlit padding/header so full-screen app looks clean
 st.markdown(
     """
     <style>
-        .block-container { padding: 0rem !important; max-width: 100% !important; }
-        header, footer, #MainMenu { visibility: hidden; }
-        iframe { border: none !important; }
+        html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"], .main {
+            margin: 0 !important;
+            padding: 0 !important;
+            height: 100dvh !important;
+            overflow: hidden !important;
+            background-color: #f1f5f9 !important;
+        }
+        [data-testid="stMainBlockContainer"], .block-container {
+            padding: 0 !important;
+            margin: 0 !important;
+            max-width: 100% !important;
+            height: 100dvh !important;
+        }
+        [data-testid="stVerticalBlock"] {
+            gap: 0 !important;
+        }
+        [data-testid="stElementContainer"]:first-child {
+            display: none !important;
+        }
+        header, footer, #MainMenu, [data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecoration"] {
+            display: none !important;
+        }
+        iframe {
+            width: 100vw !important;
+            height: 100dvh !important;
+            border: none !important;
+            display: block !important;
+        }
     </style>
     """,
     unsafe_allow_html=True
@@ -22,4 +46,4 @@ st.markdown(
 with open("index.html", "r", encoding="utf-8") as f:
     html_code = f.read()
 
-components.html(html_code, height=960, scrolling=True)
+components.html(html_code, height=900, scrolling=True)
