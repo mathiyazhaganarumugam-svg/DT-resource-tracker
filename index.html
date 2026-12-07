@@ -807,7 +807,6 @@
       "Delivered"
     ];
 
-    // Multi-Select QC Status Filter State (empty Set = ALL statuses shown)
     let selectedQcStatuses = new Set();
 
     function getStatusSortRank(statusStr) {
@@ -957,7 +956,7 @@
       return Array.from(seen.values());
     }
 
-    // ==================== CLOUD SYNC ENGINE ====================
+    // ==================== CORS-FREE JSONP CLOUD SYNC ENGINE ====================
     let isSyncing = false;
     let lastCloudTimestamp = 0;
     let cloudPullLockUntil = 0;
@@ -988,12 +987,44 @@
       }
     }
 
+    function jsonpRequest(fullUrl, timeoutMs = 15000) {
+      return new Promise((resolve, reject) => {
+        const cbName = "dt_cb_" + Date.now() + "_" + Math.floor(Math.random() * 100000);
+        const script = document.createElement("script");
+        let timer = null;
+
+        window[cbName] = function (data) {
+          clearTimeout(timer);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+          resolve(data);
+        };
+
+        script.onerror = function () {
+          clearTimeout(timer);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+          reject(new Error("Script load blocked. Verify Apps Script 'Anyone' permission."));
+        };
+
+        timer = setTimeout(() => {
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+          reject(new Error("Cloud request timed out"));
+        }, timeoutMs);
+
+        const sep = fullUrl.includes("?") ? "&" : "?";
+        script.src = `${fullUrl}${sep}callback=${cbName}&_t=${Date.now()}`;
+        document.body.appendChild(script);
+      });
+    }
+
     async function pushStateToCloud() {
       const url = getCloudUrl();
       if (!url) return false;
       try {
         isSyncing = true;
-        cloudPullLockUntil = Date.now() + 20000;
+        cloudPullLockUntil = Date.now() + 25000;
         updateCloudIndicator("&#9679; Saving to Cloud...", true);
         lastCloudTimestamp = Date.now();
 
@@ -1012,19 +1043,15 @@
 
         for (let i = 0; i < totalChunks; i++) {
           const slice = jsonStr.slice(i * chunkLen, (i + 1) * chunkLen);
-          const chunkResp = await fetch(
-            `${url}?action=saveChunk&idx=${i}&data=${encodeURIComponent(slice)}&_t=${Date.now()}`
+          const cRes = await jsonpRequest(
+            `${url}?action=saveChunk&idx=${i}&data=${encodeURIComponent(slice)}`
           );
-          if (!chunkResp.ok) throw new Error(`Chunk ${i + 1}/${totalChunks} failed`);
-          const cRes = await chunkResp.json();
           if (!cRes || cRes.status !== "ok") {
-            throw new Error((cRes && cRes.message) || "Chunk save error");
+            throw new Error((cRes && cRes.message) || `Chunk ${i + 1} failed`);
           }
         }
 
-        const commitResp = await fetch(`${url}?action=commitChunks&_t=${Date.now()}`);
-        if (!commitResp.ok) throw new Error("Commit failed");
-        const finalRes = await commitResp.json();
+        const finalRes = await jsonpRequest(`${url}?action=commitChunks`);
         if (!finalRes || finalRes.status !== "ok") {
           throw new Error((finalRes && finalRes.message) || "Cloud commit error");
         }
@@ -1041,6 +1068,31 @@
       }
     }
 
+    async function saveTeamMembers(list) {
+      localStorage.setItem(TEAM_STORAGE_KEY, JSON.stringify(list));
+      const url = getCloudUrl();
+      if (!url) return false;
+
+      try {
+        isSyncing = true;
+        cloudPullLockUntil = Date.now() + 20000;
+        lastCloudTimestamp = Date.now();
+        updateCloudIndicator("&#9679; Syncing Team...", true);
+
+        const resJson = await jsonpRequest(
+          `${url}?action=saveTeam&updatedAt=${lastCloudTimestamp}&team=${encodeURIComponent(JSON.stringify(list))}`
+        );
+        if (!resJson || resJson.status !== "ok") throw new Error("Team sync failed");
+        updateCloudIndicator(`&#9679; Team Synced (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`, true);
+        return true;
+      } catch (e) {
+        console.error("Team Sync Error:", e);
+        return pushStateToCloud();
+      } finally {
+        isSyncing = false;
+      }
+    }
+
     async function saveProjectMaster(data) {
       localStorage.setItem(MASTER_STORAGE_KEY, JSON.stringify(data));
       const url = getCloudUrl();
@@ -1048,18 +1100,16 @@
 
       try {
         isSyncing = true;
-        cloudPullLockUntil = Date.now() + 15000;
+        cloudPullLockUntil = Date.now() + 20000;
         lastCloudTimestamp = Date.now();
         updateCloudIndicator("&#9679; Syncing Projects...", true);
 
-        const resp = await fetch(
-          `${url}?action=savePM&updatedAt=${lastCloudTimestamp}&pm=${encodeURIComponent(JSON.stringify(data))}&_nocache=${Date.now()}`,
-          { cache: "no-store" }
+        const resJson = await jsonpRequest(
+          `${url}?action=savePM&updatedAt=${lastCloudTimestamp}&pm=${encodeURIComponent(JSON.stringify(data))}`
         );
-        if (!resp.ok) throw new Error("Project sync failed");
-        const resJson = await resp.json();
+        if (!resJson || resJson.status !== "ok") throw new Error("Project sync failed");
         updateCloudIndicator(`&#9679; Projects Synced (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`, true);
-        return resJson && resJson.status === "ok";
+        return true;
       } catch (e) {
         console.error("Project Master Sync Error:", e);
         return pushStateToCloud();
@@ -1076,11 +1126,7 @@
       }
       if (isSyncing || Date.now() < cloudPullLockUntil) return false;
       try {
-        const resp = await fetch(`${url}?action=get&_nocache=${Date.now()}`, {
-          cache: "no-store"
-        });
-        if (!resp.ok) throw new Error("Fetch failed");
-        const cloudData = await resp.json();
+        const cloudData = await jsonpRequest(`${url}?action=get`);
 
         if (cloudData && Array.isArray(cloudData.teamMembers) && cloudData.teamMembers.length > 0) {
           localStorage.setItem(TEAM_STORAGE_KEY, JSON.stringify(cloudData.teamMembers));
@@ -1640,7 +1686,6 @@
       const rawStatuses = [...new Set(inv.map(i => (i.status || "").trim()).filter(Boolean))];
       const orderedStatuses = rawStatuses.sort((a, b) => getStatusSortRank(a) - getStatusSortRank(b));
 
-      // Remove stale selections if statuses no longer exist
       for (const s of Array.from(selectedQcStatuses)) {
         if (!orderedStatuses.includes(s)) selectedQcStatuses.delete(s);
       }
