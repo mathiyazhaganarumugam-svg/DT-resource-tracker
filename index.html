@@ -1006,18 +1006,28 @@
           logs: getLogs()
         };
 
-        await fetch(url, {
+        const resp = await fetch(url, {
           method: "POST",
-          mode: "no-cors",
+          redirect: "follow",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify(payload)
         });
+
+        if (!resp.ok) {
+          throw new Error(`HTTP ${resp.status}`);
+        }
+
+        const result = await resp.json();
+        if (!result || result.status !== "ok") {
+          throw new Error((result && result.message) || "Google Sheet save failed");
+        }
 
         updateCloudIndicator(`&#9679; Cloud Synced (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`, true);
         return true;
       } catch (e) {
         console.error("Cloud Push Error:", e);
-        updateCloudIndicator("&#9679; Cloud Push Error (Check URL)", false);
+        updateCloudIndicator("&#9679; Cloud Save Failed!", false);
+        alert("Cloud Sync Error: Data Google Sheet-la save aagala.\nReason: " + e.message);
         return false;
       } finally {
         isSyncing = false;
