@@ -1054,61 +1054,51 @@
     }
 
     async function pullStateFromCloud(forceRefreshUI = false) {
-      const url = getCloudUrl();
-      if (!url) {
-        updateCloudIndicator("&#9679; Local Mode", false);
-        return false;
+  const url = getCloudUrl();
+  if (!url) {
+    updateCloudIndicator("&#9679; Local Mode", false);
+    return false;
+  }
+  if (isSyncing || Date.now() < cloudPullLockUntil) return false;
+  try {
+    const resp = await fetch(`${url}?action=get&_nocache=${Date.now()}`, {
+      cache: "no-store"
+    });
+    if (!resp.ok) throw new Error("Fetch failed");
+    const cloudData = await resp.json();
+
+    // Always sync teamMembers & projectMaster if present in cloud
+    if (cloudData && Array.isArray(cloudData.teamMembers) && cloudData.teamMembers.length > 0) {
+      localStorage.setItem(TEAM_STORAGE_KEY, JSON.stringify(cloudData.teamMembers));
+    }
+    if (cloudData && cloudData.projectMaster && Object.keys(cloudData.projectMaster).length > 0) {
+      localStorage.setItem(MASTER_STORAGE_KEY, JSON.stringify(cloudData.projectMaster));
+    }
+
+    if (cloudData && cloudData.updatedAt && cloudData.updatedAt > lastCloudTimestamp) {
+      lastCloudTimestamp = cloudData.updatedAt;
+      if (cloudData.inventory && cloudData.inventory.length > 0) {
+        const cleanCloudInv = sortInventoryByWorkflowAndDueDate(deduplicateInventoryList(cloudData.inventory));
+        localStorage.setItem(INV_STORAGE_KEY, JSON.stringify(cleanCloudInv));
       }
-      if (isSyncing || Date.now() < cloudPullLockUntil) return false;
-      try {
-        const resp = await fetch(`${url}?action=get&t=${Date.now()}`);
-        if (!resp.ok) throw new Error("Fetch failed");
-        const cloudData = await resp.json();
-        if (cloudData && cloudData.updatedAt && cloudData.updatedAt > lastCloudTimestamp) {
-          lastCloudTimestamp = cloudData.updatedAt;
-          if (cloudData.teamMembers && Array.isArray(cloudData.teamMembers) && cloudData.teamMembers.length > 0) {
-            localStorage.setItem(TEAM_STORAGE_KEY, JSON.stringify(cloudData.teamMembers));
-            if (window.currentUser) {
-              const updatedSelf = cloudData.teamMembers.find(m => m.id === window.currentUser.id);
-              if (updatedSelf) {
-                window.currentUser = {
-                  id: updatedSelf.id,
-                  key: updatedSelf.isAdmin ? "ADMIN" : updatedSelf.id,
-                  name: updatedSelf.name,
-                  role: updatedSelf.role,
-                  pin: updatedSelf.pin,
-                  isAdmin: updatedSelf.isAdmin
-                };
-                localStorage.setItem("dt_ebook_persisted_user", JSON.stringify(window.currentUser));
-                document.getElementById("currentUserName").textContent = window.currentUser.name;
-                document.getElementById("currentUserRole").textContent = window.currentUser.role;
-              }
-            }
-          }
-          if (cloudData.projectMaster && Object.keys(cloudData.projectMaster).length > 0) {
-            localStorage.setItem(MASTER_STORAGE_KEY, JSON.stringify(cloudData.projectMaster));
-          }
-          if (cloudData.inventory && cloudData.inventory.length > 0) {
-            const cleanCloudInv = sortInventoryByWorkflowAndDueDate(deduplicateInventoryList(cloudData.inventory));
-            localStorage.setItem(INV_STORAGE_KEY, JSON.stringify(cleanCloudInv));
-          }
-          if (cloudData.activeTasks) {
-            localStorage.setItem(ACTIVE_STORAGE_KEY, JSON.stringify(cloudData.activeTasks));
-          }
-          if (cloudData.logs) {
-            localStorage.setItem(LOGS_STORAGE_KEY, JSON.stringify(cloudData.logs));
-          }
-          if (forceRefreshUI && window.currentUser) {
-            window.refreshAllViews(true);
-          }
-        }
-        updateCloudIndicator(`&#9679; Cloud Live (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`, true);
-        return true;
-      } catch (e) {
-        updateCloudIndicator("&#9679; Cloud Sync Connected (Standby)", true);
-        return false;
+      if (cloudData.activeTasks) {
+        localStorage.setItem(ACTIVE_STORAGE_KEY, JSON.stringify(cloudData.activeTasks));
+      }
+      if (cloudData.logs) {
+        localStorage.setItem(LOGS_STORAGE_KEY, JSON.stringify(cloudData.logs));
+      }
+      if (forceRefreshUI && window.currentUser) {
+        window.refreshAllViews(true);
       }
     }
+    updateCloudIndicator(`&#9679; Cloud Live (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`, true);
+    return true;
+  } catch (e) {
+    console.warn("Cloud Pull Warning:", e);
+    updateCloudIndicator("&#9679; Cloud Sync Connected (Standby)", true);
+    return false;
+  }
+}
 
     async function manualCloudPull() {
       const url = getCloudUrl();
