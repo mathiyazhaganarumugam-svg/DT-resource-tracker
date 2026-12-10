@@ -126,7 +126,7 @@
         </form>
 
         <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between">
-          <span id="loginSyncBadge" class="text-[11px] font-medium text-slate-400">Cloud Sync: Checking...</span>
+          <span id="loginSyncBadge" class="text-[11px] font-semibold text-emerald-600">&#9679; Central JSON DB Connected</span>
         </div>
       </div>
     </div>
@@ -134,11 +134,8 @@
 
   <!-- ==================== MAIN APP SHELL ==================== -->
   <div id="appShell" class="hidden w-full flex flex-col">
-    <!-- Top Navbar with Soft Light Pastel Background -->
     <header class="sticky top-0 z-30 shadow-sm">
       <div class="w-full bg-gradient-to-r from-sky-100 via-blue-50 to-indigo-100 border-b border-blue-200/80 px-3 sm:px-5 pt-3 pb-2.5 flex flex-col gap-2">
-
-        <!-- Row 1: Top Center Title & Status Banner -->
         <div class="w-full flex items-center justify-center">
           <div class="inline-flex items-center gap-3 px-4 py-1.5 rounded-2xl bg-white/85 backdrop-blur-sm border border-blue-200/90 shadow-sm">
             <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-extrabold text-xs shrink-0 shadow-sm">DT</div>
@@ -147,21 +144,20 @@
               <div class="text-[11px] text-slate-600 flex items-center justify-center sm:justify-start gap-1.5">
                 <span id="liveClock" class="font-mono font-medium">--:--:--</span>
                 <span>&bull;</span>
-                <span id="cloudStatusIndicator" class="text-amber-600 font-semibold">&#9679; Local Mode</span>
+                <span id="cloudStatusIndicator" class="text-emerald-700 font-semibold">&#9679; JSON Server Live</span>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Row 2: Right Side Corner User Profile & Sync Controls -->
         <div class="w-full flex flex-wrap items-center justify-end gap-2">
-          <button type="button" onclick="manualCloudPull()" title="Sync latest data from Cloud now"
+          <button type="button" onclick="manualJsonPull()" title="Refresh latest data from tracker_data.json"
             class="px-2.5 py-1 text-xs font-semibold text-blue-700 bg-white hover:bg-blue-50 border border-blue-200 rounded-lg shadow-sm transition whitespace-nowrap">
-            &#8635; Sync
+            &#8635; Sync Now
           </button>
-          <button type="button" id="btnCloudSetup" onclick="toggleCloudConfigModal(true)"
+          <button type="button" id="btnExportJsonBackup" onclick="downloadTrackerJsonFile()"
             class="hidden px-2.5 py-1 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition whitespace-nowrap">
-            Team Sync URL
+            &darr; Download JSON DB
           </button>
           <div class="text-right pl-2 border-l border-blue-200">
             <div id="currentUserName" class="text-xs sm:text-sm font-bold text-slate-900 leading-tight">User</div>
@@ -173,7 +169,6 @@
         </div>
       </div>
 
-      <!-- Row 3: Centered Button-Style Navigation Tabs -->
       <nav class="w-full bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-start sm:justify-center gap-2 sm:gap-3 overflow-x-auto">
         <button type="button" onclick="switchTab('workspace')" id="tabBtn-workspace"
           class="nav-pill-active px-3.5 py-1.5 rounded-lg text-xs sm:text-sm flex items-center gap-1.5 whitespace-nowrap transition">
@@ -194,9 +189,7 @@
       </nav>
     </header>
 
-    <!-- Main Content Container -->
     <main class="w-full mx-auto px-2 sm:px-4 py-3 space-y-3">
-
       <!-- ==================== TAB 1: TASK WORKSPACE ==================== -->
       <section id="tab-workspace" class="space-y-3">
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
@@ -232,7 +225,6 @@
           </div>
         </div>
 
-        <!-- ==================== SINGLE HORIZONTAL ENTRY BAR ==================== -->
         <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
             <div>
@@ -325,7 +317,6 @@
             </table>
           </div>
 
-          <!-- Active Timer & Remarks Strip -->
           <div id="runningTaskStrip" class="hidden mt-2.5 px-3.5 py-2 rounded-lg bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div class="flex items-center gap-2.5">
               <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold animate-pulse whitespace-nowrap">&#9679; Running</span>
@@ -338,12 +329,11 @@
           </div>
         </div>
 
-        <!-- ==================== TEAM OCCUPANCY ==================== -->
         <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
           <div class="flex items-center justify-between mb-2">
             <div>
               <h3 class="text-sm font-bold text-slate-900">Live Team Occupancy (Occupied vs Idle)</h3>
-              <p class="text-[11px] text-slate-500">Shared live status across all team members</p>
+              <p class="text-[11px] text-slate-500">Shared live status across all team members via tracker_data.json</p>
             </div>
           </div>
           <div class="responsive-table-wrap">
@@ -380,7 +370,6 @@
               <h2 class="text-base font-bold text-slate-900">Production Inventory Sheet</h2>
               <p class="text-xs text-slate-500">Sorted automatically by status order: <strong>YTS &rarr; R1 WIP / WIP &rarr; R1 Sent for fixes &rarr; R2 Sent for fixes &rarr; RFD &rarr; Delivered</strong> (then by Client Due Date).</p>
             </div>
-            <!-- Admin-Only Google Sheet Sync Controls (Hidden for Team Resources) -->
             <div id="adminInventoryControls" class="hidden flex flex-wrap items-center gap-2">
               <button type="button" onclick="removeExistingDuplicatesNow()" class="px-3 py-1.5 text-xs font-semibold text-amber-800 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-lg whitespace-nowrap">
                 Clean Duplicates
@@ -394,7 +383,6 @@
             </div>
           </div>
 
-          <!-- Admin-Only Connected Sheet Banner (Hidden for Team Resources) -->
           <div id="gsheetLinkedBanner" class="hidden mb-3 px-3.5 py-2 rounded-lg bg-teal-50 border border-teal-200 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="flex items-center gap-2 text-teal-900 min-w-0">
               <span class="font-bold whitespace-nowrap">&#9679; Connected Google Sheet:</span>
@@ -405,7 +393,6 @@
             </button>
           </div>
 
-          <!-- Filter Bar with Multi-Select QC Current Status -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-3">
             <input type="text" id="invSearch" onkeyup="renderInventoryTable()" placeholder="Search Project, ISBN, Title, R1 Tested by, QC Status..."
               class="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
@@ -416,7 +403,6 @@
               <option value="ALL">All Stages</option>
             </select>
 
-            <!-- Multi-Select QC Current Status Dropdown -->
             <div class="relative" id="qcMultiFilterWrapper">
               <button type="button" onclick="toggleQcMultiMenu(event)"
                 class="w-full px-3 py-2 rounded-lg border border-blue-300 bg-blue-50/40 hover:bg-blue-50 font-semibold text-xs text-left flex items-center justify-between gap-2 text-slate-800">
@@ -473,12 +459,11 @@
 
       <!-- ==================== TAB 3: PROJECT & TEAM MASTER (ADMIN) ==================== -->
       <section id="tab-projects" class="hidden space-y-4">
-        <!-- SECTION A: TEAM RESOURCES & ROLES MANAGEMENT -->
         <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div>
               <h2 class="text-base font-bold text-slate-900">Team Resources &amp; Roles Master (Admin Only)</h2>
-              <p class="text-xs text-slate-500">Edit Assignee Name, Role, Login PIN, or add/remove team members. Changes sync immediately to all team systems.</p>
+              <p class="text-xs text-slate-500">Edit Assignee Name, Role, Login PIN, or add/remove team members. Saved directly to <strong>tracker_data.json</strong> for all logins.</p>
             </div>
             <button type="button" onclick="openTeamMemberModal(null)" class="px-3.5 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm whitespace-nowrap">
               + Add Team Member
@@ -501,18 +486,14 @@
           </div>
         </div>
 
-        <!-- SECTION B: PROJECT & TASK MASTER -->
         <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div>
               <h2 class="text-base font-bold text-slate-900">Project &amp; Task Master Configuration (Admin Only)</h2>
-              <p class="text-xs text-slate-500">Changes saved here automatically sync to all team members' logins when Cloud Sync URL is connected.</p>
+              <p class="text-xs text-slate-500">Changes saved here update <strong>tracker_data.json</strong> and reflect immediately across all team members.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="toggleCloudConfigModal(true)" class="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg whitespace-nowrap">
-                Configure Team Cloud Sync URL
-              </button>
-              <button type="button" onclick="toggleProjectModal(true)" class="px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm whitespace-nowrap">
+              <button type="button" onclick="toggleProjectModal(true)" class="px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm whitespace-nowrap">
                 + Add New Project &amp; Tasks
               </button>
             </div>
@@ -667,36 +648,7 @@
         </div>
         <div class="pt-2 flex justify-end gap-2">
           <button type="button" onclick="closeTeamMemberModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 font-semibold">Cancel</button>
-          <button type="submit" id="btnSaveTeamMember" class="px-4 py-2 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Save &amp; Sync Team Member</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- ==================== CLOUD SYNC CONFIGURATION MODAL ==================== -->
-  <div id="cloudConfigModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl">
-      <div class="flex items-center justify-between mb-3">
-        <div>
-          <h3 class="text-base font-bold text-slate-900">Team Central Cloud Sync (Google Apps Script URL)</h3>
-          <p class="text-xs text-slate-500">Syncs Projects, Tasks, Inventory, Active Timers &amp; Logs across all team systems in real time</p>
-        </div>
-        <button type="button" onclick="toggleCloudConfigModal(false)" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
-      </div>
-
-      <form onsubmit="handleSaveCloudUrl(event)" class="space-y-3 text-xs">
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Google Apps Script Web App URL</label>
-          <input type="url" id="cloudScriptUrlInput" required
-            placeholder="https://script.google.com/macros/s/AKfycb.../exec"
-            class="w-full px-3 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-xs font-mono" />
-        </div>
-        <div id="cloudTestStatus" class="hidden text-xs p-2.5 rounded-lg"></div>
-        <div class="pt-2 flex justify-end gap-2">
-          <button type="button" onclick="toggleCloudConfigModal(false)" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 font-semibold">Cancel</button>
-          <button type="submit" id="btnSaveCloudUrl" class="px-5 py-2 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700">
-            Connect &amp; Sync All Systems
-          </button>
+          <button type="submit" id="btnSaveTeamMember" class="px-4 py-2 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Save to JSON DB</button>
         </div>
       </form>
     </div>
@@ -725,14 +677,9 @@
       <div class="flex items-center justify-between mb-3">
         <div>
           <h3 class="text-base font-bold text-slate-900">Sync Inventory from Google Sheet Link</h3>
-          <p class="text-xs text-slate-500">Duplicate-free Upsert Sync: Updates existing rows &amp; adds only new rows</p>
+          <p class="text-xs text-slate-500">Duplicate-free Upsert Sync into tracker_data.json</p>
         </div>
         <button type="button" onclick="toggleGoogleSheetModal(false)" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
-      </div>
-
-      <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600 mb-4 space-y-1">
-        <div><strong>Google Sheet Columns Supported:</strong></div>
-        <div>&bull; Automatically maps <code>Project Name</code>, <code>Ebook_ISBN</code>, <code>Title Name</code>, <code>Type</code>, <code>Total UOM</code>, <code>Stage</code>, <code>Task</code>, <code>Client Due Date</code>, <strong><code>R1 Tested by</code></strong>, and <strong><code>QC Current Status</code></strong>.</div>
       </div>
 
       <form onsubmit="handleGoogleSheetImport(event)" class="space-y-3 text-xs">
@@ -750,7 +697,7 @@
         <div class="pt-2 flex justify-end gap-2">
           <button type="button" onclick="toggleGoogleSheetModal(false)" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 font-semibold">Cancel</button>
           <button type="submit" id="btnFetchGsheet" class="px-5 py-2 rounded-lg bg-teal-600 text-white font-semibold hover:bg-teal-700">
-            Fetch &amp; Sync Inventory
+            Fetch &amp; Save to JSON
           </button>
         </div>
       </form>
@@ -781,32 +728,131 @@
         </div>
         <div class="pt-2 flex justify-end gap-2">
           <button type="button" onclick="toggleProjectModal(false)" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 font-semibold">Cancel</button>
-          <button type="submit" id="btnSaveProjectMaster" class="px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700">Save Project Configuration</button>
+          <button type="submit" id="btnSaveProjectMaster" class="px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700">Save to JSON DB</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- ==================== CORE APPLICATION LOGIC ==================== -->
+  <!-- ==================== CENTRAL JSON SYNC ENGINE ==================== -->
   <script>
-    const DEFAULT_CLOUD_SYNC_URL = "https://script.google.com/macros/s/AKfycbzuyxvZ-oVtBYMQCf0MLCRJeYGBpqobtr9YHblDCroxK8mCnsJS7oNQJsffCsSanOlEVA/exec";
+    // Injected from Python Server tracker_data.json on load
+    let CENTRAL_DB = __INITIAL_SERVER_JSON__;
+    let isSavingToServer = false;
+    let lastKnownUpdatedAt = CENTRAL_DB.updatedAt || 0;
 
+    function getParentApiBase() {
+      try {
+        return window.parent.location.origin + window.parent.location.pathname;
+      } catch (e) {
+        return window.location.origin + window.location.pathname;
+      }
+    }
+
+    function updateSyncStatusUI(text, ok) {
+      const ind = document.getElementById("cloudStatusIndicator");
+      if (ind) {
+        ind.innerHTML = text;
+        ind.className = ok ? "text-emerald-700 font-semibold" : "text-amber-600 font-semibold";
+      }
+    }
+
+    // Save specific section(s) directly to tracker_data.json on Python server
+    async function commitToServerJson(partialUpdate) {
+      Object.assign(CENTRAL_DB, partialUpdate);
+      isSavingToServer = true;
+      updateSyncStatusUI("&#9679; Saving to JSON...", true);
+      try {
+        const base = getParentApiBase();
+        const url = `${base}?api=save&payload=${encodeURIComponent(JSON.stringify(partialUpdate))}&_t=${Date.now()}`;
+        const resp = await fetch(url);
+        const text = await resp.text();
+        // Extract JSON block from Streamlit response
+        const match = text.match(/\{[\s\S]*"updatedAt"\s*:\s*(\d+)[\s\S]*\}/);
+        if (match && match[1]) {
+          lastKnownUpdatedAt = parseInt(match[1], 10);
+          CENTRAL_DB.updatedAt = lastKnownUpdatedAt;
+        } else {
+          lastKnownUpdatedAt = Date.now();
+        }
+        updateSyncStatusUI(`&#9679; JSON Synced (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })})`, true);
+        return true;
+      } catch (e) {
+        console.error("JSON Save Error:", e);
+        updateSyncStatusUI("&#9679; Sync Retrying...", false);
+        return false;
+      } finally {
+        isSavingToServer = false;
+      }
+    }
+
+    // Pull latest tracker_data.json from Python server
+    async function pullFromServerJson(forceRefreshUI = false) {
+      if (isSavingToServer) return false;
+      try {
+        const base = getParentApiBase();
+        const resp = await fetch(`${base}?api=get&_t=${Date.now()}`);
+        const htmlText = await resp.text();
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(htmlText, "text/html");
+        const jsonPre = doc.querySelector('[data-testid="stJson"]') || doc.body;
+        const rawText = jsonPre.textContent || "";
+        const startIdx = rawText.indexOf("{");
+        const endIdx = rawText.lastIndexOf("}");
+        if (startIdx !== -1 && endIdx !== -1) {
+          const parsed = JSON.parse(rawText.slice(startIdx, endIdx + 1));
+          if (parsed && parsed.updatedAt && parsed.updatedAt > lastKnownUpdatedAt) {
+            lastKnownUpdatedAt = parsed.updatedAt;
+            CENTRAL_DB = parsed;
+            if (window.currentUser && Array.isArray(CENTRAL_DB.teamMembers)) {
+              const updatedSelf = CENTRAL_DB.teamMembers.find(m => m.id === window.currentUser.id);
+              if (updatedSelf) {
+                window.currentUser.name = updatedSelf.name;
+                window.currentUser.role = updatedSelf.role;
+                window.currentUser.pin = updatedSelf.pin;
+                window.currentUser.isAdmin = updatedSelf.isAdmin;
+                document.getElementById("currentUserName").textContent = updatedSelf.name;
+                document.getElementById("currentUserRole").textContent = updatedSelf.role;
+              }
+            }
+            if (forceRefreshUI && window.currentUser) {
+              window.refreshAllViews(true);
+            }
+          }
+          updateSyncStatusUI(`&#9679; JSON Live (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`, true);
+          return true;
+        }
+      } catch (e) {
+        // Silent background retry
+      }
+      return false;
+    }
+
+    async function manualJsonPull() {
+      lastKnownUpdatedAt = 0;
+      const ok = await pullFromServerJson(true);
+      if (ok) alert("Synced latest data from tracker_data.json!");
+    }
+
+    function downloadTrackerJsonFile() {
+      const blob = new Blob([JSON.stringify(CENTRAL_DB, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `tracker_data_${new Date().toISOString().split("T")[0]}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // ==================== DATA ACCESSORS (BACKED BY CENTRAL_DB) ====================
     const TYPE_OPTIONS = [
       "Pages", "Slides", "Chapters", "Questions", "Assets - Audio/Video",
       "Assets - Audio", "Assets - Video", "Assets - Spreadsheets", "Corrections", "Activities"
     ];
-
     const STAGE_OPTIONS = ["Alpha", "Beta", "Gold", "Alpha Update"];
-
-    const QC_STATUS_ORDER = [
-      "YTS",
-      "R1 WIP",
-      "R1 Sent for fixes",
-      "R2 Sent for fixes",
-      "RFD",
-      "Delivered"
-    ];
-
+    const QC_STATUS_ORDER = ["YTS", "R1 WIP", "R1 Sent for fixes", "R2 Sent for fixes", "RFD", "Delivered"];
     let selectedQcStatuses = new Set();
 
     function getStatusSortRank(statusStr) {
@@ -825,109 +871,10 @@
         const rankA = getStatusSortRank(a.status);
         const rankB = getStatusSortRank(b.status);
         if (rankA !== rankB) return rankA - rankB;
-        const da = a.dueDate || "9999-12-31";
-        const db = b.dueDate || "9999-12-31";
-        return da.localeCompare(db);
+        return (a.dueDate || "9999-12-31").localeCompare(b.dueDate || "9999-12-31");
       });
     }
 
-    const MASTER_STORAGE_KEY = "dt_ebook_project_master_permanent";
-    const TEAM_STORAGE_KEY = "dt_ebook_team_members_permanent";
-    const INV_STORAGE_KEY = "dt_ebook_inventory_permanent";
-    const ACTIVE_STORAGE_KEY = "dt_ebook_active_permanent";
-    const LOGS_STORAGE_KEY = "dt_ebook_logs_permanent";
-    const CLOUD_URL_STORAGE_KEY = "dt_ebook_cloud_script_url";
-
-    const DEFAULT_TEAM_MEMBERS = [
-      { id: "TM-01", name: "Mathiyazhagan", role: "Team Lead (Admin)", pin: "1234", isAdmin: true },
-      { id: "TM-02", name: "Sridharshan", role: "Resource 1", pin: "1234", isAdmin: false },
-      { id: "TM-03", name: "Nusrath", role: "Resource 2", pin: "1234", isAdmin: false },
-      { id: "TM-04", name: "Sharmila", role: "Resource 3", pin: "1234", isAdmin: false },
-      { id: "TM-05", name: "Rasiga", role: "Resource 4", pin: "1234", isAdmin: false },
-      { id: "TM-06", name: "Suguna", role: "Resource 5", pin: "1234", isAdmin: false },
-      { id: "TM-07", name: "Divya", role: "Resource 6", pin: "1234", isAdmin: false },
-      { id: "TM-08", name: "Delith", role: "Resource 7", pin: "1234", isAdmin: false }
-    ];
-
-    function getTeamMembers() {
-      const raw = localStorage.getItem(TEAM_STORAGE_KEY);
-      if (!raw) {
-        localStorage.setItem(TEAM_STORAGE_KEY, JSON.stringify(DEFAULT_TEAM_MEMBERS));
-        return DEFAULT_TEAM_MEMBERS;
-      }
-      try {
-        const parsed = JSON.parse(raw);
-        return (Array.isArray(parsed) && parsed.length > 0) ? parsed : DEFAULT_TEAM_MEMBERS;
-      } catch (e) {
-        return DEFAULT_TEAM_MEMBERS;
-      }
-    }
-
-    function getAssigneeNames() {
-      return getTeamMembers().map(m => m.name);
-    }
-
-    const DEFAULT_PROJECT_MASTER = {
-      "P16335375_Haremi Ltd : Haremi_FL_ePub_Remediation": {
-        target: 80,
-        tasks: [
-          "All Task",
-          "Pagination",
-          "TOC (Content & Navigation)",
-          "CCA",
-          "Alt text",
-          "Audio (If Applicable)",
-          "Accessibility (NVDA)"
-        ]
-      },
-      "P27335887_Canadian_Scholars_QTI_Oct2026": {
-        target: 100,
-        tasks: [
-          "All Task",
-          "Canvas",
-          "Blackboard",
-          "Brightspace",
-          "Moodle"
-        ]
-      },
-      "P27335773_MHE_NA_B-Print_GK-G5_SC_FPL": {
-        target: 150,
-        tasks: [
-          "All Task",
-          "Pagination",
-          "TOC (Content & Navigation)",
-          "Image Popup",
-          "Meta data"
-        ]
-      },
-      "P27335912_MHE_DL_FPL_eBook_CA_NA": {
-        target: 150,
-        tasks: [
-          "All Task",
-          "Pagination",
-          "TOC (Content & Navigation)",
-          "Image Popup",
-          "Meta data"
-        ]
-      },
-      "P27335904_BH365_50Stars_Reading_Order": {
-        target: 350,
-        tasks: [
-          "All Task",
-          "Accessibility(NVDA)"
-        ]
-      }
-    };
-
-    const DEFAULT_INVENTORY = [
-      { id: "INV-05", project: "P27335904_BH365_50Stars_Reading_Order", isbn: "978-0-544-77210", title: "BH365 50 Stars Anthology", type: "Pages", uom: 420, stage: "Gold", task: "Accessibility(NVDA)", dueDate: "2026-12-05", assignee: "", startTime: "", endTime: "", target: 350, status: "YTS" },
-      { id: "INV-01", project: "P16335375_Haremi Ltd : Haremi_FL_ePub_Remediation", isbn: "978-1-789-44112", title: "Florida Science Grade 6 WCAG", type: "Pages", uom: 208, stage: "Alpha", task: "Pagination", dueDate: "2026-12-06", assignee: "", startTime: "", endTime: "", target: 80, status: "YTS" },
-      { id: "INV-02", project: "P27335887_Canadian_Scholars_QTI_Oct2026", isbn: "978-1-773-38101", title: "Canadian Scholars Sociology QTI Pack", type: "Questions", uom: 120, stage: "Alpha", task: "Canvas", dueDate: "2026-12-07", assignee: "", startTime: "", endTime: "", target: 100, status: "YTS" },
-      { id: "INV-03", project: "P27335773_MHE_NA_B-Print_GK-G5_SC_FPL", isbn: "978-0-076-88201", title: "MHE GK-G5 Science Print-to-FPL", type: "Pages", uom: 320, stage: "Alpha", task: "Pagination", dueDate: "2026-12-08", assignee: "", startTime: "", endTime: "", target: 150, status: "YTS" },
-      { id: "INV-04", project: "P27335912_MHE_DL_FPL_eBook_CA_NA", isbn: "978-0-076-99105", title: "MHE DL FPL eBook CA/NA Grade 4", type: "Pages", uom: 280, stage: "Beta", task: "Image Popup", dueDate: "2026-12-09", assignee: "", startTime: "", endTime: "", target: 150, status: "YTS" }
-    ];
-
-    // ==================== DEDUPLICATION ENGINE ====================
     function makeRowKey(item) {
       return [
         (item.project || "").trim().toLowerCase(),
@@ -946,9 +893,7 @@
           seen.set(key, item);
         } else {
           const existing = seen.get(key);
-          const existingRank = getStatusSortRank(existing.status);
-          const currentRank = getStatusSortRank(item.status);
-          if (existingRank === 1 && currentRank > 1) {
+          if (getStatusSortRank(existing.status) === 1 && getStatusSortRank(item.status) > 1) {
             seen.set(key, item);
           }
         }
@@ -956,340 +901,24 @@
       return Array.from(seen.values());
     }
 
-    // ==================== CORS-FREE JSONP CLOUD SYNC ENGINE ====================
-    let isSyncing = false;
-    let lastCloudTimestamp = 0;
-    let cloudPullLockUntil = 0;
+    function getTeamMembers() { return CENTRAL_DB.teamMembers || []; }
+    async function saveTeamMembers(list) { return commitToServerJson({ teamMembers: list }); }
+    function getAssigneeNames() { return getTeamMembers().map(m => m.name); }
 
-    function getCloudUrl() {
-      if (DEFAULT_CLOUD_SYNC_URL && DEFAULT_CLOUD_SYNC_URL.startsWith("http")) {
-        localStorage.setItem(CLOUD_URL_STORAGE_KEY, DEFAULT_CLOUD_SYNC_URL);
-        return DEFAULT_CLOUD_SYNC_URL;
-      }
-      const urlParam = new URLSearchParams(window.location.search).get("cloud");
-      if (urlParam && urlParam.startsWith("http")) {
-        localStorage.setItem(CLOUD_URL_STORAGE_KEY, urlParam);
-        return urlParam;
-      }
-      return localStorage.getItem(CLOUD_URL_STORAGE_KEY) || "";
+    function getProjectMaster() { return CENTRAL_DB.projectMaster || {}; }
+    async function saveProjectMaster(pm) { return commitToServerJson({ projectMaster: pm }); }
+
+    function getInventory() { return sortInventoryByWorkflowAndDueDate(CENTRAL_DB.inventory || []); }
+    async function saveInventory(inv) {
+      const clean = sortInventoryByWorkflowAndDueDate(deduplicateInventoryList(inv));
+      return commitToServerJson({ inventory: clean });
     }
 
-    function updateCloudIndicator(stateText, isConnected) {
-      const ind = document.getElementById("cloudStatusIndicator");
-      const badge = document.getElementById("loginSyncBadge");
-      if (ind) {
-        ind.innerHTML = stateText;
-        ind.className = isConnected ? "text-emerald-700 font-semibold" : "text-amber-600 font-medium";
-      }
-      if (badge) {
-        badge.innerHTML = isConnected ? "&#9679; Cloud Sync Connected" : "Local Storage Mode";
-        badge.className = isConnected ? "text-[11px] font-semibold text-emerald-600" : "text-[11px] font-medium text-slate-400";
-      }
-    }
+    function getActiveTasks() { return CENTRAL_DB.activeTasks || {}; }
+    async function saveActiveTasks(at) { return commitToServerJson({ activeTasks: at }); }
 
-    function jsonpRequest(fullUrl, timeoutMs = 15000) {
-      return new Promise((resolve, reject) => {
-        const cbName = "dt_cb_" + Date.now() + "_" + Math.floor(Math.random() * 100000);
-        const script = document.createElement("script");
-        let timer = null;
-
-        window[cbName] = function (data) {
-          clearTimeout(timer);
-          delete window[cbName];
-          if (script.parentNode) script.parentNode.removeChild(script);
-          resolve(data);
-        };
-
-        script.onerror = function () {
-          clearTimeout(timer);
-          delete window[cbName];
-          if (script.parentNode) script.parentNode.removeChild(script);
-          reject(new Error("Script load blocked. Verify Apps Script 'Anyone' permission."));
-        };
-
-        timer = setTimeout(() => {
-          delete window[cbName];
-          if (script.parentNode) script.parentNode.removeChild(script);
-          reject(new Error("Cloud request timed out"));
-        }, timeoutMs);
-
-        const sep = fullUrl.includes("?") ? "&" : "?";
-        script.src = `${fullUrl}${sep}callback=${cbName}&_t=${Date.now()}`;
-        document.body.appendChild(script);
-      });
-    }
-
-    async function pushStateToCloud() {
-      const url = getCloudUrl();
-      if (!url) return false;
-      try {
-        isSyncing = true;
-        cloudPullLockUntil = Date.now() + 25000;
-        updateCloudIndicator("&#9679; Saving to Cloud...", true);
-        lastCloudTimestamp = Date.now();
-
-        const payload = {
-          updatedAt: lastCloudTimestamp,
-          teamMembers: getTeamMembers(),
-          projectMaster: getProjectMaster(),
-          inventory: getInventory(),
-          activeTasks: getActiveTasks(),
-          logs: getLogs()
-        };
-
-        const jsonStr = JSON.stringify(payload);
-        const chunkLen = 1500;
-        const totalChunks = Math.ceil(jsonStr.length / chunkLen);
-
-        for (let i = 0; i < totalChunks; i++) {
-          const slice = jsonStr.slice(i * chunkLen, (i + 1) * chunkLen);
-          const cRes = await jsonpRequest(
-            `${url}?action=saveChunk&idx=${i}&data=${encodeURIComponent(slice)}`
-          );
-          if (!cRes || cRes.status !== "ok") {
-            throw new Error((cRes && cRes.message) || `Chunk ${i + 1} failed`);
-          }
-        }
-
-        const finalRes = await jsonpRequest(`${url}?action=commitChunks`);
-        if (!finalRes || finalRes.status !== "ok") {
-          throw new Error((finalRes && finalRes.message) || "Cloud commit error");
-        }
-
-        updateCloudIndicator(`&#9679; Cloud Synced (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`, true);
-        return true;
-      } catch (e) {
-        console.error("Cloud Push Error:", e);
-        updateCloudIndicator("&#9679; Cloud Save Failed!", false);
-        alert("Cloud Sync Error: " + e.message);
-        return false;
-      } finally {
-        isSyncing = false;
-      }
-    }
-
-    async function saveTeamMembers(list) {
-      localStorage.setItem(TEAM_STORAGE_KEY, JSON.stringify(list));
-      const url = getCloudUrl();
-      if (!url) return false;
-
-      try {
-        isSyncing = true;
-        cloudPullLockUntil = Date.now() + 20000;
-        lastCloudTimestamp = Date.now();
-        updateCloudIndicator("&#9679; Syncing Team...", true);
-
-        const resJson = await jsonpRequest(
-          `${url}?action=saveTeam&updatedAt=${lastCloudTimestamp}&team=${encodeURIComponent(JSON.stringify(list))}`
-        );
-        if (!resJson || resJson.status !== "ok") throw new Error("Team sync failed");
-        updateCloudIndicator(`&#9679; Team Synced (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`, true);
-        return true;
-      } catch (e) {
-        console.error("Team Sync Error:", e);
-        return pushStateToCloud();
-      } finally {
-        isSyncing = false;
-      }
-    }
-
-    async function saveProjectMaster(data) {
-      localStorage.setItem(MASTER_STORAGE_KEY, JSON.stringify(data));
-      const url = getCloudUrl();
-      if (!url) return false;
-
-      try {
-        isSyncing = true;
-        cloudPullLockUntil = Date.now() + 20000;
-        lastCloudTimestamp = Date.now();
-        updateCloudIndicator("&#9679; Syncing Projects...", true);
-
-        const resJson = await jsonpRequest(
-          `${url}?action=savePM&updatedAt=${lastCloudTimestamp}&pm=${encodeURIComponent(JSON.stringify(data))}`
-        );
-        if (!resJson || resJson.status !== "ok") throw new Error("Project sync failed");
-        updateCloudIndicator(`&#9679; Projects Synced (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`, true);
-        return true;
-      } catch (e) {
-        console.error("Project Master Sync Error:", e);
-        return pushStateToCloud();
-      } finally {
-        isSyncing = false;
-      }
-    }
-
-    async function pullStateFromCloud(forceRefreshUI = false) {
-      const url = getCloudUrl();
-      if (!url) {
-        updateCloudIndicator("&#9679; Local Mode", false);
-        return false;
-      }
-      if (isSyncing || Date.now() < cloudPullLockUntil) return false;
-      try {
-        const cloudData = await jsonpRequest(`${url}?action=get`);
-
-        if (cloudData && Array.isArray(cloudData.teamMembers) && cloudData.teamMembers.length > 0) {
-          localStorage.setItem(TEAM_STORAGE_KEY, JSON.stringify(cloudData.teamMembers));
-          if (window.currentUser) {
-            const updatedSelf = cloudData.teamMembers.find(m => m.id === window.currentUser.id);
-            if (updatedSelf) {
-              window.currentUser = {
-                id: updatedSelf.id,
-                key: updatedSelf.isAdmin ? "ADMIN" : updatedSelf.id,
-                name: updatedSelf.name,
-                role: updatedSelf.role,
-                pin: updatedSelf.pin,
-                isAdmin: updatedSelf.isAdmin
-              };
-              localStorage.setItem("dt_ebook_persisted_user", JSON.stringify(window.currentUser));
-              document.getElementById("currentUserName").textContent = window.currentUser.name;
-              document.getElementById("currentUserRole").textContent = window.currentUser.role;
-            }
-          }
-        }
-        if (cloudData && cloudData.projectMaster && Object.keys(cloudData.projectMaster).length > 0) {
-          localStorage.setItem(MASTER_STORAGE_KEY, JSON.stringify(cloudData.projectMaster));
-        }
-
-        if (cloudData && cloudData.updatedAt && cloudData.updatedAt > lastCloudTimestamp) {
-          lastCloudTimestamp = cloudData.updatedAt;
-          if (cloudData.inventory && cloudData.inventory.length > 0) {
-            const cleanCloudInv = sortInventoryByWorkflowAndDueDate(deduplicateInventoryList(cloudData.inventory));
-            localStorage.setItem(INV_STORAGE_KEY, JSON.stringify(cleanCloudInv));
-          }
-          if (cloudData.activeTasks) {
-            localStorage.setItem(ACTIVE_STORAGE_KEY, JSON.stringify(cloudData.activeTasks));
-          }
-          if (cloudData.logs) {
-            localStorage.setItem(LOGS_STORAGE_KEY, JSON.stringify(cloudData.logs));
-          }
-          if (forceRefreshUI && window.currentUser) {
-            window.refreshAllViews(true);
-          }
-        }
-        updateCloudIndicator(`&#9679; Cloud Live (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`, true);
-        return true;
-      } catch (e) {
-        updateCloudIndicator("&#9679; Cloud Sync Connected (Standby)", true);
-        return false;
-      }
-    }
-
-    async function manualCloudPull() {
-      const url = getCloudUrl();
-      if (!url) {
-        if (isAdmin()) {
-          toggleCloudConfigModal(true);
-        } else {
-          alert("Team Cloud Sync URL is not configured yet. Ask Team Lead (Admin) to configure it.");
-        }
-        return;
-      }
-      cloudPullLockUntil = 0;
-      lastCloudTimestamp = 0;
-      const ok = await pullStateFromCloud(true);
-      if (ok) alert("Synced latest Team, Projects, Inventory & Live Occupancy from Cloud!");
-    }
-
-    function toggleCloudConfigModal(show) {
-      if (!isAdmin()) return;
-      document.getElementById("cloudConfigModal").classList.toggle("hidden", !show);
-      document.getElementById("cloudTestStatus").classList.add("hidden");
-      if (show) {
-        document.getElementById("cloudScriptUrlInput").value = getCloudUrl();
-      }
-    }
-
-    async function handleSaveCloudUrl(e) {
-      e.preventDefault();
-      if (!isAdmin()) return;
-      const url = document.getElementById("cloudScriptUrlInput").value.trim();
-      const statusEl = document.getElementById("cloudTestStatus");
-      const btn = document.getElementById("btnSaveCloudUrl");
-
-      btn.disabled = true;
-      btn.textContent = "Connecting...";
-      statusEl.classList.add("hidden");
-
-      try {
-        localStorage.setItem(CLOUD_URL_STORAGE_KEY, url);
-        const ok = await pushStateToCloud();
-        if (!ok) throw new Error("Unable to push to Google Apps Script URL.");
-        toggleCloudConfigModal(false);
-        alert("Cloud Sync URL saved & pushed to Google Sheet!");
-      } catch (err) {
-        statusEl.textContent = "Error: " + err.message;
-        statusEl.className = "text-xs p-2.5 rounded-lg bg-red-50 text-red-700 border border-red-200";
-        statusEl.classList.remove("hidden");
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Connect & Sync All Systems";
-      }
-    }
-
-    // ==================== STORAGE HELPERS ====================
-    function migrateIfNeeded(permKey, legacyKeys, fallbackData, isSortedList) {
-      let raw = localStorage.getItem(permKey);
-      if (!raw) {
-        for (const lk of legacyKeys) {
-          const old = localStorage.getItem(lk);
-          if (old) {
-            raw = old;
-            localStorage.setItem(permKey, old);
-            break;
-          }
-        }
-      }
-      if (!raw) {
-        const initial = isSortedList ? sortInventoryByWorkflowAndDueDate(fallbackData) : fallbackData;
-        localStorage.setItem(permKey, JSON.stringify(initial));
-        return initial;
-      }
-      const parsed = JSON.parse(raw);
-      return isSortedList ? sortInventoryByWorkflowAndDueDate(parsed) : parsed;
-    }
-
-    function getProjectMaster() {
-      const pm = migrateIfNeeded(MASTER_STORAGE_KEY, ["dt_ebook_pm_v4", "dt_ebook_pm_v3", "dt_ebook_pm_v2"], DEFAULT_PROJECT_MASTER, false);
-      let changed = false;
-      Object.keys(pm).forEach(p => {
-        if (pm[p] && Array.isArray(pm[p].tasks) && !pm[p].tasks.includes("All Task")) {
-          pm[p].tasks.unshift("All Task");
-          changed = true;
-        }
-      });
-      if (changed) localStorage.setItem(MASTER_STORAGE_KEY, JSON.stringify(pm));
-      return pm;
-    }
-
-    function getInventory() {
-      return migrateIfNeeded(INV_STORAGE_KEY, ["dt_ebook_inv_v4", "dt_ebook_inv_v3", "dt_ebook_inv_v2"], DEFAULT_INVENTORY, true);
-    }
-
-    function saveInventory(data) {
-      const cleaned = deduplicateInventoryList(data);
-      const sorted = sortInventoryByWorkflowAndDueDate(cleaned);
-      localStorage.setItem(INV_STORAGE_KEY, JSON.stringify(sorted));
-      return pushStateToCloud();
-    }
-
-    function getActiveTasks() {
-      return migrateIfNeeded(ACTIVE_STORAGE_KEY, ["dt_ebook_active_v4", "dt_ebook_active_v3", "dt_ebook_active_v2"], {}, false);
-    }
-
-    function saveActiveTasks(data) {
-      localStorage.setItem(ACTIVE_STORAGE_KEY, JSON.stringify(data));
-      return pushStateToCloud();
-    }
-
-    function getLogs() {
-      return migrateIfNeeded(LOGS_STORAGE_KEY, ["dt_ebook_logs_v4", "dt_ebook_logs_v3", "dt_ebook_logs_v2"], [], false);
-    }
-
-    function saveLogs(data) {
-      localStorage.setItem(LOGS_STORAGE_KEY, JSON.stringify(data));
-      return pushStateToCloud();
-    }
+    function getLogs() { return CENTRAL_DB.logs || []; }
+    async function saveLogs(logs) { return commitToServerJson({ logs: logs }); }
 
     window.currentUser = null;
     let currentReportPeriod = "daily";
@@ -1299,42 +928,39 @@
       return window.currentUser && (window.currentUser.isAdmin === true || window.currentUser.key === "ADMIN");
     }
 
+    // Poll tracker_data.json every 3 seconds so Admin & Resources see live updates immediately
     let pollCounter = 0;
     setInterval(() => {
-      const now = new Date();
       const clockEl = document.getElementById("liveClock");
-      if (clockEl) clockEl.textContent = now.toLocaleTimeString();
+      if (clockEl) clockEl.textContent = new Date().toLocaleTimeString();
 
       if (window.currentUser) {
         updateLiveTimerDisplay();
         renderOccupancyTable();
         pollCounter++;
-        if (pollCounter >= 10 && !isSyncing) {
+        if (pollCounter >= 3 && !isSavingToServer) {
           pollCounter = 0;
-          pullStateFromCloud(true);
+          pullFromServerJson(true);
         }
       }
     }, 1000);
 
-    function handleLogin(e) {
+    async function handleLogin(e) {
       if (e) e.preventDefault();
-      const rawInput = document.getElementById("loginUser").value.trim().toUpperCase();
+      const uid = document.getElementById("loginUser").value.trim().toUpperCase();
       const pin = document.getElementById("loginPass").value.trim();
-      doLogin(rawInput, pin);
-    }
-
-    async function doLogin(uid, pin) {
       const errEl = document.getElementById("loginError");
       const btn = document.getElementById("btnLoginSubmit");
+
       btn.disabled = true;
-      btn.textContent = "Syncing & Signing In...";
+      btn.textContent = "Loading JSON DB...";
 
       try {
-        lastCloudTimestamp = 0;
-        await pullStateFromCloud(false);
+        lastKnownUpdatedAt = 0;
+        await pullFromServerJson(false);
 
         const members = getTeamMembers();
-        let matched = members.find(m =>
+        const matched = members.find(m =>
           m.name.trim().toUpperCase() === uid ||
           m.id.trim().toUpperCase() === uid ||
           (uid === "ADMIN" && m.isAdmin)
@@ -1355,7 +981,7 @@
           pin: matched.pin,
           isAdmin: matched.isAdmin
         };
-        localStorage.setItem("dt_ebook_persisted_user", JSON.stringify(window.currentUser));
+        sessionStorage.setItem("dt_ebook_session_user", JSON.stringify(window.currentUser));
         initAppShell();
       } finally {
         btn.disabled = false;
@@ -1368,42 +994,28 @@
       document.getElementById("logoutUserLabel").textContent = window.currentUser.name;
       document.getElementById("logoutConfirmModal").classList.remove("hidden");
     }
-
-    function closeLogoutConfirm() {
-      document.getElementById("logoutConfirmModal").classList.add("hidden");
-    }
-
+    function closeLogoutConfirm() { document.getElementById("logoutConfirmModal").classList.add("hidden"); }
     function confirmLogoutYes() {
       closeLogoutConfirm();
       window.currentUser = null;
-      localStorage.removeItem("dt_ebook_persisted_user");
+      sessionStorage.removeItem("dt_ebook_session_user");
       document.getElementById("appShell").classList.add("hidden");
       document.getElementById("loginScreen").classList.remove("hidden");
     }
 
     function populateStaticDropdowns() {
-      ["selType"].forEach(id => {
-        const el = document.getElementById(id);
-        el.innerHTML = "";
-        TYPE_OPTIONS.forEach(tp => el.innerHTML += `<option value="${tp}">${tp}</option>`);
-      });
-
-      ["selStage"].forEach(id => {
-        const el = document.getElementById(id);
-        el.innerHTML = "";
-        STAGE_OPTIONS.forEach(s => el.innerHTML += `<option value="${s}">${s}</option>`);
-      });
-
+      const selType = document.getElementById("selType");
+      selType.innerHTML = TYPE_OPTIONS.map(tp => `<option value="${tp}">${tp}</option>`).join("");
+      const selStage = document.getElementById("selStage");
+      selStage.innerHTML = STAGE_OPTIONS.map(s => `<option value="${s}">${s}</option>`).join("");
       const invStageFilter = document.getElementById("invStageFilter");
-      invStageFilter.innerHTML = `<option value="ALL">All Stages</option>`;
-      STAGE_OPTIONS.forEach(s => invStageFilter.innerHTML += `<option value="${s}">${s}</option>`);
+      invStageFilter.innerHTML = `<option value="ALL">All Stages</option>` + STAGE_OPTIONS.map(s => `<option value="${s}">${s}</option>`).join("");
     }
 
     function isYtsStatus(statusStr) {
       const s = (statusStr || "").trim().toLowerCase();
       return s === "yts" || s === "yet to start";
     }
-
     function isAllTaskName(taskName) {
       return (taskName || "").trim().toLowerCase() === "all task";
     }
@@ -1415,31 +1027,22 @@
       const iNorm = (isbn || "").trim().toLowerCase();
       const tNorm = (title || "").trim().toLowerCase();
 
-      const activeTasks = getActiveTasks();
-      Object.values(activeTasks).forEach(t => {
+      Object.values(getActiveTasks()).forEach(t => {
         if ((t.project || "").trim().toLowerCase() === pNorm &&
             (t.isbn || "").trim().toLowerCase() === iNorm &&
-            (t.title || "").trim().toLowerCase() === tNorm &&
-            t.task) {
-          if (isAllTaskName(t.task)) {
-            allTaskLocked = true;
-          } else {
-            takenTasks.add(t.task.trim().toLowerCase());
-          }
+            (t.title || "").trim().toLowerCase() === tNorm && t.task) {
+          if (isAllTaskName(t.task)) allTaskLocked = true;
+          else takenTasks.add(t.task.trim().toLowerCase());
         }
       });
 
-      const inv = getInventory();
-      inv.forEach(item => {
+      getInventory().forEach(item => {
         if ((item.project || "").trim().toLowerCase() === pNorm &&
             (item.isbn || "").trim().toLowerCase() === iNorm &&
             (item.title || "").trim().toLowerCase() === tNorm) {
           if (!isYtsStatus(item.status) && item.task) {
-            if (isAllTaskName(item.task)) {
-              allTaskLocked = true;
-            } else {
-              takenTasks.add(item.task.trim().toLowerCase());
-            }
+            if (isAllTaskName(item.task)) allTaskLocked = true;
+            else takenTasks.add(item.task.trim().toLowerCase());
           }
         }
       });
@@ -1449,18 +1052,12 @@
 
     function isTitleEligibleForWorkspace(item) {
       if (!isYtsStatus(item.status)) return false;
-
       const state = getTitleTaskLockState(item.project, item.isbn, item.title);
       if (state.allTaskLocked) return false;
-
       const pm = getProjectMaster();
       const matchedKey = Object.keys(pm).find(k => k.trim().toLowerCase() === (item.project || "").trim().toLowerCase());
       const allProjectTasks = (matchedKey && pm[matchedKey].tasks) ? pm[matchedKey].tasks : ["All Task", "Pagination"];
-
-      const available = allProjectTasks.filter(t => {
-        if (isAllTaskName(t)) return state.takenTasks.size === 0;
-        return !state.takenTasks.has(t.trim().toLowerCase());
-      });
+      const available = allProjectTasks.filter(t => isAllTaskName(t) ? state.takenTasks.size === 0 : !state.takenTasks.has(t.trim().toLowerCase()));
       return available.length > 0;
     }
 
@@ -1471,33 +1068,24 @@
       const matchedKey = Object.keys(pm).find(k => k.trim().toLowerCase() === (projectName || "").trim().toLowerCase());
       let tasks = (matchedKey && pm[matchedKey].tasks) ? [...pm[matchedKey].tasks] : ["All Task", "Pagination"];
 
-      if (selectedTaskValue && !tasks.includes(selectedTaskValue)) {
-        tasks.unshift(selectedTaskValue);
-      }
-
+      if (selectedTaskValue && !tasks.includes(selectedTaskValue)) tasks.unshift(selectedTaskValue);
       if (lockState) {
-        if (lockState.allTaskLocked) {
-          tasks = [];
-        } else if (lockState.takenTasks && lockState.takenTasks.size > 0) {
+        if (lockState.allTaskLocked) tasks = [];
+        else if (lockState.takenTasks && lockState.takenTasks.size > 0) {
           tasks = tasks.filter(t => !isAllTaskName(t) && !lockState.takenTasks.has(t.trim().toLowerCase()));
         }
       }
-
       if (tasks.length === 0) {
         el.innerHTML = `<option value="">-- No Tasks Available --</option>`;
         return false;
       }
-
       tasks.forEach(t => {
         const opt = document.createElement("option");
         opt.value = t;
         opt.textContent = t;
         el.appendChild(opt);
       });
-
-      if (selectedTaskValue && tasks.includes(selectedTaskValue)) {
-        el.value = selectedTaskValue;
-      }
+      if (selectedTaskValue && tasks.includes(selectedTaskValue)) el.value = selectedTaskValue;
       return true;
     }
 
@@ -1505,13 +1093,7 @@
       const names = getAssigneeNames();
       const resSel = document.getElementById("taskResourceSelect");
       const prevRes = resSel.value;
-      resSel.innerHTML = "";
-      names.forEach(name => {
-        const opt = document.createElement("option");
-        opt.value = name;
-        opt.textContent = name;
-        resSel.appendChild(opt);
-      });
+      resSel.innerHTML = names.map(name => `<option value="${name}">${name}</option>`).join("");
 
       if (!isAdmin()) {
         resSel.value = window.currentUser.name;
@@ -1523,16 +1105,8 @@
 
       const repFilter = document.getElementById("repResourceFilter");
       const prevRep = repFilter.value;
-      repFilter.innerHTML = `<option value="ALL">All Assignees</option>`;
-      names.forEach(name => {
-        const opt = document.createElement("option");
-        opt.value = name;
-        opt.textContent = name;
-        repFilter.appendChild(opt);
-      });
-      if (prevRep && (prevRep === "ALL" || names.includes(prevRep))) {
-        repFilter.value = prevRep;
-      }
+      repFilter.innerHTML = `<option value="ALL">All Assignees</option>` + names.map(name => `<option value="${name}">${name}</option>`).join("");
+      if (prevRep && (prevRep === "ALL" || names.includes(prevRep))) repFilter.value = prevRep;
     }
 
     function initAppShell() {
@@ -1542,22 +1116,19 @@
       document.getElementById("currentUserRole").textContent = window.currentUser.role;
 
       const invTabBtn = document.getElementById("tabBtn-inventory");
-      const adminOnlyTabs = ["tabBtn-projects", "tabBtn-reports", "btnCloudSetup"];
+      const adminOnlyTabs = ["tabBtn-projects", "tabBtn-reports", "btnExportJsonBackup"];
       const adminInvControls = document.getElementById("adminInventoryControls");
       const gsheetBanner = document.getElementById("gsheetLinkedBanner");
 
       invTabBtn.classList.remove("hidden");
-
       if (isAdmin()) {
         invTabBtn.textContent = "Inventory Sheet (Google Sheet Sync)";
         adminOnlyTabs.forEach(id => document.getElementById(id).classList.remove("hidden"));
         adminInvControls.classList.remove("hidden");
-
-        const savedUrl = localStorage.getItem("dt_ebook_gsheet_url");
-        if (savedUrl) {
+        if (CENTRAL_DB.gsheetUrl) {
           gsheetBanner.classList.remove("hidden");
-          document.getElementById("gsheetUrlDisplay").textContent = savedUrl;
-          document.getElementById("gsheetUrlInput").value = savedUrl;
+          document.getElementById("gsheetUrlDisplay").textContent = CENTRAL_DB.gsheetUrl;
+          document.getElementById("gsheetUrlInput").value = CENTRAL_DB.gsheetUrl;
         }
       } else {
         invTabBtn.textContent = "Inventory Sheet";
@@ -1572,9 +1143,7 @@
       window.refreshAllViews();
     }
 
-    function onAssigneeChange() {
-      checkRunningTaskUI();
-    }
+    function onAssigneeChange() { checkRunningTaskUI(); }
 
     window.refreshAllViews = function (preserveSelections = false) {
       populateDynamicTeamDropdowns();
@@ -1588,9 +1157,7 @@
     };
 
     function switchTab(tabName) {
-      if (!isAdmin() && tabName !== "workspace" && tabName !== "inventory") {
-        tabName = "workspace";
-      }
+      if (!isAdmin() && tabName !== "workspace" && tabName !== "inventory") tabName = "workspace";
       ["workspace", "inventory", "projects", "reports"].forEach(t => {
         document.getElementById(`tab-${t}`).classList.add("hidden");
         const btn = document.getElementById(`tabBtn-${t}`);
@@ -1620,34 +1187,26 @@
       return "bg-slate-100 text-slate-700";
     }
 
-    // ==================== MULTI-SELECT QC CURRENT STATUS FILTER ====================
     function toggleQcMultiMenu(e) {
       if (e) e.stopPropagation();
       const menu = document.getElementById("qcMultiFilterMenu");
       if (menu) menu.classList.toggle("hidden");
     }
-
     document.addEventListener("click", (e) => {
       const menu = document.getElementById("qcMultiFilterMenu");
-      if (menu && !menu.classList.contains("hidden") && !menu.contains(e.target)) {
-        menu.classList.add("hidden");
-      }
+      if (menu && !menu.classList.contains("hidden") && !menu.contains(e.target)) menu.classList.add("hidden");
     });
 
     function onQcCheckboxToggle(statusVal, isChecked) {
-      if (isChecked) {
-        selectedQcStatuses.add(statusVal);
-      } else {
-        selectedQcStatuses.delete(statusVal);
-      }
+      if (isChecked) selectedQcStatuses.add(statusVal);
+      else selectedQcStatuses.delete(statusVal);
       updateQcMultiLabels();
       renderInventoryTable();
     }
 
     function selectAllQcStatuses() {
       const inv = getInventory();
-      const allStatuses = [...new Set(inv.map(i => (i.status || "").trim()).filter(Boolean))];
-      selectedQcStatuses = new Set(allStatuses);
+      selectedQcStatuses = new Set([...new Set(inv.map(i => (i.status || "").trim()).filter(Boolean))]);
       renderQcMultiFilterMenu(inv);
       renderInventoryTable();
     }
@@ -1663,85 +1222,58 @@
       const topLbl = document.getElementById("qcMultiFilterLabel");
       const hdrLbl = document.getElementById("qcHeaderMultiLabel");
       if (!topLbl || !hdrLbl) return;
-
       if (selectedQcStatuses.size === 0) {
         topLbl.textContent = `Filter: All QC Statuses (${inv.length})`;
         hdrLbl.textContent = `All (${inv.length})`;
       } else {
         const chosen = Array.from(selectedQcStatuses);
         const matchedCount = inv.filter(i => selectedQcStatuses.has((i.status || "").trim())).length;
-        topLbl.textContent = chosen.length <= 2
-          ? `${chosen.join(", ")} (${matchedCount})`
-          : `${chosen.length} Statuses (${matchedCount})`;
-        hdrLbl.textContent = chosen.length === 1
-          ? `${chosen[0]} (${matchedCount})`
-          : `${chosen.length} Selected (${matchedCount})`;
+        topLbl.textContent = chosen.length <= 2 ? `${chosen.join(", ")} (${matchedCount})` : `${chosen.length} Statuses (${matchedCount})`;
+        hdrLbl.textContent = chosen.length === 1 ? `${chosen[0]} (${matchedCount})` : `${chosen.length} Selected (${matchedCount})`;
       }
     }
 
     function renderQcMultiFilterMenu(inv) {
       const listEl = document.getElementById("qcMultiOptionsList");
       if (!listEl) return;
-
-      const rawStatuses = [...new Set(inv.map(i => (i.status || "").trim()).filter(Boolean))];
-      const orderedStatuses = rawStatuses.sort((a, b) => getStatusSortRank(a) - getStatusSortRank(b));
-
+      const orderedStatuses = [...new Set(inv.map(i => (i.status || "").trim()).filter(Boolean))]
+        .sort((a, b) => getStatusSortRank(a) - getStatusSortRank(b));
       for (const s of Array.from(selectedQcStatuses)) {
         if (!orderedStatuses.includes(s)) selectedQcStatuses.delete(s);
       }
-
       listEl.innerHTML = "";
       orderedStatuses.forEach(st => {
         const count = inv.filter(i => (i.status || "").trim() === st).length;
         const checked = selectedQcStatuses.has(st) ? "checked" : "";
         const safeSt = st.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-
         const row = document.createElement("label");
         row.className = "flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-100 cursor-pointer select-none";
         row.innerHTML = `
           <span class="flex items-center gap-2 min-w-0">
-            <input type="checkbox" ${checked} onchange="onQcCheckboxToggle('${safeSt}', this.checked)"
-              class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+            <input type="checkbox" ${checked} onchange="onQcCheckboxToggle('${safeSt}', this.checked)" class="rounded border-slate-300 text-blue-600" />
             <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold truncate ${getStatusBadgeClass(st)}">${st}</span>
           </span>
           <span class="text-[11px] font-bold text-slate-500 shrink-0">${count}</span>
         `;
         listEl.appendChild(row);
       });
-
       updateQcMultiLabels();
     }
 
-    function populateProjectDropdowns(preserveSelections = false) {
+    function populateProjectDropdowns() {
       const pm = getProjectMaster();
       const inv = getInventory();
-
       const allProjects = [...new Set([...Object.keys(pm), ...inv.map(i => i.project)])];
-
-      const ytsWorkspaceProjects = [...new Set(
-        inv.filter(i => isTitleEligibleForWorkspace(i)).map(i => i.project)
-      )];
+      const ytsWorkspaceProjects = [...new Set(inv.filter(i => isTitleEligibleForWorkspace(i)).map(i => i.project))];
 
       const selProj = document.getElementById("selProject");
       const prevVal = selProj.value;
-      selProj.innerHTML = `<option value="">-- Project (YTS Only) --</option>`;
-      ytsWorkspaceProjects.forEach(p => {
-        const opt = document.createElement("option");
-        opt.value = p;
-        opt.textContent = p;
-        selProj.appendChild(opt);
-      });
+      selProj.innerHTML = `<option value="">-- Project (YTS Only) --</option>` + ytsWorkspaceProjects.map(p => `<option value="${p}">${p}</option>`).join("");
       if (ytsWorkspaceProjects.includes(prevVal)) selProj.value = prevVal;
 
       const invProjFilter = document.getElementById("invProjectFilter");
       const prevFilter = invProjFilter.value;
-      invProjFilter.innerHTML = `<option value="ALL">All Projects</option>`;
-      allProjects.forEach(p => {
-        const opt = document.createElement("option");
-        opt.value = p;
-        opt.textContent = p;
-        invProjFilter.appendChild(opt);
-      });
+      invProjFilter.innerHTML = `<option value="ALL">All Projects</option>` + allProjects.map(p => `<option value="${p}">${p}</option>`).join("");
       if (prevFilter) invProjFilter.value = prevFilter;
 
       renderQcMultiFilterMenu(inv);
@@ -1757,20 +1289,15 @@
       document.getElementById("inpDueDate").value = "";
       document.getElementById("infoTargetInline").textContent = "-";
       document.getElementById("btnStartTask").disabled = true;
-
       if (!proj) return;
 
       populateTaskDropdownForProject(proj, "selTaskType", null, null);
-
       const pm = getProjectMaster();
       const matchedKey = Object.keys(pm).find(k => k.trim().toLowerCase() === proj.trim().toLowerCase());
-      if (matchedKey && pm[matchedKey]) {
-        document.getElementById("infoTargetInline").textContent = `${pm[matchedKey].target} / shift`;
-      }
+      if (matchedKey && pm[matchedKey]) document.getElementById("infoTargetInline").textContent = `${pm[matchedKey].target} / shift`;
 
       const inv = getInventory().filter(i => (i.project || "").trim() === proj.trim() && isTitleEligibleForWorkspace(i));
-      const isbns = [...new Set(inv.map(i => i.isbn))];
-      isbns.forEach(isbn => {
+      [...new Set(inv.map(i => i.isbn))].forEach(isbn => {
         const earliest = inv.find(x => x.isbn === isbn);
         const opt = document.createElement("option");
         opt.value = isbn;
@@ -1787,16 +1314,14 @@
       document.getElementById("inpTotalUom").value = "";
       document.getElementById("inpDueDate").value = "";
       document.getElementById("btnStartTask").disabled = true;
-
       if (!isbn) return;
-      const items = getInventory().filter(i => (i.project || "").trim() === proj.trim() && i.isbn === isbn && isTitleEligibleForWorkspace(i));
 
+      const items = getInventory().filter(i => (i.project || "").trim() === proj.trim() && i.isbn === isbn && isTitleEligibleForWorkspace(i));
       const seenTitles = new Set();
       items.forEach(item => {
         const tKey = (item.title || "").trim().toLowerCase();
         if (seenTitles.has(tKey)) return;
         seenTitles.add(tKey);
-
         const opt = document.createElement("option");
         opt.value = item.id;
         opt.textContent = item.dueDate ? `${item.title} [Due: ${item.dueDate}]` : item.title;
@@ -1807,14 +1332,12 @@
     function onTitleItemChange() {
       const invId = document.getElementById("selTitleItem").value;
       const btnStart = document.getElementById("btnStartTask");
-
       if (!invId) {
         document.getElementById("inpTotalUom").value = "";
         document.getElementById("inpDueDate").value = "";
         btnStart.disabled = true;
         return;
       }
-
       const item = getInventory().find(i => i.id === invId);
       if (!item) return;
 
@@ -1836,12 +1359,11 @@
       }
       selStatus.value = currentStatus;
 
-      const activeTasks = getActiveTasks();
       const targetAssignee = document.getElementById("taskResourceSelect").value;
-      btnStart.disabled = Boolean(activeTasks[targetAssignee]) || !hasAvailable;
+      btnStart.disabled = Boolean(getActiveTasks()[targetAssignee]) || !hasAvailable;
     }
 
-    function startTask() {
+    async function startTask() {
       const assignee = document.getElementById("taskResourceSelect").value;
       const invId = document.getElementById("selTitleItem").value;
       const chosenType = document.getElementById("selType").value;
@@ -1849,7 +1371,6 @@
       const chosenStage = document.getElementById("selStage").value;
       const chosenTask = document.getElementById("selTaskType").value;
       const chosenDue = document.getElementById("inpDueDate").value;
-
       if (!assignee || !invId || !chosenTask) return;
 
       const activeTasks = getActiveTasks();
@@ -1863,95 +1384,52 @@
       if (!baseItem) return;
 
       const lockState = getTitleTaskLockState(baseItem.project, baseItem.isbn, baseItem.title);
-      if (lockState.allTaskLocked) {
-        alert(`"All Task" is already selected or completed for this title. No further tasks can be started.`);
+      if (lockState.allTaskLocked || lockState.takenTasks.has(chosenTask.trim().toLowerCase())) {
+        alert(`Task "${chosenTask}" is already locked or taken.`);
         window.refreshAllViews();
-        return;
-      }
-      if (isAllTaskName(chosenTask) && lockState.takenTasks.size > 0) {
-        alert(`Individual tasks are already in progress/completed on this title, so "All Task" cannot be selected.`);
-        onTitleItemChange();
-        return;
-      }
-      if (lockState.takenTasks.has(chosenTask.trim().toLowerCase())) {
-        alert(`Task "${chosenTask}" is already in progress or completed for this title.`);
-        onTitleItemChange();
         return;
       }
 
       const nowIso = new Date().toISOString();
       let targetRowId = baseItem.id;
-
-      const isBaseFree = isYtsStatus(baseItem.status) &&
-                         !Object.values(activeTasks).some(t => t.invId === baseItem.id);
+      const isBaseFree = isYtsStatus(baseItem.status) && !Object.values(activeTasks).some(t => t.invId === baseItem.id);
 
       if (isBaseFree) {
         const idx = inv.findIndex(i => i.id === baseItem.id);
-        inv[idx].status = "R1 WIP";
-        inv[idx].assignee = assignee;
-        inv[idx].type = chosenType;
-        inv[idx].uom = chosenUom;
-        inv[idx].stage = chosenStage;
-        inv[idx].task = chosenTask;
-        inv[idx].dueDate = chosenDue;
-        inv[idx].startTime = nowIso;
+        Object.assign(inv[idx], { status: "R1 WIP", assignee, type: chosenType, uom: chosenUom, stage: chosenStage, task: chosenTask, dueDate: chosenDue, startTime: nowIso });
       } else {
         targetRowId = "INV-TASK-" + Date.now();
         inv.push({
-          id: targetRowId,
-          project: baseItem.project,
-          isbn: baseItem.isbn,
-          title: baseItem.title,
-          type: chosenType,
-          uom: chosenUom,
-          stage: chosenStage,
-          task: chosenTask,
-          dueDate: chosenDue,
-          assignee: assignee,
-          startTime: nowIso,
-          endTime: "",
-          target: baseItem.target,
-          status: "R1 WIP"
+          id: targetRowId, project: baseItem.project, isbn: baseItem.isbn, title: baseItem.title,
+          type: chosenType, uom: chosenUom, stage: chosenStage, task: chosenTask, dueDate: chosenDue,
+          assignee, startTime: nowIso, endTime: "", target: baseItem.target, status: "R1 WIP"
         });
       }
-      saveInventory(inv);
 
       activeTasks[assignee] = {
-        invId: targetRowId,
-        project: baseItem.project,
-        isbn: baseItem.isbn,
-        title: baseItem.title,
-        type: chosenType,
-        uom: chosenUom,
-        stage: chosenStage,
-        task: chosenTask,
-        dueDate: chosenDue,
-        target: baseItem.target,
-        startTime: nowIso
+        invId: targetRowId, project: baseItem.project, isbn: baseItem.isbn, title: baseItem.title,
+        type: chosenType, uom: chosenUom, stage: chosenStage, task: chosenTask, dueDate: chosenDue,
+        target: baseItem.target, startTime: nowIso
       };
-      saveActiveTasks(activeTasks);
 
+      const cleanInv = sortInventoryByWorkflowAndDueDate(deduplicateInventoryList(inv));
+      await commitToServerJson({ inventory: cleanInv, activeTasks: activeTasks });
       window.refreshAllViews();
     }
 
     function checkRunningTaskUI() {
       const assignee = document.getElementById("taskResourceSelect").value;
-      const activeTasks = getActiveTasks();
-      const task = activeTasks[assignee];
-
+      const task = getActiveTasks()[assignee];
       const btnStart = document.getElementById("btnStartTask");
       const btnComp = document.getElementById("btnCompleteTask");
       const strip = document.getElementById("runningTaskStrip");
       const cellStart = document.getElementById("cellStartTime");
       const selStatus = document.getElementById("selStatus");
-
       const rowInputs = ["selProject", "selIsbn", "selTitleItem", "selType", "selStage", "selTaskType", "inpDueDate"];
 
       if (task) {
         const selProj = document.getElementById("selProject");
-        if (![...selProj.options].some(o => o.value === task.project)) {
-          selProj.innerHTML += `<option value="${task.project}">${task.project}</option>`;
-        }
+        if (![...selProj.options].some(o => o.value === task.project)) selProj.innerHTML += `<option value="${task.project}">${task.project}</option>`;
         selProj.value = task.project;
 
         const selIsbn = document.getElementById("selIsbn");
@@ -1973,9 +1451,7 @@
         selStatus.disabled = false;
         if (isYtsStatus(selStatus.value)) selStatus.value = "RFD";
 
-        const st = new Date(task.startTime);
-        cellStart.textContent = st.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-
+        cellStart.textContent = new Date(task.startTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
         btnStart.classList.add("hidden");
         btnComp.classList.remove("hidden");
         strip.classList.remove("hidden");
@@ -2003,7 +1479,7 @@
       document.getElementById("liveTimerDisplay").textContent = `${hrs}:${mins}:${secs}`;
     }
 
-    function completeActiveTask() {
+    async function completeActiveTask() {
       const assignee = document.getElementById("taskResourceSelect").value;
       const activeTasks = getActiveTasks();
       const task = activeTasks[assignee];
@@ -2014,37 +1490,15 @@
       const remarks = document.getElementById("completedRemarksInput").value.trim() || finalStatus;
       const endObj = new Date();
       const endIso = endObj.toISOString();
-      const startObj = new Date(task.startTime);
-
-      const rawHours = (endObj.getTime() - startObj.getTime()) / (1000 * 3600);
-      const durationHours = Math.max(0.05, parseFloat(rawHours.toFixed(2)));
-
-      const hourlyTarget = task.target / 8;
-      const expectedUnits = hourlyTarget * durationHours;
-      const efficiency = Math.min(250, Math.round((completedUom / expectedUnits) * 100));
+      const durationHours = Math.max(0.05, parseFloat(((endObj.getTime() - new Date(task.startTime).getTime()) / (1000 * 3600)).toFixed(2)));
+      const efficiency = Math.min(250, Math.round((completedUom / ((task.target / 8) * durationHours)) * 100));
 
       const logs = getLogs();
       logs.unshift({
-        id: "LOG-" + Date.now(),
-        date: endIso.split("T")[0],
-        project: task.project,
-        isbn: task.isbn,
-        title: task.title,
-        type: task.type,
-        uom: completedUom,
-        stage: task.stage,
-        task: task.task,
-        dueDate: task.dueDate,
-        assignee: assignee,
-        startTime: task.startTime,
-        endTime: endIso,
-        status: finalStatus,
-        durationHours: durationHours,
-        shiftTarget: task.target,
-        efficiency: efficiency,
-        remarks: remarks
+        id: "LOG-" + Date.now(), date: endIso.split("T")[0], project: task.project, isbn: task.isbn, title: task.title,
+        type: task.type, uom: completedUom, stage: task.stage, task: task.task, dueDate: task.dueDate,
+        assignee, startTime: task.startTime, endTime: endIso, status: finalStatus, durationHours, shiftTarget: task.target, efficiency, remarks
       });
-      saveLogs(logs);
 
       const inv = getInventory();
       const idx = inv.findIndex(i => i.id === task.invId);
@@ -2052,11 +1506,11 @@
         inv[idx].status = finalStatus;
         inv[idx].uom = completedUom;
         inv[idx].endTime = endIso;
-        saveInventory(inv);
       }
 
       delete activeTasks[assignee];
-      saveActiveTasks(activeTasks);
+      const cleanInv = sortInventoryByWorkflowAndDueDate(deduplicateInventoryList(inv));
+      await commitToServerJson({ logs: logs, inventory: cleanInv, activeTasks: activeTasks });
 
       document.getElementById("completedRemarksInput").value = "";
       document.getElementById("inpTotalUom").value = "";
@@ -2071,8 +1525,7 @@
       const todayLogs = logs.filter(l => l.date === todayStr);
 
       document.getElementById("kpiTodayCompleted").textContent = todayLogs.length;
-      const totalUnitsToday = todayLogs.reduce((acc, l) => acc + l.uom, 0);
-      document.getElementById("kpiTodayPages").textContent = `${totalUnitsToday} UOM`;
+      document.getElementById("kpiTodayPages").textContent = `${todayLogs.reduce((acc, l) => acc + l.uom, 0)} UOM`;
 
       const members = getTeamMembers();
       const totalProdResources = members.filter(m => !m.isAdmin).length || 1;
@@ -2088,26 +1541,18 @@
         const isOccupied = Boolean(task);
         if (isOccupied && !member.isAdmin) occupiedCount++;
 
-        const roleTxt = member.role || (member.isAdmin ? "Team Lead" : "Resource");
         let timerTxt = "-";
         if (isOccupied) {
           const diffSec = Math.max(1, Math.floor((Date.now() - new Date(task.startTime).getTime()) / 1000));
-          const h = String(Math.floor(diffSec / 3600)).padStart(2, "0");
-          const m = String(Math.floor((diffSec % 3600) / 60)).padStart(2, "0");
-          const s = String(diffSec % 60).padStart(2, "0");
-          timerTxt = `${h}:${m}:${s}`;
+          timerTxt = `${String(Math.floor(diffSec / 3600)).padStart(2, "0")}:${String(Math.floor((diffSec % 3600) / 60)).padStart(2, "0")}:${String(diffSec % 60).padStart(2, "0")}`;
         }
-
-        const stFmt = isOccupied ? new Date(task.startTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "-";
 
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td class="excel-td font-bold text-slate-900 whitespace-nowrap">${name}</td>
-          <td class="excel-td text-center text-slate-500 whitespace-nowrap">${roleTxt}</td>
+          <td class="excel-td text-center text-slate-500 whitespace-nowrap">${member.role || "Resource"}</td>
           <td class="excel-td text-center whitespace-nowrap">
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${isOccupied ? "badge-occupied" : "badge-idle"}">
-              ${isOccupied ? "Occupied" : "Idle"}
-            </span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${isOccupied ? "badge-occupied" : "badge-idle"}">${isOccupied ? "Occupied" : "Idle"}</span>
           </td>
           <td class="excel-td text-slate-700">${isOccupied ? task.project : "-"}</td>
           <td class="excel-td font-mono text-slate-600 text-center whitespace-nowrap">${isOccupied ? task.isbn : "-"}</td>
@@ -2117,39 +1562,31 @@
           <td class="excel-td text-center text-slate-600 whitespace-nowrap">${isOccupied ? task.stage : "-"}</td>
           <td class="excel-td text-center text-slate-600 whitespace-nowrap">${isOccupied ? task.task : "-"}</td>
           <td class="excel-td text-center text-slate-600 whitespace-nowrap">${isOccupied ? (task.dueDate || "-") : "-"}</td>
-          <td class="excel-td text-center text-slate-600 whitespace-nowrap">${stFmt}</td>
-          <td class="excel-td text-center whitespace-nowrap">
-            ${isOccupied ? '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold badge-inprogress">R1 WIP</span>' : "-"}
-          </td>
+          <td class="excel-td text-center text-slate-600 whitespace-nowrap">${isOccupied ? new Date(task.startTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "-"}</td>
+          <td class="excel-td text-center whitespace-nowrap">${isOccupied ? '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold badge-inprogress">R1 WIP</span>' : "-"}</td>
           <td class="excel-td text-right font-mono font-bold whitespace-nowrap ${isOccupied ? "text-blue-700" : "text-slate-400"}">${timerTxt}</td>
         `;
         tbody.appendChild(tr);
       });
 
-      const idleCount = Math.max(0, totalProdResources - occupiedCount);
-      const pct = Math.round((occupiedCount / totalProdResources) * 100);
       document.getElementById("kpiOccupied").textContent = occupiedCount;
-      document.getElementById("kpiOccupiedPct").textContent = `${pct}% Active`;
-      document.getElementById("kpiIdle").textContent = idleCount;
+      document.getElementById("kpiOccupiedPct").textContent = `${Math.round((occupiedCount / totalProdResources) * 100)}% Active`;
+      document.getElementById("kpiIdle").textContent = Math.max(0, totalProdResources - occupiedCount);
     }
 
     // ==================== TEAM RESOURCES & ROLES MASTER (ADMIN) ====================
     function renderTeamMasterTable() {
       if (!isAdmin()) return;
-      const members = getTeamMembers();
       const tbody = document.getElementById("teamMasterTableBody");
       if (!tbody) return;
       tbody.innerHTML = "";
-
-      members.forEach(m => {
+      getTeamMembers().forEach(m => {
         const badge = m.isAdmin
           ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-100 text-indigo-800">Admin</span>`
           : `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700">Resource</span>`;
-
         const delBtn = m.isAdmin
           ? `<span class="text-slate-400 text-[10px] ml-2">Primary</span>`
           : `<button type="button" onclick="deleteTeamMember('${m.id}')" class="text-red-600 hover:underline font-semibold ml-3">Remove</button>`;
-
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td class="excel-td font-bold text-slate-900">${m.name}</td>
@@ -2169,7 +1606,6 @@
       if (!isAdmin()) return;
       const modal = document.getElementById("teamMemberModal");
       const titleEl = document.getElementById("tmModalTitle");
-
       if (memberId) {
         const m = getTeamMembers().find(x => x.id === memberId);
         if (!m) return;
@@ -2189,10 +1625,7 @@
       }
       modal.classList.remove("hidden");
     }
-
-    function closeTeamMemberModal() {
-      document.getElementById("teamMemberModal").classList.add("hidden");
-    }
+    function closeTeamMemberModal() { document.getElementById("teamMemberModal").classList.add("hidden"); }
 
     async function handleSaveTeamMember(e) {
       e.preventDefault();
@@ -2202,63 +1635,41 @@
       const newRole = document.getElementById("tmRole").value.trim();
       const isAdm = document.getElementById("tmIsAdmin").value === "true";
       const newPin = document.getElementById("tmPin").value.trim() || "1234";
-
       if (!newName || !newRole) return;
 
       const btn = document.getElementById("btnSaveTeamMember");
       btn.disabled = true;
-      btn.textContent = "Saving & Syncing...";
+      btn.textContent = "Saving...";
 
       try {
         const members = getTeamMembers();
+        const activeTasks = getActiveTasks();
         if (editId) {
           const idx = members.findIndex(m => m.id === editId);
           if (idx !== -1) {
             const oldName = members[idx].name;
-            members[idx].name = newName;
-            members[idx].role = newRole;
-            members[idx].isAdmin = isAdm;
-            members[idx].pin = newPin;
-
-            if (oldName !== newName) {
-              const activeTasks = getActiveTasks();
-              if (activeTasks[oldName]) {
-                activeTasks[newName] = activeTasks[oldName];
-                delete activeTasks[oldName];
-                localStorage.setItem(ACTIVE_STORAGE_KEY, JSON.stringify(activeTasks));
-              }
+            Object.assign(members[idx], { name: newName, role: newRole, isAdmin: isAdm, pin: newPin });
+            if (oldName !== newName && activeTasks[oldName]) {
+              activeTasks[newName] = activeTasks[oldName];
+              delete activeTasks[oldName];
             }
-
             if (window.currentUser && window.currentUser.id === editId) {
-              window.currentUser.name = newName;
-              window.currentUser.role = newRole;
-              window.currentUser.pin = newPin;
-              localStorage.setItem("dt_ebook_persisted_user", JSON.stringify(window.currentUser));
+              Object.assign(window.currentUser, { name: newName, role: newRole, pin: newPin });
               document.getElementById("currentUserName").textContent = newName;
               document.getElementById("currentUserRole").textContent = newRole;
             }
           }
         } else {
-          members.push({
-            id: "TM-" + Date.now(),
-            name: newName,
-            role: newRole,
-            pin: newPin,
-            isAdmin: isAdm
-          });
+          members.push({ id: "TM-" + Date.now(), name: newName, role: newRole, pin: newPin, isAdmin: isAdm });
         }
 
-        const synced = await saveTeamMembers(members);
+        await commitToServerJson({ teamMembers: members, activeTasks: activeTasks });
         closeTeamMemberModal();
         window.refreshAllViews();
-        if (synced) {
-          alert(`Team member "${newName}" (${newRole}) saved & synced to Cloud for all resources!`);
-        } else {
-          alert(`Saved "${newName}" locally. Check Cloud Sync URL to share with other systems.`);
-        }
+        alert(`Saved "${newName}" (${newRole}) to tracker_data.json! It will now reflect on all Resource logins.`);
       } finally {
         btn.disabled = false;
-        btn.textContent = "Save & Sync Team Member";
+        btn.textContent = "Save to JSON DB";
       }
     }
 
@@ -2268,47 +1679,28 @@
       const target = members.find(m => m.id === memberId);
       if (!target || target.isAdmin) return;
       if (!confirm(`Remove "${target.name}" (${target.role}) from the team list?`)) return;
-
-      const updated = members.filter(m => m.id !== memberId);
-      await saveTeamMembers(updated);
+      await saveTeamMembers(members.filter(m => m.id !== memberId));
       window.refreshAllViews();
     }
 
     function normalizeDateString(rawDate) {
       if (rawDate === null || rawDate === undefined || rawDate === "") return "";
       if (typeof rawDate === "number" && rawDate > 20000) {
-        const utcDays = Math.floor(rawDate - 25569);
-        const dateObj = new Date(utcDays * 86400 * 1000);
-        if (!isNaN(dateObj.getTime())) {
-          return dateObj.toISOString().split("T")[0];
-        }
+        const dateObj = new Date(Math.floor(rawDate - 25569) * 86400 * 1000);
+        if (!isNaN(dateObj.getTime())) return dateObj.toISOString().split("T")[0];
       }
       const s = String(rawDate).trim();
       if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
       const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-      if (dmy) {
-        const day = dmy[1].padStart(2, "0");
-        const mon = dmy[2].padStart(2, "0");
-        return `${dmy[3]}-${mon}-${day}`;
-      }
+      if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
       const d = new Date(s);
-      if (!isNaN(d.getTime())) {
-        return d.toISOString().split("T")[0];
-      }
-      return s;
-    }
-
-    function preserveExactQcStatus(rawSt) {
-      if (rawSt === null || rawSt === undefined) return "YTS";
-      const s = String(rawSt).trim();
-      return s || "YTS";
+      return !isNaN(d.getTime()) ? d.toISOString().split("T")[0] : s;
     }
 
     function mapRowsToInventory(rows2D, sourcePrefix) {
       if (!rows2D || rows2D.length < 2) return [];
       const headers = rows2D[0].map(h => String(h || "").toLowerCase().trim());
       const findCol = (keywords) => headers.findIndex(h => keywords.some(k => h.includes(k)));
-
       const idxProj = findCol(["project"]);
       const idxIsbn = findCol(["isbn"]);
       const idxTitle = findCol(["title"]);
@@ -2329,7 +1721,6 @@
       for (let i = 1; i < rows2D.length; i++) {
         const cols = rows2D[i];
         if (!cols || cols.length === 0) continue;
-
         const proj = (idxProj !== -1 && cols[idxProj]) ? String(cols[idxProj]).trim() : (cols[0] ? String(cols[0]).trim() : defaultProj);
         const isbn = (idxIsbn !== -1 && cols[idxIsbn]) ? String(cols[idxIsbn]).trim() : (cols[1] ? String(cols[1]).trim() : "");
         const title = (idxTitle !== -1 && cols[idxTitle]) ? String(cols[idxTitle]).trim() : (cols[2] ? String(cols[2]).trim() : "");
@@ -2338,27 +1729,20 @@
         const matchedKey = Object.keys(pm).find(k => k.trim().toLowerCase() === proj.toLowerCase());
         const targetVal = (matchedKey && pm[matchedKey].target) ? pm[matchedKey].target : 100;
         const defTask = (matchedKey && pm[matchedKey].tasks && pm[matchedKey].tasks.length) ? pm[matchedKey].tasks[0] : "All Task";
-        const rawDue = (idxDue !== -1) ? cols[idxDue] : (cols[7] || "");
-        const rawStatus = (idxStatus !== -1) ? cols[idxStatus] : (cols[11] || "");
-        const rawUom = (idxUom !== -1) ? cols[idxUom] : (cols[4] || 50);
-
         const rowObj = {
           id: `${sourcePrefix}-${Date.now()}-${i}`,
           project: matchedKey || proj || defaultProj,
           isbn: isbn || "ISBN-NA",
           title: title || "Untitled",
           type: (idxType !== -1 && cols[idxType]) ? String(cols[idxType]).trim() : (cols[3] ? String(cols[3]).trim() : "Pages"),
-          uom: parseInt(rawUom, 10) || 50,
+          uom: parseInt((idxUom !== -1) ? cols[idxUom] : (cols[4] || 50), 10) || 50,
           stage: (idxStage !== -1 && cols[idxStage]) ? String(cols[idxStage]).trim() : (cols[5] ? String(cols[5]).trim() : "Alpha"),
           task: (idxTask !== -1 && cols[idxTask]) ? String(cols[idxTask]).trim() : (cols[6] ? String(cols[6]).trim() : defTask),
-          dueDate: normalizeDateString(rawDue),
+          dueDate: normalizeDateString((idxDue !== -1) ? cols[idxDue] : (cols[7] || "")),
           assignee: (idxR1TestedBy !== -1 && cols[idxR1TestedBy]) ? String(cols[idxR1TestedBy]).trim() : "",
-          startTime: "",
-          endTime: "",
-          target: targetVal,
-          status: preserveExactQcStatus(rawStatus)
+          startTime: "", endTime: "", target: targetVal,
+          status: String((idxStatus !== -1) ? cols[idxStatus] : (cols[11] || "YTS")).trim() || "YTS"
         };
-
         const key = makeRowKey(rowObj);
         if (!seenSheetKeys.has(key)) {
           seenSheetKeys.add(key);
@@ -2377,50 +1761,34 @@
     function extractGoogleSheetCsvUrl(rawUrl) {
       const match = rawUrl.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
       if (!match) return null;
-      const sheetId = match[1];
       const gidMatch = rawUrl.match(/gid=([0-9]+)/);
-      const gidParam = gidMatch ? `&gid=${gidMatch[1]}` : "";
-      return `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv${gidParam}`;
+      return `https://docs.google.com/spreadsheets/d/${match[1]}/export?format=csv${gidMatch ? `&gid=${gidMatch[1]}` : ""}`;
     }
 
-    // ==================== DUPLICATE-FREE UPSERT SYNC ====================
     async function fetchAndProcessGoogleSheet(url, replaceExisting) {
       const csvUrl = extractGoogleSheetCsvUrl(url);
-      if (!csvUrl) {
-        throw new Error("Invalid Google Sheet URL. Make sure it contains /spreadsheets/d/...");
-      }
-
+      if (!csvUrl) throw new Error("Invalid Google Sheet URL.");
       const resp = await fetch(`${csvUrl}&_t=${Date.now()}`);
-      if (!resp.ok) {
-        throw new Error("Unable to fetch Google Sheet. Ensure Share access is set to 'Anyone with the link (Viewer)'.");
-      }
-
+      if (!resp.ok) throw new Error("Unable to fetch Google Sheet. Set Share access to 'Anyone with the link'.");
       const csvText = await resp.text();
-      if (csvText.trim().startsWith("<!DOCTYPE html>")) {
-        throw new Error("Google Sheet is restricted. Change Share permission to 'Anyone with the link' and try again.");
-      }
+      if (csvText.trim().startsWith("<!DOCTYPE html>")) throw new Error("Google Sheet is restricted.");
 
       const workbook = XLSX.read(csvText, { type: "string" });
-      const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-      const rows2D = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
+      const rows2D = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1, defval: "" });
       const importedRows = mapRowsToInventory(rows2D, "INV-GS");
 
       const currentInv = deduplicateInventoryList(getInventory());
       const existingMap = new Map();
       currentInv.forEach(item => existingMap.set(makeRowKey(item), item));
 
-      let addedCount = 0;
-      let updatedCount = 0;
+      let addedCount = 0, updatedCount = 0;
       const mergedMap = new Map();
-
       if (!replaceExisting) {
         currentInv.forEach(item => mergedMap.set(makeRowKey(item), item));
       } else {
         currentInv.forEach(item => {
           const st = (item.status || "").trim().toLowerCase();
-          if (st === "r1 wip" || st === "in progress" || item.startTime) {
-            mergedMap.set(makeRowKey(item), item);
-          }
+          if (st === "r1 wip" || st === "in progress" || item.startTime) mergedMap.set(makeRowKey(item), item);
         });
       }
 
@@ -2428,9 +1796,8 @@
         const key = makeRowKey(sheetRow);
         if (existingMap.has(key)) {
           const prev = existingMap.get(key);
-          const prevStatusLower = (prev.status || "").trim().toLowerCase();
-          const isLocallyTracked = prevStatusLower === "r1 wip" || prevStatusLower === "in progress" || Boolean(prev.startTime);
-
+          const prevSt = (prev.status || "").trim().toLowerCase();
+          const isLocallyTracked = prevSt === "r1 wip" || prevSt === "in progress" || Boolean(prev.startTime);
           mergedMap.set(key, {
             ...prev,
             type: sheetRow.type || prev.type,
@@ -2447,10 +1814,9 @@
         }
       });
 
-      const finalInventory = Array.from(mergedMap.values());
-      await saveInventory(finalInventory);
-      localStorage.setItem("dt_ebook_gsheet_url", url);
-      return { totalSheetRows: importedRows.length, addedCount, updatedCount, finalCount: finalInventory.length };
+      const finalInventory = sortInventoryByWorkflowAndDueDate(deduplicateInventoryList(Array.from(mergedMap.values())));
+      await commitToServerJson({ inventory: finalInventory, gsheetUrl: url });
+      return { addedCount, updatedCount, finalCount: finalInventory.length };
     }
 
     async function removeExistingDuplicatesNow() {
@@ -2458,13 +1824,10 @@
       const current = getInventory();
       const cleaned = deduplicateInventoryList(current);
       const removed = current.length - cleaned.length;
-      if (removed === 0) {
-        alert("No duplicate rows found! Inventory is already clean.");
-        return;
-      }
+      if (removed === 0) return alert("No duplicate rows found!");
       await saveInventory(cleaned);
       window.refreshAllViews();
-      alert(`Cleaned ${removed} duplicate rows! Remaining unique rows: ${cleaned.length}`);
+      alert(`Cleaned ${removed} duplicate rows!`);
     }
 
     async function handleGoogleSheetImport(e) {
@@ -2474,51 +1837,41 @@
       const replaceExisting = document.getElementById("gsheetReplaceExisting").checked;
       const statusEl = document.getElementById("gsheetStatusMsg");
       const btn = document.getElementById("btnFetchGsheet");
-
-      btn.disabled = true;
-      btn.textContent = "Fetching...";
+      btn.disabled = true; btn.textContent = "Fetching...";
       statusEl.classList.add("hidden");
-
       try {
         const res = await fetchAndProcessGoogleSheet(url, replaceExisting);
         document.getElementById("gsheetLinkedBanner").classList.remove("hidden");
         document.getElementById("gsheetUrlDisplay").textContent = url;
         toggleGoogleSheetModal(false);
         window.refreshAllViews();
-        alert(`Google Sheet Synced (No Duplicates)!\n• New Rows Added: ${res.addedCount}\n• Existing Rows Updated: ${res.updatedCount}\n• Total Unique Rows: ${res.finalCount}`);
+        alert(`Google Sheet Synced to tracker_data.json!\n• New: ${res.addedCount}\n• Updated: ${res.updatedCount}`);
       } catch (err) {
         statusEl.textContent = err.message;
         statusEl.className = "text-xs p-2.5 rounded-lg bg-red-50 text-red-700 border border-red-200";
         statusEl.classList.remove("hidden");
       } finally {
-        btn.disabled = false;
-        btn.textContent = "Fetch & Sync Inventory";
+        btn.disabled = false; btn.textContent = "Fetch & Save to JSON";
       }
     }
 
     async function syncSavedGoogleSheet() {
       if (!isAdmin()) return;
-      const savedUrl = localStorage.getItem("dt_ebook_gsheet_url");
-      if (!savedUrl) {
-        toggleGoogleSheetModal(true);
-        return;
-      }
+      if (!CENTRAL_DB.gsheetUrl) return toggleGoogleSheetModal(true);
       try {
-        const res = await fetchAndProcessGoogleSheet(savedUrl, true);
+        const res = await fetchAndProcessGoogleSheet(CENTRAL_DB.gsheetUrl, true);
         window.refreshAllViews();
-        alert(`Google Sheet Synced (No Duplicates)!\n• New Rows Added: ${res.addedCount}\n• Existing Rows Updated: ${res.updatedCount}\n• Total Unique Rows: ${res.finalCount}`);
-      } catch (err) {
-        alert(err.message);
-      }
+        alert(`Google Sheet Synced to tracker_data.json!\n• New: ${res.addedCount}\n• Updated: ${res.updatedCount}`);
+      } catch (err) { alert(err.message); }
     }
 
-    function updateInventoryRowStatus(invId, newStatus) {
+    async function updateInventoryRowStatus(invId, newStatus) {
       if (!isAdmin()) return;
       const inv = getInventory();
       const idx = inv.findIndex(i => i.id === invId);
       if (idx !== -1) {
         inv[idx].status = newStatus;
-        saveInventory(inv);
+        await saveInventory(inv);
         window.refreshAllViews();
       }
     }
@@ -2544,25 +1897,15 @@
       filtered.forEach(item => {
         const stFmt = item.startTime ? new Date(item.startTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "-";
         const etFmt = item.endTime ? new Date(item.endTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "-";
-
         let statusCellHtml = "";
         if (adminUser) {
           const statusOptions = [...QC_STATUS_ORDER];
-          if (item.status && !statusOptions.includes(item.status)) {
-            statusOptions.unshift(item.status);
-          }
-          const optionsHtml = statusOptions.map(s => `<option value="${s}" ${item.status === s ? "selected" : ""}>${s}</option>`).join("");
-          statusCellHtml = `
-            <select onchange="updateInventoryRowStatus('${item.id}', this.value)" class="px-1.5 py-1 rounded text-[10px] font-semibold border border-slate-300 ${getStatusBadgeClass(item.status)}">
-              ${optionsHtml}
-            </select>
-          `;
+          if (item.status && !statusOptions.includes(item.status)) statusOptions.unshift(item.status);
+          statusCellHtml = `<select onchange="updateInventoryRowStatus('${item.id}', this.value)" class="px-1.5 py-1 rounded text-[10px] font-semibold border border-slate-300 ${getStatusBadgeClass(item.status)}">
+            ${statusOptions.map(s => `<option value="${s}" ${item.status === s ? "selected" : ""}>${s}</option>`).join("")}
+          </select>`;
         } else {
-          statusCellHtml = `
-            <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap ${getStatusBadgeClass(item.status)}">
-              ${item.status || "YTS"}
-            </span>
-          `;
+          statusCellHtml = `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap ${getStatusBadgeClass(item.status)}">${item.status || "YTS"}</span>`;
         }
 
         const tr = document.createElement("tr");
@@ -2589,7 +1932,6 @@
       const pm = getProjectMaster();
       const tbody = document.getElementById("projectMasterTableBody");
       tbody.innerHTML = "";
-
       Object.entries(pm).forEach(([projName, config]) => {
         const badges = config.tasks.map(t => `<span class="inline-block px-2 py-0.5 mr-1 mb-1 rounded bg-blue-50 text-blue-700 border border-blue-200 font-medium">${t}</span>`).join("");
         const tr = document.createElement("tr");
@@ -2610,7 +1952,6 @@
       document.getElementById("projectMasterModal").classList.toggle("hidden", !show);
       if (show) {
         document.getElementById("pmName").value = "";
-        document.getElementById("pmName").readOnly = false;
         document.getElementById("pmTarget").value = 100;
         document.getElementById("pmTasks").value = "All Task\n";
       }
@@ -2618,8 +1959,7 @@
 
     function editProjectMaster(projName) {
       if (!isAdmin()) return;
-      const pm = getProjectMaster();
-      const cfg = pm[projName];
+      const cfg = getProjectMaster()[projName];
       if (!cfg) return;
       toggleProjectModal(true);
       document.getElementById("pmName").value = projName;
@@ -2633,28 +1973,20 @@
       const name = document.getElementById("pmName").value.trim();
       const target = parseInt(document.getElementById("pmTarget").value, 10) || 100;
       const tasks = document.getElementById("pmTasks").value.split(/\r?\n/).map(t => t.trim()).filter(Boolean);
-
       if (!name || tasks.length === 0) return;
       if (!tasks.includes("All Task")) tasks.unshift("All Task");
 
       const btn = document.getElementById("btnSaveProjectMaster");
-      btn.disabled = true;
-      btn.textContent = "Saving...";
-
+      btn.disabled = true; btn.textContent = "Saving...";
       try {
         const pm = getProjectMaster();
         pm[name] = { target, tasks };
-        const synced = await saveProjectMaster(pm);
+        await saveProjectMaster(pm);
         toggleProjectModal(false);
         window.refreshAllViews();
-        if (synced) {
-          alert(`Saved "${name}" & synced to Cloud for all team members!`);
-        } else {
-          alert(`Saved "${name}" locally. Connect Team Sync URL to sync with other logins.`);
-        }
+        alert(`Saved "${name}" to tracker_data.json! All Resources can now see it.`);
       } finally {
-        btn.disabled = false;
-        btn.textContent = "Save Project Configuration";
+        btn.disabled = false; btn.textContent = "Save to JSON DB";
       }
     }
 
@@ -2662,11 +1994,9 @@
       currentReportPeriod = period;
       ["daily", "weekly", "monthly"].forEach(p => {
         const btn = document.getElementById(`repBtn-${p}`);
-        if (p === period) {
-          btn.className = "px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-blue-600 shadow-sm";
-        } else {
-          btn.className = "px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600";
-        }
+        btn.className = p === period
+          ? "px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-blue-600 shadow-sm"
+          : "px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600";
       });
       renderReports();
     }
@@ -2676,11 +2006,9 @@
       const resFilter = document.getElementById("repResourceFilter").value;
       const now = new Date();
       const todayStr = now.toISOString().split("T")[0];
-
       return logs.filter(l => {
         if (resFilter !== "ALL" && l.assignee !== resFilter) return false;
-        const logDate = new Date(l.date + "T00:00:00");
-        const diffDays = (now - logDate) / (1000 * 3600 * 24);
+        const diffDays = (now - new Date(l.date + "T00:00:00")) / (1000 * 3600 * 24);
         if (currentReportPeriod === "daily") return l.date === todayStr;
         if (currentReportPeriod === "weekly") return diffDays <= 7;
         if (currentReportPeriod === "monthly") return diffDays <= 31;
@@ -2691,7 +2019,6 @@
     function renderReports() {
       const logs = getFilteredLogsForReport();
       document.getElementById("repTotalTasks").textContent = logs.length;
-
       const pages = logs.filter(l => l.type === "Pages").reduce((s, l) => s + l.uom, 0);
       const others = logs.filter(l => l.type !== "Pages").reduce((s, l) => s + l.uom, 0);
       const avgEff = logs.length ? Math.round(logs.reduce((s, l) => s + l.efficiency, 0) / logs.length) : 0;
@@ -2702,18 +2029,14 @@
 
       const scorecardBody = document.getElementById("resourceScorecardBody");
       scorecardBody.innerHTML = "";
+      const chartLabels = [], chartValues = [];
 
-      const chartLabels = [];
-      const chartValues = [];
-      const names = getAssigneeNames();
-
-      names.forEach(name => {
+      getAssigneeNames().forEach(name => {
         const rLogs = logs.filter(l => l.assignee === name);
         const rPages = rLogs.filter(l => l.type === "Pages").reduce((s, l) => s + l.uom, 0);
         const rOther = rLogs.filter(l => l.type !== "Pages").reduce((s, l) => s + l.uom, 0);
         const rHours = rLogs.reduce((s, l) => s + l.durationHours, 0).toFixed(2);
         const rEff = rLogs.length ? Math.round(rLogs.reduce((s, l) => s + l.efficiency, 0) / rLogs.length) : 0;
-
         chartLabels.push(name);
         chartValues.push(rEff);
 
@@ -2731,32 +2054,17 @@
 
       const canvas = document.getElementById("productivityChart");
       if (canvas && typeof Chart !== "undefined") {
-        const ctx = canvas.getContext("2d");
         if (chartInstance) chartInstance.destroy();
-        chartInstance = new Chart(ctx, {
+        chartInstance = new Chart(canvas.getContext("2d"), {
           type: "bar",
-          data: {
-            labels: chartLabels,
-            datasets: [{
-              label: "Productivity Efficiency %",
-              data: chartValues,
-              backgroundColor: "#2563eb",
-              borderRadius: 6
-            }]
-          },
-          options: {
-            responsive: true,
-            scales: { y: { beginAtZero: true, max: 160 } },
-            plugins: { legend: { display: false } }
-          }
+          data: { labels: chartLabels, datasets: [{ label: "Productivity Efficiency %", data: chartValues, backgroundColor: "#2563eb", borderRadius: 6 }] },
+          options: { responsive: true, scales: { y: { beginAtZero: true, max: 160 } }, plugins: { legend: { display: false } } }
         });
       }
 
       const logBody = document.getElementById("detailedLogBody");
       logBody.innerHTML = "";
       logs.forEach(l => {
-        const st = new Date(l.startTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-        const et = new Date(l.endTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td class="excel-td text-slate-700">${l.project}</td>
@@ -2768,11 +2076,9 @@
           <td class="excel-td text-center text-slate-700 whitespace-nowrap">${l.task}</td>
           <td class="excel-td text-center text-slate-600 whitespace-nowrap">${l.dueDate || "-"}</td>
           <td class="excel-td text-center font-semibold text-slate-900 whitespace-nowrap">${l.assignee}</td>
-          <td class="excel-td text-center text-slate-600 whitespace-nowrap">${st}</td>
-          <td class="excel-td text-center text-slate-600 whitespace-nowrap">${et}</td>
-          <td class="excel-td text-center whitespace-nowrap">
-            <span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${getStatusBadgeClass(l.status)}">${l.status || "RFD"}</span>
-          </td>
+          <td class="excel-td text-center text-slate-600 whitespace-nowrap">${new Date(l.startTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</td>
+          <td class="excel-td text-center text-slate-600 whitespace-nowrap">${new Date(l.endTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</td>
+          <td class="excel-td text-center whitespace-nowrap"><span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${getStatusBadgeClass(l.status)}">${l.status || "RFD"}</span></td>
           <td class="excel-td text-right font-bold whitespace-nowrap ${l.efficiency >= 100 ? "text-emerald-600" : "text-amber-600"}">${l.efficiency}%</td>
         `;
         logBody.appendChild(tr);
@@ -2781,90 +2087,28 @@
 
     function exportReportExcel() {
       const logs = getFilteredLogsForReport();
-      const rows = [
-        ["Project Name", "Ebook_ISBN", "Title Name", "Type", "Total UOM", "Stage", "Task", "Client Due Date", "Assignee", "Start Time", "End Time", "Status", "Duration (Hrs)", "Efficiency %", "Remarks"]
-      ];
-      logs.forEach(l => {
-        rows.push([
-          l.project,
-          l.isbn,
-          l.title,
-          l.type,
-          l.uom,
-          l.stage,
-          l.task,
-          l.dueDate || "",
-          l.assignee,
-          new Date(l.startTime).toLocaleTimeString(),
-          new Date(l.endTime).toLocaleTimeString(),
-          l.status || "RFD",
-          l.durationHours,
-          `${l.efficiency}%`,
-          l.remarks
-        ]);
-      });
-      const ws = XLSX.utils.aoa_to_sheet(rows);
+      const rows = [["Project Name", "Ebook_ISBN", "Title Name", "Type", "Total UOM", "Stage", "Task", "Client Due Date", "Assignee", "Start Time", "End Time", "Status", "Duration (Hrs)", "Efficiency %", "Remarks"]];
+      logs.forEach(l => rows.push([l.project, l.isbn, l.title, l.type, l.uom, l.stage, l.task, l.dueDate || "", l.assignee, new Date(l.startTime).toLocaleTimeString(), new Date(l.endTime).toLocaleTimeString(), l.status || "RFD", l.durationHours, `${l.efficiency}%`, l.remarks]));
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Productivity_Report");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), "Productivity_Report");
       XLSX.writeFile(wb, `DT_eBook_Report_${currentReportPeriod.toUpperCase()}_${new Date().toISOString().split("T")[0]}.xlsx`);
     }
 
     function exportReportCsv() {
       const logs = getFilteredLogsForReport();
-      const headers = [
-        "Project Name",
-        "Ebook_ISBN",
-        "Title Name",
-        "Type",
-        "Total UOM",
-        "Stage",
-        "Task",
-        "Client Due Date",
-        "Assignee",
-        "Start Time",
-        "End Time",
-        "Status",
-        "Duration (Hrs)",
-        "Efficiency %",
-        "Remarks"
-      ];
-      const rows = logs.map(l => [
-        `"${l.project}"`,
-        l.isbn,
-        `"${l.title}"`,
-        `"${l.type}"`,
-        l.uom,
-        `"${l.stage}"`,
-        `"${l.task}"`,
-        l.dueDate || "",
-        l.assignee,
-        new Date(l.startTime).toLocaleTimeString(),
-        new Date(l.endTime).toLocaleTimeString(),
-        l.status || "RFD",
-        l.durationHours,
-        `${l.efficiency}%`,
-        `"${l.remarks}"`
-      ].join(","));
-
-      const csvContent = [headers.join(","), ...rows].join("\n");
-      triggerCsvDownload(csvContent, `DT_eBook_Report_${currentReportPeriod.toUpperCase()}_${new Date().toISOString().split("T")[0]}.csv`);
-    }
-
-    function triggerCsvDownload(content, filename) {
-      const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
+      const headers = ["Project Name", "Ebook_ISBN", "Title Name", "Type", "Total UOM", "Stage", "Task", "Client Due Date", "Assignee", "Start Time", "End Time", "Status", "Duration (Hrs)", "Efficiency %", "Remarks"];
+      const rows = logs.map(l => [`"${l.project}"`, l.isbn, `"${l.title}"`, `"${l.type}"`, l.uom, `"${l.stage}"`, `"${l.task}"`, l.dueDate || "", l.assignee, new Date(l.startTime).toLocaleTimeString(), new Date(l.endTime).toLocaleTimeString(), l.status || "RFD", l.durationHours, `${l.efficiency}%`, `"${l.remarks}"`].join(","));
+      const blob = new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      a.download = `DT_eBook_Report_${currentReportPeriod.toUpperCase()}_${new Date().toISOString().split("T")[0]}.csv`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
       URL.revokeObjectURL(url);
     }
 
-    window.addEventListener("DOMContentLoaded", async () => {
-      await pullStateFromCloud(false);
-      const savedUser = localStorage.getItem("dt_ebook_persisted_user");
+    window.addEventListener("DOMContentLoaded", () => {
+      const savedUser = sessionStorage.getItem("dt_ebook_session_user");
       if (savedUser) {
         window.currentUser = JSON.parse(savedUser);
         initAppShell();
