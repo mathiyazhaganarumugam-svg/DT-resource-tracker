@@ -78,28 +78,21 @@ def save_json_db(new_data):
         with open(DATA_FILE, "w", encoding="utf-8") as f:
             json.dump(new_data, f, indent=2, ensure_ascii=False)
 
-# --- JSON API ENDPOINT VIA QUERY PARAMS ---
+# Handle Save/Sync requests cleanly
 params = st.query_params
-if "api" in params:
-    action = params.get("api")
-    if action == "get":
-        st.json(load_json_db())
-        st.stop()
-    elif action == "save" and "payload" in params:
-        try:
-            incoming = json.loads(params.get("payload"))
-            current = load_json_db()
-            # Merge incoming keys safely into tracker_data.json
-            for key in ["teamMembers", "projectMaster", "inventory", "activeTasks", "logs", "gsheetUrl"]:
-                if key in incoming:
-                    current[key] = incoming[key]
-            save_json_db(current)
-            st.json({"status": "ok", "updatedAt": current["updatedAt"]})
-        except Exception as e:
-            st.json({"status": "error", "message": str(e)})
-        st.stop()
+if "save_payload" in params:
+    try:
+        incoming = json.loads(params.get("save_payload"))
+        current = load_json_db()
+        for key in ["teamMembers", "projectMaster", "inventory", "activeTasks", "logs", "gsheetUrl"]:
+            if key in incoming:
+                current[key] = incoming[key]
+        save_json_db(current)
+    except Exception:
+        pass
+    st.query_params.clear()
+    st.rerun()
 
-# --- FULLSCREEN UI RENDERING ---
 st.markdown(
     """
     <style>
@@ -136,7 +129,6 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-# Inject initial JSON DB directly into HTML so first load is instant
 initial_db_json = json.dumps(load_json_db(), ensure_ascii=False)
 
 with open("index.html", "r", encoding="utf-8") as f:
