@@ -1,10 +1,10 @@
 import streamlit as st
 import streamlit.components.v1 as components
 import pandas as pd
+import psycopg2
 import json
 import os
 import re
-import threading
 import time
 
 st.set_page_config(
@@ -12,9 +12,6 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="collapsed"
 )
-
-DATA_FILE = "tracker_data.json"
-FILE_LOCK = threading.Lock()
 
 DEFAULT_DATA = {
     "updatedAt": int(time.time() * 1000),
@@ -56,23 +53,59 @@ DEFAULT_DATA = {
     "gsheetUrl": ""
 }
 
-def load_json_db():
-    with FILE_LOCK:
-        if not os.path.exists(DATA_FILE):
-            with open(DATA_FILE, "w", encoding="utf-8") as f:
-                json.dump(DEFAULT_DATA, f, indent=2, ensure_ascii=False)
-            return DEFAULT_DATA
-        try:
-            with open(DATA_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            return DEFAULT_DATA
+def get_db_connection():
+    db_url = st.secrets.get("DATABASE_URL") or os.environ.get("DATABASE_URL")
+    return psycopg2.connect(db_url)
 
-def save_json_db(new_data):
-    with FILE_LOCK:
-        new_data["updatedAt"] = int(time.time() * 1000)
-        with open(DATA_FILE, "w", encoding="utf-8") as f:
-            json.dump(new_data, f, indent=2, ensure_ascii=False)
+def init_postgres_table():
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS tracker_store (
+                    store_key TEXT PRIMARY KEY,
+                    store_val JSONB NOT NULL,
+                    updated_at BIGINT NOT NULL
+                );
+            """)
+            cur.execute("SELECT COUNT(*) FROM tracker_store;")
+            if cur.fetchone()[0] == 0:
+                now_ms = int(time.time() * 1000)
+                for k, v in DEFAULT_DATA.items():
+                    if k != "updatedAt":
+                        cur.execute(
+                            "INSERT INTO tracker_store (store_key, store_val, updated_at) VALUES (%s, %s::jsonb, %s)",
+                            (k, json.dumps(v), now_ms)
+                        )
+        conn.commit()
+
+def load_pg_db():
+    init_postgres_table()
+    db_data = dict(DEFAULT_DATA)
+    max_ts = 0
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT store_key, store_val, updated_at FROM tracker_store;")
+            for k, v, ts in cur.fetchall():
+                db_data[k] = v
+                if ts > max_ts:
+                    max_ts = ts
+    db_data["updatedAt"] = max_ts or int(time.time() * 1000)
+    return db_data
+
+def save_pg_partial(partial_dict):
+    init_postgres_table()
+    now_ms = int(time.time() * 1000)
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            for k, v in partial_dict.items():
+                if k in ["teamMembers", "projectMaster", "inventory", "activeTasks", "logs", "gsheetUrl"]:
+                    cur.execute("""
+                        INSERT INTO tracker_store (store_key, store_val, updated_at)
+                        VALUES (%s, %s::jsonb, %s)
+                        ON CONFLICT (store_key)
+                        DO UPDATE SET store_val = EXCLUDED.store_val, updated_at = EXCLUDED.updated_at;
+                    """, (k, json.dumps(v), now_ms))
+        conn.commit()
 
 def make_row_key(item):
     return "||".join([
@@ -83,7 +116,7 @@ def make_row_key(item):
         str(item.get("task", "")).strip().lower()
     ])
 
-def sync_google_sheet_server_side(sheet_url, replace_existing=True):
+def sync_google_sheet_to_pg(sheet_url, replace_existing=True):
     match = re.search(r"/spreadsheets/d/([a-zA-Z0-9-_]+)", sheet_url)
     if not match:
         raise ValueError("Invalid Google Sheet URL")
@@ -104,7 +137,7 @@ def sync_google_sheet_server_side(sheet_url, replace_existing=True):
             return str(row.iloc[fallback_idx]).strip()
         return ""
 
-    db = load_json_db()
+    db = load_pg_db()
     pm = db.get("projectMaster", {})
     default_proj = next(iter(pm.keys()), "Default Project")
     existing_map = {make_row_key(i): i for i in db.get("inventory", [])}
@@ -176,17 +209,16 @@ def sync_google_sheet_server_side(sheet_url, replace_existing=True):
         else:
             merged_map[key] = new_item
 
-    db["inventory"] = list(merged_map.values())
-    db["gsheetUrl"] = sheet_url
-    save_json_db(db)
+    save_pg_partial({
+        "inventory": list(merged_map.values()),
+        "gsheetUrl": sheet_url
+    })
 
 # --- HANDLE ACTIONS VIA QUERY PARAMS ---
 params = st.query_params
 if "gsheet_sync" in params:
     try:
-        url_to_sync = params.get("gsheet_sync")
-        rep = params.get("replace", "1") == "1"
-        sync_google_sheet_server_side(url_to_sync, rep)
+        sync_google_sheet_to_pg(params.get("gsheet_sync"), params.get("replace", "1") == "1")
     except Exception as e:
         st.error(f"Google Sheet Sync Error: {e}")
     st.query_params.clear()
@@ -195,13 +227,9 @@ if "gsheet_sync" in params:
 if "save_payload" in params:
     try:
         incoming = json.loads(params.get("save_payload"))
-        current = load_json_db()
-        for key in ["teamMembers", "projectMaster", "inventory", "activeTasks", "logs", "gsheetUrl"]:
-            if key in incoming:
-                current[key] = incoming[key]
-        save_json_db(current)
-    except Exception:
-        pass
+        save_pg_partial(incoming)
+    except Exception as e:
+        st.error(f"DB Save Error: {e}")
     st.query_params.clear()
     st.rerun()
 
@@ -237,7 +265,7 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-initial_db_json = json.dumps(load_json_db(), ensure_ascii=False)
+initial_db_json = json.dumps(load_pg_db(), ensure_ascii=False)
 with open("index.html", "r", encoding="utf-8") as f:
     html_code = f.read().replace("__INITIAL_SERVER_JSON__", initial_db_json)
 
