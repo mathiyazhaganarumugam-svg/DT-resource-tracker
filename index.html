@@ -229,7 +229,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
             <div>
               <h3 class="text-sm font-bold text-slate-900">Task Entry Sheet (Single Horizontal Row)</h3>
-              <p class="text-[11px] text-slate-500">Only projects &amp; titles with <strong>QC Current Status = YTS / Yet to Start</strong> are shown here, sorted by earliest <strong>Client Due Date</strong>.</p>
+              <p class="text-[11px] text-slate-500">Selecting <strong>All Task</strong> removes the title from Workspace; selecting any specific task hides <strong>All Task</strong> and already-taken tasks, showing only remaining tasks.</p>
             </div>
             <div class="flex items-center gap-2">
               <span class="text-xs text-slate-500">1-Shift Target: <strong id="infoTargetInline" class="text-slate-800">-</strong></span>
@@ -958,6 +958,7 @@
       return (taskName || "").trim().toLowerCase() === "all task";
     }
 
+    // Check which tasks are already running or completed for a given Project + ISBN + Title
     function getTitleTaskLockState(project, isbn, title) {
       const takenTasks = new Set();
       let allTaskLocked = false;
@@ -965,6 +966,7 @@
       const iNorm = (isbn || "").trim().toLowerCase();
       const tNorm = (title || "").trim().toLowerCase();
 
+      // 1. Check currently running active tasks
       Object.values(getActiveTasks()).forEach(t => {
         if ((t.project || "").trim().toLowerCase() === pNorm &&
             (t.isbn || "").trim().toLowerCase() === iNorm &&
@@ -974,6 +976,7 @@
         }
       });
 
+      // 2. Check all inventory rows for this title
       getInventory().forEach(item => {
         if ((item.project || "").trim().toLowerCase() === pNorm &&
             (item.isbn || "").trim().toLowerCase() === iNorm &&
@@ -985,45 +988,76 @@
         }
       });
 
+      // 3. Also check completed logs for this title
+      getLogs().forEach(l => {
+        if ((l.project || "").trim().toLowerCase() === pNorm &&
+            (l.isbn || "").trim().toLowerCase() === iNorm &&
+            (l.title || "").trim().toLowerCase() === tNorm && l.task) {
+          if (isAllTaskName(l.task)) allTaskLocked = true;
+          else takenTasks.add(l.task.trim().toLowerCase());
+        }
+      });
+
       return { allTaskLocked, takenTasks };
     }
 
-    function isTitleEligibleForWorkspace(item) {
-      if (!isYtsStatus(item.status)) return false;
-      const state = getTitleTaskLockState(item.project, item.isbn, item.title);
-      if (state.allTaskLocked) return false;
+    // Compute remaining available tasks for a title
+    function getRemainingTasksForTitle(project, isbn, title) {
+      const lockState = getTitleTaskLockState(project, isbn, title);
+      // Rule 1: If "All Task" was selected, NO tasks remain (title disappears from Workspace)
+      if (lockState.allTaskLocked) return [];
+
       const pm = getProjectMaster();
-      const matchedKey = Object.keys(pm).find(k => k.trim().toLowerCase() === (item.project || "").trim().toLowerCase());
-      const allProjectTasks = (matchedKey && pm[matchedKey].tasks) ? pm[matchedKey].tasks : ["All Task", "Pagination"];
-      const available = allProjectTasks.filter(t => isAllTaskName(t) ? state.takenTasks.size === 0 : !state.takenTasks.has(t.trim().toLowerCase()));
-      return available.length > 0;
+      const matchedKey = Object.keys(pm).find(k => k.trim().toLowerCase() === (project || "").trim().toLowerCase());
+      const allProjectTasks = (matchedKey && pm[matchedKey].tasks) ? [...pm[matchedKey].tasks] : ["All Task", "Pagination"];
+
+      // Rule 2: If any specific task was selected, exclude BOTH "All Task" AND all already-taken tasks
+      if (lockState.takenTasks.size > 0) {
+        return allProjectTasks.filter(t => !isAllTaskName(t) && !lockState.takenTasks.has(t.trim().toLowerCase()));
+      }
+
+      // If no tasks have been taken yet, return all tasks including "All Task"
+      return allProjectTasks;
     }
 
-    function populateTaskDropdownForProject(projectName, selectElementId, selectedTaskValue, lockState) {
-      const pm = getProjectMaster();
+    // A title stays in Workspace as long as "All Task" was NOT selected AND at least 1 remaining task exists
+    function isTitleEligibleForWorkspace(item) {
+      const remaining = getRemainingTasksForTitle(item.project, item.isbn, item.title);
+      return remaining.length > 0;
+    }
+
+    function populateTaskDropdownForProject(projectName, selectElementId, selectedTaskValue, lockState, isbn, title) {
       const el = document.getElementById(selectElementId);
       el.innerHTML = "";
-      const matchedKey = Object.keys(pm).find(k => k.trim().toLowerCase() === (projectName || "").trim().toLowerCase());
-      let tasks = (matchedKey && pm[matchedKey].tasks) ? [...pm[matchedKey].tasks] : ["All Task", "Pagination"];
+      let tasks = [];
 
-      if (selectedTaskValue && !tasks.includes(selectedTaskValue)) tasks.unshift(selectedTaskValue);
-      if (lockState) {
-        if (lockState.allTaskLocked) tasks = [];
-        else if (lockState.takenTasks && lockState.takenTasks.size > 0) {
-          tasks = tasks.filter(t => !isAllTaskName(t) && !lockState.takenTasks.has(t.trim().toLowerCase()));
-        }
+      if (isbn !== undefined && title !== undefined) {
+        tasks = getRemainingTasksForTitle(projectName, isbn, title);
+      } else {
+        const pm = getProjectMaster();
+        const matchedKey = Object.keys(pm).find(k => k.trim().toLowerCase() === (projectName || "").trim().toLowerCase());
+        tasks = (matchedKey && pm[matchedKey].tasks) ? [...pm[matchedKey].tasks] : ["All Task", "Pagination"];
       }
+
+      if (selectedTaskValue && !tasks.includes(selectedTaskValue) && isbn === undefined) {
+        tasks.unshift(selectedTaskValue);
+      }
+
       if (tasks.length === 0) {
-        el.innerHTML = `<option value="">-- No Tasks Available --</option>`;
+        el.innerHTML = `<option value="">-- No Tasks Remaining --</option>`;
         return false;
       }
+
       tasks.forEach(t => {
         const opt = document.createElement("option");
         opt.value = t;
         opt.textContent = t;
         el.appendChild(opt);
       });
-      if (selectedTaskValue && tasks.includes(selectedTaskValue)) el.value = selectedTaskValue;
+
+      if (selectedTaskValue && tasks.includes(selectedTaskValue)) {
+        el.value = selectedTaskValue;
+      }
       return true;
     }
 
@@ -1209,12 +1243,12 @@
       const pm = getProjectMaster();
       const inv = getInventory();
       const allProjects = [...new Set([...Object.keys(pm), ...inv.map(i => i.project)])];
-      const ytsWorkspaceProjects = [...new Set(inv.filter(i => isTitleEligibleForWorkspace(i)).map(i => i.project))];
+      const eligibleProjects = [...new Set(inv.filter(i => isTitleEligibleForWorkspace(i)).map(i => i.project))];
 
       const selProj = document.getElementById("selProject");
       const prevVal = selProj.value;
-      selProj.innerHTML = `<option value="">-- Project (YTS Only) --</option>` + ytsWorkspaceProjects.map(p => `<option value="${p}">${p}</option>`).join("");
-      if (ytsWorkspaceProjects.includes(prevVal)) selProj.value = prevVal;
+      selProj.innerHTML = `<option value="">-- Project --</option>` + eligibleProjects.map(p => `<option value="${p}">${p}</option>`).join("");
+      if (eligibleProjects.includes(prevVal)) selProj.value = prevVal;
 
       const invProjFilter = document.getElementById("invProjectFilter");
       const prevFilter = invProjFilter.value;
@@ -1267,9 +1301,12 @@
         const tKey = (item.title || "").trim().toLowerCase();
         if (seenTitles.has(tKey)) return;
         seenTitles.add(tKey);
+
+        const remCount = getRemainingTasksForTitle(item.project, item.isbn, item.title).length;
         const opt = document.createElement("option");
         opt.value = item.id;
-        opt.textContent = item.dueDate ? `${item.title} [Due: ${item.dueDate}]` : item.title;
+        const dueLabel = item.dueDate ? `Due: ${item.dueDate}` : "";
+        opt.textContent = dueLabel ? `${item.title} [${dueLabel} • ${remCount} tasks left]` : `${item.title} [${remCount} tasks left]`;
         selTitle.appendChild(opt);
       });
     }
@@ -1290,15 +1327,15 @@
       document.getElementById("inpTotalUom").value = item.uom;
       document.getElementById("selStage").value = item.stage || "Alpha";
 
-      const lockState = getTitleTaskLockState(item.project, item.isbn, item.title);
-      const preferredTask = (!lockState.allTaskLocked && !lockState.takenTasks.has((item.task || "").trim().toLowerCase())) ? item.task : null;
-      const hasAvailable = populateTaskDropdownForProject(item.project, "selTaskType", preferredTask, lockState);
+      const remaining = getRemainingTasksForTitle(item.project, item.isbn, item.title);
+      const preferredTask = remaining.includes(item.task) ? item.task : (remaining[0] || null);
+      const hasAvailable = populateTaskDropdownForProject(item.project, "selTaskType", preferredTask, null, item.isbn, item.title);
 
       document.getElementById("inpDueDate").value = item.dueDate || "";
       document.getElementById("infoTargetInline").textContent = `${item.target} / shift`;
 
       const selStatus = document.getElementById("selStatus");
-      const currentStatus = item.status || "YTS";
+      const currentStatus = isYtsStatus(item.status) ? "YTS" : "R1 WIP";
       if (![...selStatus.options].some(o => o.value === currentStatus)) {
         selStatus.innerHTML += `<option value="${currentStatus}">${currentStatus}</option>`;
       }
@@ -1332,6 +1369,11 @@
       if (lockState.allTaskLocked || lockState.takenTasks.has(chosenTask.trim().toLowerCase())) {
         alert(`Task "${chosenTask}" is already locked or taken.`);
         window.refreshAllViews();
+        return;
+      }
+      if (isAllTaskName(chosenTask) && lockState.takenTasks.size > 0) {
+        alert(`Individual tasks are already started/completed for this title, so "All Task" cannot be chosen.`);
+        onTitleItemChange();
         return;
       }
 
@@ -1671,11 +1713,10 @@
       if (idx === -1) return;
 
       const item = inv[idx];
-      if (!confirm(`Reset "${item.title}" (${item.isbn}) back to YTS?\n\nThis will clear Assignee (${item.assignee || "None"}), Start/End timestamps, any active timer, and remove its accidental log entry.`)) {
+      if (!confirm(`Reset "${item.title}" (${item.isbn} - Task: ${item.task}) back to YTS?\n\nThis will clear Assignee (${item.assignee || "None"}), Start/End timestamps, any active timer, and remove its accidental log entry.`)) {
         return;
       }
 
-      // 1. Clear any active running task matching this invId or assignee
       const activeTasks = getActiveTasks();
       Object.keys(activeTasks).forEach(resName => {
         const at = activeTasks[resName];
@@ -1684,18 +1725,28 @@
         }
       });
 
-      // 2. Remove accidental audit log entry if it was completed by mistake
       const logs = getLogs().filter(l => {
         if (l.invId && l.invId === invId) return false;
         if (l.isbn === item.isbn && l.title === item.title && l.task === item.task && l.assignee === item.assignee) return false;
         return true;
       });
 
-      // 3. Reset inventory row back to clean YTS
-      inv[idx].status = "YTS";
-      inv[idx].assignee = "";
-      inv[idx].startTime = "";
-      inv[idx].endTime = "";
+      // If this row was an extra spawned task row for the same title, remove the extra row if a base YTS row already exists
+      const hasOtherBaseRow = inv.some((other, oIdx) =>
+        oIdx !== idx &&
+        other.project === item.project &&
+        other.isbn === item.isbn &&
+        other.title === item.title
+      );
+
+      if (hasOtherBaseRow && invId.startsWith("INV-TASK-")) {
+        inv.splice(idx, 1);
+      } else {
+        inv[idx].status = "YTS";
+        inv[idx].assignee = "";
+        inv[idx].startTime = "";
+        inv[idx].endTime = "";
+      }
 
       const cleanInv = sortInventoryByWorkflowAndDueDate(deduplicateInventoryList(inv));
       await commitToServerJson({ inventory: cleanInv, activeTasks: activeTasks, logs: logs });
