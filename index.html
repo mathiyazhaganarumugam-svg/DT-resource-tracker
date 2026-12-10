@@ -738,16 +738,6 @@
   <script>
     // Injected from Python Server tracker_data.json on load
     let CENTRAL_DB = __INITIAL_SERVER_JSON__;
-    let isSavingToServer = false;
-    let lastKnownUpdatedAt = CENTRAL_DB.updatedAt || 0;
-
-    function getParentApiBase() {
-      try {
-        return window.parent.location.origin + window.parent.location.pathname;
-      } catch (e) {
-        return window.location.origin + window.location.pathname;
-      }
-    }
 
     function updateSyncStatusUI(text, ok) {
       const ind = document.getElementById("cloudStatusIndicator");
@@ -757,81 +747,40 @@
       }
     }
 
-    // Save specific section(s) directly to tracker_data.json on Python server
+    // Save directly via top-level Streamlit URL query parameter (Works 100% on Streamlit Cloud)
     async function commitToServerJson(partialUpdate) {
       Object.assign(CENTRAL_DB, partialUpdate);
-      isSavingToServer = true;
+      CENTRAL_DB.updatedAt = Date.now();
       updateSyncStatusUI("&#9679; Saving to JSON...", true);
+
       try {
-        const base = getParentApiBase();
-        const url = `${base}?api=save&payload=${encodeURIComponent(JSON.stringify(partialUpdate))}&_t=${Date.now()}`;
-        const resp = await fetch(url);
-        const text = await resp.text();
-        // Extract JSON block from Streamlit response
-        const match = text.match(/\{[\s\S]*"updatedAt"\s*:\s*(\d+)[\s\S]*\}/);
-        if (match && match[1]) {
-          lastKnownUpdatedAt = parseInt(match[1], 10);
-          CENTRAL_DB.updatedAt = lastKnownUpdatedAt;
-        } else {
-          lastKnownUpdatedAt = Date.now();
+        if (window.currentUser) {
+          localStorage.setItem("dt_ebook_cloud_user", JSON.stringify(window.currentUser));
         }
-        updateSyncStatusUI(`&#9679; JSON Synced (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })})`, true);
+        const targetWin = window.top || window.parent || window;
+        const baseUrl = targetWin.location.origin + targetWin.location.pathname;
+        const encoded = encodeURIComponent(JSON.stringify(partialUpdate));
+        targetWin.location.href = `${baseUrl}?save_payload=${encoded}`;
         return true;
       } catch (e) {
-        console.error("JSON Save Error:", e);
-        updateSyncStatusUI("&#9679; Sync Retrying...", false);
+        console.error("Save redirect error:", e);
         return false;
-      } finally {
-        isSavingToServer = false;
       }
     }
 
-    // Pull latest tracker_data.json from Python server
+    // Reload page to pull latest tracker_data.json from server
     async function pullFromServerJson(forceRefreshUI = false) {
-      if (isSavingToServer) return false;
-      try {
-        const base = getParentApiBase();
-        const resp = await fetch(`${base}?api=get&_t=${Date.now()}`);
-        const htmlText = await resp.text();
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(htmlText, "text/html");
-        const jsonPre = doc.querySelector('[data-testid="stJson"]') || doc.body;
-        const rawText = jsonPre.textContent || "";
-        const startIdx = rawText.indexOf("{");
-        const endIdx = rawText.lastIndexOf("}");
-        if (startIdx !== -1 && endIdx !== -1) {
-          const parsed = JSON.parse(rawText.slice(startIdx, endIdx + 1));
-          if (parsed && parsed.updatedAt && parsed.updatedAt > lastKnownUpdatedAt) {
-            lastKnownUpdatedAt = parsed.updatedAt;
-            CENTRAL_DB = parsed;
-            if (window.currentUser && Array.isArray(CENTRAL_DB.teamMembers)) {
-              const updatedSelf = CENTRAL_DB.teamMembers.find(m => m.id === window.currentUser.id);
-              if (updatedSelf) {
-                window.currentUser.name = updatedSelf.name;
-                window.currentUser.role = updatedSelf.role;
-                window.currentUser.pin = updatedSelf.pin;
-                window.currentUser.isAdmin = updatedSelf.isAdmin;
-                document.getElementById("currentUserName").textContent = updatedSelf.name;
-                document.getElementById("currentUserRole").textContent = updatedSelf.role;
-              }
-            }
-            if (forceRefreshUI && window.currentUser) {
-              window.refreshAllViews(true);
-            }
-          }
-          updateSyncStatusUI(`&#9679; JSON Live (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`, true);
-          return true;
-        }
-      } catch (e) {
-        // Silent background retry
+      if (!forceRefreshUI) return false;
+      if (window.currentUser) {
+        localStorage.setItem("dt_ebook_cloud_user", JSON.stringify(window.currentUser));
       }
-      return false;
+      const targetWin = window.top || window.parent || window;
+      targetWin.location.reload();
+      return true;
     }
 
     async function manualJsonPull() {
-      lastKnownUpdatedAt = 0;
-      const ok = await pullFromServerJson(true);
-      if (ok) alert("Synced latest data from tracker_data.json!");
+      await pullFromServerJson(true);
     }
 
     function downloadTrackerJsonFile() {
@@ -928,8 +877,6 @@
       return window.currentUser && (window.currentUser.isAdmin === true || window.currentUser.key === "ADMIN");
     }
 
-    // Poll tracker_data.json every 3 seconds so Admin & Resources see live updates immediately
-    let pollCounter = 0;
     setInterval(() => {
       const clockEl = document.getElementById("liveClock");
       if (clockEl) clockEl.textContent = new Date().toLocaleTimeString();
@@ -937,56 +884,39 @@
       if (window.currentUser) {
         updateLiveTimerDisplay();
         renderOccupancyTable();
-        pollCounter++;
-        if (pollCounter >= 3 && !isSavingToServer) {
-          pollCounter = 0;
-          pullFromServerJson(true);
-        }
       }
     }, 1000);
 
-    async function handleLogin(e) {
+    function handleLogin(e) {
       if (e) e.preventDefault();
       const uid = document.getElementById("loginUser").value.trim().toUpperCase();
       const pin = document.getElementById("loginPass").value.trim();
       const errEl = document.getElementById("loginError");
-      const btn = document.getElementById("btnLoginSubmit");
 
-      btn.disabled = true;
-      btn.textContent = "Loading JSON DB...";
+      const members = getTeamMembers();
+      const matched = members.find(m =>
+        m.name.trim().toUpperCase() === uid ||
+        m.id.trim().toUpperCase() === uid ||
+        (uid === "ADMIN" && m.isAdmin)
+      );
 
-      try {
-        lastKnownUpdatedAt = 0;
-        await pullFromServerJson(false);
-
-        const members = getTeamMembers();
-        const matched = members.find(m =>
-          m.name.trim().toUpperCase() === uid ||
-          m.id.trim().toUpperCase() === uid ||
-          (uid === "ADMIN" && m.isAdmin)
-        );
-
-        if (!matched || matched.pin !== pin) {
-          errEl.textContent = "Invalid Assignee Name/ID or PIN. Please check your credentials.";
-          errEl.classList.remove("hidden");
-          return;
-        }
-
-        errEl.classList.add("hidden");
-        window.currentUser = {
-          id: matched.id,
-          key: matched.isAdmin ? "ADMIN" : matched.id,
-          name: matched.name,
-          role: matched.role,
-          pin: matched.pin,
-          isAdmin: matched.isAdmin
-        };
-        sessionStorage.setItem("dt_ebook_session_user", JSON.stringify(window.currentUser));
-        initAppShell();
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Sign In to Workspace";
+      if (!matched || matched.pin !== pin) {
+        errEl.textContent = "Invalid Assignee Name/ID or PIN. Please check your credentials.";
+        errEl.classList.remove("hidden");
+        return;
       }
+
+      errEl.classList.add("hidden");
+      window.currentUser = {
+        id: matched.id,
+        key: matched.isAdmin ? "ADMIN" : matched.id,
+        name: matched.name,
+        role: matched.role,
+        pin: matched.pin,
+        isAdmin: matched.isAdmin
+      };
+      localStorage.setItem("dt_ebook_cloud_user", JSON.stringify(window.currentUser));
+      initAppShell();
     }
 
     function openLogoutConfirm() {
@@ -998,7 +928,7 @@
     function confirmLogoutYes() {
       closeLogoutConfirm();
       window.currentUser = null;
-      sessionStorage.removeItem("dt_ebook_session_user");
+      localStorage.removeItem("dt_ebook_cloud_user");
       document.getElementById("appShell").classList.add("hidden");
       document.getElementById("loginScreen").classList.remove("hidden");
     }
@@ -1110,6 +1040,14 @@
     }
 
     function initAppShell() {
+      // Refresh user role/name from latest CENTRAL_DB in case Admin updated it
+      const freshMember = getTeamMembers().find(m => m.id === window.currentUser.id);
+      if (freshMember) {
+        window.currentUser.name = freshMember.name;
+        window.currentUser.role = freshMember.role;
+        window.currentUser.isAdmin = freshMember.isAdmin;
+      }
+
       document.getElementById("loginScreen").classList.add("hidden");
       document.getElementById("appShell").classList.remove("hidden");
       document.getElementById("currentUserName").textContent = window.currentUser.name;
@@ -1414,7 +1352,6 @@
 
       const cleanInv = sortInventoryByWorkflowAndDueDate(deduplicateInventoryList(inv));
       await commitToServerJson({ inventory: cleanInv, activeTasks: activeTasks });
-      window.refreshAllViews();
     }
 
     function checkRunningTaskUI() {
@@ -1511,11 +1448,6 @@
       delete activeTasks[assignee];
       const cleanInv = sortInventoryByWorkflowAndDueDate(deduplicateInventoryList(inv));
       await commitToServerJson({ logs: logs, inventory: cleanInv, activeTasks: activeTasks });
-
-      document.getElementById("completedRemarksInput").value = "";
-      document.getElementById("inpTotalUom").value = "";
-      document.getElementById("inpDueDate").value = "";
-      window.refreshAllViews();
     }
 
     function renderOccupancyTable() {
@@ -1641,36 +1573,27 @@
       btn.disabled = true;
       btn.textContent = "Saving...";
 
-      try {
-        const members = getTeamMembers();
-        const activeTasks = getActiveTasks();
-        if (editId) {
-          const idx = members.findIndex(m => m.id === editId);
-          if (idx !== -1) {
-            const oldName = members[idx].name;
-            Object.assign(members[idx], { name: newName, role: newRole, isAdmin: isAdm, pin: newPin });
-            if (oldName !== newName && activeTasks[oldName]) {
-              activeTasks[newName] = activeTasks[oldName];
-              delete activeTasks[oldName];
-            }
-            if (window.currentUser && window.currentUser.id === editId) {
-              Object.assign(window.currentUser, { name: newName, role: newRole, pin: newPin });
-              document.getElementById("currentUserName").textContent = newName;
-              document.getElementById("currentUserRole").textContent = newRole;
-            }
+      const members = getTeamMembers();
+      const activeTasks = getActiveTasks();
+      if (editId) {
+        const idx = members.findIndex(m => m.id === editId);
+        if (idx !== -1) {
+          const oldName = members[idx].name;
+          Object.assign(members[idx], { name: newName, role: newRole, isAdmin: isAdm, pin: newPin });
+          if (oldName !== newName && activeTasks[oldName]) {
+            activeTasks[newName] = activeTasks[oldName];
+            delete activeTasks[oldName];
           }
-        } else {
-          members.push({ id: "TM-" + Date.now(), name: newName, role: newRole, pin: newPin, isAdmin: isAdm });
+          if (window.currentUser && window.currentUser.id === editId) {
+            Object.assign(window.currentUser, { name: newName, role: newRole, pin: newPin });
+            localStorage.setItem("dt_ebook_cloud_user", JSON.stringify(window.currentUser));
+          }
         }
-
-        await commitToServerJson({ teamMembers: members, activeTasks: activeTasks });
-        closeTeamMemberModal();
-        window.refreshAllViews();
-        alert(`Saved "${newName}" (${newRole}) to tracker_data.json! It will now reflect on all Resource logins.`);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Save to JSON DB";
+      } else {
+        members.push({ id: "TM-" + Date.now(), name: newName, role: newRole, pin: newPin, isAdmin: isAdm });
       }
+
+      await commitToServerJson({ teamMembers: members, activeTasks: activeTasks });
     }
 
     async function deleteTeamMember(memberId) {
@@ -1680,7 +1603,6 @@
       if (!target || target.isAdmin) return;
       if (!confirm(`Remove "${target.name}" (${target.role}) from the team list?`)) return;
       await saveTeamMembers(members.filter(m => m.id !== memberId));
-      window.refreshAllViews();
     }
 
     function normalizeDateString(rawDate) {
@@ -1826,8 +1748,6 @@
       const removed = current.length - cleaned.length;
       if (removed === 0) return alert("No duplicate rows found!");
       await saveInventory(cleaned);
-      window.refreshAllViews();
-      alert(`Cleaned ${removed} duplicate rows!`);
     }
 
     async function handleGoogleSheetImport(e) {
@@ -1840,17 +1760,11 @@
       btn.disabled = true; btn.textContent = "Fetching...";
       statusEl.classList.add("hidden");
       try {
-        const res = await fetchAndProcessGoogleSheet(url, replaceExisting);
-        document.getElementById("gsheetLinkedBanner").classList.remove("hidden");
-        document.getElementById("gsheetUrlDisplay").textContent = url;
-        toggleGoogleSheetModal(false);
-        window.refreshAllViews();
-        alert(`Google Sheet Synced to tracker_data.json!\n• New: ${res.addedCount}\n• Updated: ${res.updatedCount}`);
+        await fetchAndProcessGoogleSheet(url, replaceExisting);
       } catch (err) {
         statusEl.textContent = err.message;
         statusEl.className = "text-xs p-2.5 rounded-lg bg-red-50 text-red-700 border border-red-200";
         statusEl.classList.remove("hidden");
-      } finally {
         btn.disabled = false; btn.textContent = "Fetch & Save to JSON";
       }
     }
@@ -1859,9 +1773,7 @@
       if (!isAdmin()) return;
       if (!CENTRAL_DB.gsheetUrl) return toggleGoogleSheetModal(true);
       try {
-        const res = await fetchAndProcessGoogleSheet(CENTRAL_DB.gsheetUrl, true);
-        window.refreshAllViews();
-        alert(`Google Sheet Synced to tracker_data.json!\n• New: ${res.addedCount}\n• Updated: ${res.updatedCount}`);
+        await fetchAndProcessGoogleSheet(CENTRAL_DB.gsheetUrl, true);
       } catch (err) { alert(err.message); }
     }
 
@@ -1872,7 +1784,6 @@
       if (idx !== -1) {
         inv[idx].status = newStatus;
         await saveInventory(inv);
-        window.refreshAllViews();
       }
     }
 
@@ -1978,16 +1889,9 @@
 
       const btn = document.getElementById("btnSaveProjectMaster");
       btn.disabled = true; btn.textContent = "Saving...";
-      try {
-        const pm = getProjectMaster();
-        pm[name] = { target, tasks };
-        await saveProjectMaster(pm);
-        toggleProjectModal(false);
-        window.refreshAllViews();
-        alert(`Saved "${name}" to tracker_data.json! All Resources can now see it.`);
-      } finally {
-        btn.disabled = false; btn.textContent = "Save to JSON DB";
-      }
+      const pm = getProjectMaster();
+      pm[name] = { target, tasks };
+      await saveProjectMaster(pm);
     }
 
     function setReportPeriod(period) {
@@ -2108,7 +2012,7 @@
     }
 
     window.addEventListener("DOMContentLoaded", () => {
-      const savedUser = sessionStorage.getItem("dt_ebook_session_user");
+      const savedUser = localStorage.getItem("dt_ebook_cloud_user");
       if (savedUser) {
         window.currentUser = JSON.parse(savedUser);
         initAppShell();
