@@ -737,6 +737,12 @@
 
   <!-- ==================== CENTRAL NEON POSTGRES SYNC ENGINE ==================== -->
   <script>
+    // Immediately prevent login screen flash on Streamlit rerun if user is already signed in
+    if (localStorage.getItem("dt_ebook_cloud_user")) {
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("appShell").classList.remove("hidden");
+    }
+
     let CENTRAL_DB = __INITIAL_SERVER_JSON__;
 
     function updateSyncStatusUI(text, ok) {
@@ -937,6 +943,7 @@
       closeLogoutConfirm();
       window.currentUser = null;
       localStorage.removeItem("dt_ebook_cloud_user");
+      localStorage.removeItem("dt_ebook_active_tab");
       document.getElementById("appShell").classList.add("hidden");
       document.getElementById("loginScreen").classList.remove("hidden");
     }
@@ -958,7 +965,6 @@
       return (taskName || "").trim().toLowerCase() === "all task";
     }
 
-    // Check which tasks are already running or completed for a given Project + ISBN + Title
     function getTitleTaskLockState(project, isbn, title) {
       const takenTasks = new Set();
       let allTaskLocked = false;
@@ -966,7 +972,6 @@
       const iNorm = (isbn || "").trim().toLowerCase();
       const tNorm = (title || "").trim().toLowerCase();
 
-      // 1. Check currently running active tasks
       Object.values(getActiveTasks()).forEach(t => {
         if ((t.project || "").trim().toLowerCase() === pNorm &&
             (t.isbn || "").trim().toLowerCase() === iNorm &&
@@ -976,7 +981,6 @@
         }
       });
 
-      // 2. Check all inventory rows for this title
       getInventory().forEach(item => {
         if ((item.project || "").trim().toLowerCase() === pNorm &&
             (item.isbn || "").trim().toLowerCase() === iNorm &&
@@ -988,7 +992,6 @@
         }
       });
 
-      // 3. Also check completed logs for this title
       getLogs().forEach(l => {
         if ((l.project || "").trim().toLowerCase() === pNorm &&
             (l.isbn || "").trim().toLowerCase() === iNorm &&
@@ -1001,26 +1004,20 @@
       return { allTaskLocked, takenTasks };
     }
 
-    // Compute remaining available tasks for a title
     function getRemainingTasksForTitle(project, isbn, title) {
       const lockState = getTitleTaskLockState(project, isbn, title);
-      // Rule 1: If "All Task" was selected, NO tasks remain (title disappears from Workspace)
       if (lockState.allTaskLocked) return [];
 
       const pm = getProjectMaster();
       const matchedKey = Object.keys(pm).find(k => k.trim().toLowerCase() === (project || "").trim().toLowerCase());
       const allProjectTasks = (matchedKey && pm[matchedKey].tasks) ? [...pm[matchedKey].tasks] : ["All Task", "Pagination"];
 
-      // Rule 2: If any specific task was selected, exclude BOTH "All Task" AND all already-taken tasks
       if (lockState.takenTasks.size > 0) {
         return allProjectTasks.filter(t => !isAllTaskName(t) && !lockState.takenTasks.has(t.trim().toLowerCase()));
       }
-
-      // If no tasks have been taken yet, return all tasks including "All Task"
       return allProjectTasks;
     }
 
-    // A title stays in Workspace as long as "All Task" was NOT selected AND at least 1 remaining task exists
     function isTitleEligibleForWorkspace(item) {
       const remaining = getRemainingTasksForTitle(item.project, item.isbn, item.title);
       return remaining.length > 0;
@@ -1114,12 +1111,19 @@
         adminOnlyTabs.forEach(id => document.getElementById(id).classList.add("hidden"));
         adminInvControls.classList.add("hidden");
         gsheetBanner.classList.add("hidden");
-        switchTab("workspace");
       }
 
       populateStaticDropdowns();
       populateDynamicTeamDropdowns();
       window.refreshAllViews();
+
+      // Restore the exact tab the user was working on before reload
+      const savedTab = localStorage.getItem("dt_ebook_active_tab");
+      if (savedTab && (isAdmin() || savedTab === "workspace" || savedTab === "inventory")) {
+        switchTab(savedTab);
+      } else {
+        switchTab("workspace");
+      }
     }
 
     function onAssigneeChange() { checkRunningTaskUI(); }
@@ -1137,6 +1141,8 @@
 
     function switchTab(tabName) {
       if (!isAdmin() && tabName !== "workspace" && tabName !== "inventory") tabName = "workspace";
+      localStorage.setItem("dt_ebook_active_tab", tabName);
+
       ["workspace", "inventory", "projects", "reports"].forEach(t => {
         document.getElementById(`tab-${t}`).classList.add("hidden");
         const btn = document.getElementById(`tabBtn-${t}`);
@@ -1731,7 +1737,6 @@
         return true;
       });
 
-      // If this row was an extra spawned task row for the same title, remove the extra row if a base YTS row already exists
       const hasOtherBaseRow = inv.some((other, oIdx) =>
         oIdx !== idx &&
         other.project === item.project &&
