@@ -214,24 +214,22 @@ def sync_google_sheet_to_pg(sheet_url, replace_existing=True):
         "gsheetUrl": sheet_url
     })
 
-# --- HANDLE ACTIONS VIA QUERY PARAMS ---
-params = st.query_params
-if "gsheet_sync" in params:
-    try:
-        sync_google_sheet_to_pg(params.get("gsheet_sync"), params.get("replace", "1") == "1")
-    except Exception as e:
-        st.error(f"Google Sheet Sync Error: {e}")
-    st.query_params.clear()
-    st.rerun()
+# --- HIDDEN STREAMLIT BRIDGE INPUT (100% SANDBOX-PROOF) ---
+if "last_bridge_cmd" not in st.session_state:
+    st.session_state.last_bridge_cmd = ""
 
-if "save_payload" in params:
+bridge_cmd = st.text_input("bridge_cmd", key="bridge_input", label_visibility="collapsed")
+if bridge_cmd and bridge_cmd != st.session_state.last_bridge_cmd:
+    st.session_state.last_bridge_cmd = bridge_cmd
     try:
-        incoming = json.loads(params.get("save_payload"))
-        save_pg_partial(incoming)
+        cmd_obj = json.loads(bridge_cmd)
+        action = cmd_obj.get("action")
+        if action == "gsheet_sync":
+            sync_google_sheet_to_pg(cmd_obj.get("url", ""), cmd_obj.get("replace", True))
+        elif action == "save_payload":
+            save_pg_partial(cmd_obj.get("data", {}))
     except Exception as e:
-        st.error(f"DB Save Error: {e}")
-    st.query_params.clear()
-    st.rerun()
+        st.toast(f"Sync error: {e}", icon="⚠️")
 
 st.markdown(
     """
@@ -250,7 +248,16 @@ st.markdown(
             height: 100dvh !important;
         }
         [data-testid="stVerticalBlock"] { gap: 0 !important; }
-        [data-testid="stElementContainer"]:first-child { display: none !important; }
+        /* Hide the Streamlit bridge text input completely */
+        [data-testid="stTextInput"] {
+            position: fixed !important;
+            top: -500px !important;
+            left: -500px !important;
+            width: 1px !important;
+            height: 1px !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
         header, footer, #MainMenu, [data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecoration"] {
             display: none !important;
         }
