@@ -677,7 +677,7 @@
       <div class="flex items-center justify-between mb-3">
         <div>
           <h3 class="text-base font-bold text-slate-900">Sync Inventory from Google Sheet Link</h3>
-          <p class="text-xs text-slate-500">Duplicate-free Upsert Sync into tracker_data.json</p>
+          <p class="text-xs text-slate-500">Fast Server-Side Sync directly into tracker_data.json</p>
         </div>
         <button type="button" onclick="toggleGoogleSheetModal(false)" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
       </div>
@@ -747,25 +747,31 @@
       }
     }
 
-    // Save directly via top-level Streamlit URL query parameter (Works 100% on Streamlit Cloud)
+    function navigateTopWithParams(queryString) {
+      if (window.currentUser) {
+        localStorage.setItem("dt_ebook_cloud_user", JSON.stringify(window.currentUser));
+      }
+      const targetWin = window.top || window.parent || window;
+      const baseUrl = targetWin.location.origin + targetWin.location.pathname;
+      const fullUrl = `${baseUrl}?${queryString}`;
+      try {
+        targetWin.location.href = fullUrl;
+      } catch (e) {
+        const a = document.createElement("a");
+        a.href = fullUrl;
+        a.target = "_top";
+        document.body.appendChild(a);
+        a.click();
+      }
+    }
+
+    // Save small/medium state changes directly via top-level Streamlit URL query parameter
     async function commitToServerJson(partialUpdate) {
       Object.assign(CENTRAL_DB, partialUpdate);
       CENTRAL_DB.updatedAt = Date.now();
       updateSyncStatusUI("&#9679; Saving to JSON...", true);
-
-      try {
-        if (window.currentUser) {
-          localStorage.setItem("dt_ebook_cloud_user", JSON.stringify(window.currentUser));
-        }
-        const targetWin = window.top || window.parent || window;
-        const baseUrl = targetWin.location.origin + targetWin.location.pathname;
-        const encoded = encodeURIComponent(JSON.stringify(partialUpdate));
-        targetWin.location.href = `${baseUrl}?save_payload=${encoded}`;
-        return true;
-      } catch (e) {
-        console.error("Save redirect error:", e);
-        return false;
-      }
+      navigateTopWithParams(`save_payload=${encodeURIComponent(JSON.stringify(partialUpdate))}`);
+      return true;
     }
 
     // Reload page to pull latest tracker_data.json from server
@@ -1040,7 +1046,6 @@
     }
 
     function initAppShell() {
-      // Refresh user role/name from latest CENTRAL_DB in case Admin updated it
       const freshMember = getTeamMembers().find(m => m.id === window.currentUser.id);
       if (freshMember) {
         window.currentUser.name = freshMember.name;
@@ -1605,140 +1610,31 @@
       await saveTeamMembers(members.filter(m => m.id !== memberId));
     }
 
-    function normalizeDateString(rawDate) {
-      if (rawDate === null || rawDate === undefined || rawDate === "") return "";
-      if (typeof rawDate === "number" && rawDate > 20000) {
-        const dateObj = new Date(Math.floor(rawDate - 25569) * 86400 * 1000);
-        if (!isNaN(dateObj.getTime())) return dateObj.toISOString().split("T")[0];
-      }
-      const s = String(rawDate).trim();
-      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-      const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-      if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
-      const d = new Date(s);
-      return !isNaN(d.getTime()) ? d.toISOString().split("T")[0] : s;
-    }
-
-    function mapRowsToInventory(rows2D, sourcePrefix) {
-      if (!rows2D || rows2D.length < 2) return [];
-      const headers = rows2D[0].map(h => String(h || "").toLowerCase().trim());
-      const findCol = (keywords) => headers.findIndex(h => keywords.some(k => h.includes(k)));
-      const idxProj = findCol(["project"]);
-      const idxIsbn = findCol(["isbn"]);
-      const idxTitle = findCol(["title"]);
-      const idxType = findCol(["type"]);
-      const idxUom = findCol(["uom", "pages", "count"]);
-      const idxStage = findCol(["stage"]);
-      const idxTask = findCol(["task"]);
-      const idxDue = findCol(["client due", "due date", "due"]);
-      const idxR1TestedBy = findCol(["r1 tested by", "r1 tested", "tested by", "assignee"]);
-      let idxStatus = findCol(["qc current status", "qc status", "current status"]);
-      if (idxStatus === -1) idxStatus = findCol(["status"]);
-
-      const pm = getProjectMaster();
-      const defaultProj = Object.keys(pm)[0] || "P16335375_Haremi Ltd : Haremi_FL_ePub_Remediation";
-      const seenSheetKeys = new Set();
-      const mapped = [];
-
-      for (let i = 1; i < rows2D.length; i++) {
-        const cols = rows2D[i];
-        if (!cols || cols.length === 0) continue;
-        const proj = (idxProj !== -1 && cols[idxProj]) ? String(cols[idxProj]).trim() : (cols[0] ? String(cols[0]).trim() : defaultProj);
-        const isbn = (idxIsbn !== -1 && cols[idxIsbn]) ? String(cols[idxIsbn]).trim() : (cols[1] ? String(cols[1]).trim() : "");
-        const title = (idxTitle !== -1 && cols[idxTitle]) ? String(cols[idxTitle]).trim() : (cols[2] ? String(cols[2]).trim() : "");
-        if (!isbn && !title) continue;
-
-        const matchedKey = Object.keys(pm).find(k => k.trim().toLowerCase() === proj.toLowerCase());
-        const targetVal = (matchedKey && pm[matchedKey].target) ? pm[matchedKey].target : 100;
-        const defTask = (matchedKey && pm[matchedKey].tasks && pm[matchedKey].tasks.length) ? pm[matchedKey].tasks[0] : "All Task";
-        const rowObj = {
-          id: `${sourcePrefix}-${Date.now()}-${i}`,
-          project: matchedKey || proj || defaultProj,
-          isbn: isbn || "ISBN-NA",
-          title: title || "Untitled",
-          type: (idxType !== -1 && cols[idxType]) ? String(cols[idxType]).trim() : (cols[3] ? String(cols[3]).trim() : "Pages"),
-          uom: parseInt((idxUom !== -1) ? cols[idxUom] : (cols[4] || 50), 10) || 50,
-          stage: (idxStage !== -1 && cols[idxStage]) ? String(cols[idxStage]).trim() : (cols[5] ? String(cols[5]).trim() : "Alpha"),
-          task: (idxTask !== -1 && cols[idxTask]) ? String(cols[idxTask]).trim() : (cols[6] ? String(cols[6]).trim() : defTask),
-          dueDate: normalizeDateString((idxDue !== -1) ? cols[idxDue] : (cols[7] || "")),
-          assignee: (idxR1TestedBy !== -1 && cols[idxR1TestedBy]) ? String(cols[idxR1TestedBy]).trim() : "",
-          startTime: "", endTime: "", target: targetVal,
-          status: String((idxStatus !== -1) ? cols[idxStatus] : (cols[11] || "YTS")).trim() || "YTS"
-        };
-        const key = makeRowKey(rowObj);
-        if (!seenSheetKeys.has(key)) {
-          seenSheetKeys.add(key);
-          mapped.push(rowObj);
-        }
-      }
-      return mapped;
-    }
-
+    // ==================== FAST SERVER-SIDE GOOGLE SHEET SYNC ====================
     function toggleGoogleSheetModal(show) {
       if (!isAdmin()) return;
       document.getElementById("googleSheetModal").classList.toggle("hidden", !show);
       document.getElementById("gsheetStatusMsg").classList.add("hidden");
     }
 
-    function extractGoogleSheetCsvUrl(rawUrl) {
-      const match = rawUrl.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
-      if (!match) return null;
-      const gidMatch = rawUrl.match(/gid=([0-9]+)/);
-      return `https://docs.google.com/spreadsheets/d/${match[1]}/export?format=csv${gidMatch ? `&gid=${gidMatch[1]}` : ""}`;
+    async function handleGoogleSheetImport(e) {
+      e.preventDefault();
+      if (!isAdmin()) return;
+      const url = document.getElementById("gsheetUrlInput").value.trim();
+      const replaceExisting = document.getElementById("gsheetReplaceExisting").checked ? "1" : "0";
+      const btn = document.getElementById("btnFetchGsheet");
+      btn.disabled = true;
+      btn.textContent = "Syncing via Server...";
+      updateSyncStatusUI("&#9679; Syncing Google Sheet...", true);
+
+      navigateTopWithParams(`gsheet_sync=${encodeURIComponent(url)}&replace=${replaceExisting}`);
     }
 
-    async function fetchAndProcessGoogleSheet(url, replaceExisting) {
-      const csvUrl = extractGoogleSheetCsvUrl(url);
-      if (!csvUrl) throw new Error("Invalid Google Sheet URL.");
-      const resp = await fetch(`${csvUrl}&_t=${Date.now()}`);
-      if (!resp.ok) throw new Error("Unable to fetch Google Sheet. Set Share access to 'Anyone with the link'.");
-      const csvText = await resp.text();
-      if (csvText.trim().startsWith("<!DOCTYPE html>")) throw new Error("Google Sheet is restricted.");
-
-      const workbook = XLSX.read(csvText, { type: "string" });
-      const rows2D = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1, defval: "" });
-      const importedRows = mapRowsToInventory(rows2D, "INV-GS");
-
-      const currentInv = deduplicateInventoryList(getInventory());
-      const existingMap = new Map();
-      currentInv.forEach(item => existingMap.set(makeRowKey(item), item));
-
-      let addedCount = 0, updatedCount = 0;
-      const mergedMap = new Map();
-      if (!replaceExisting) {
-        currentInv.forEach(item => mergedMap.set(makeRowKey(item), item));
-      } else {
-        currentInv.forEach(item => {
-          const st = (item.status || "").trim().toLowerCase();
-          if (st === "r1 wip" || st === "in progress" || item.startTime) mergedMap.set(makeRowKey(item), item);
-        });
-      }
-
-      importedRows.forEach(sheetRow => {
-        const key = makeRowKey(sheetRow);
-        if (existingMap.has(key)) {
-          const prev = existingMap.get(key);
-          const prevSt = (prev.status || "").trim().toLowerCase();
-          const isLocallyTracked = prevSt === "r1 wip" || prevSt === "in progress" || Boolean(prev.startTime);
-          mergedMap.set(key, {
-            ...prev,
-            type: sheetRow.type || prev.type,
-            uom: sheetRow.uom || prev.uom,
-            dueDate: sheetRow.dueDate || prev.dueDate,
-            target: sheetRow.target || prev.target,
-            assignee: sheetRow.assignee || prev.assignee,
-            status: isLocallyTracked ? prev.status : sheetRow.status
-          });
-          updatedCount++;
-        } else {
-          mergedMap.set(key, sheetRow);
-          addedCount++;
-        }
-      });
-
-      const finalInventory = sortInventoryByWorkflowAndDueDate(deduplicateInventoryList(Array.from(mergedMap.values())));
-      await commitToServerJson({ inventory: finalInventory, gsheetUrl: url });
-      return { addedCount, updatedCount, finalCount: finalInventory.length };
+    async function syncSavedGoogleSheet() {
+      if (!isAdmin()) return;
+      if (!CENTRAL_DB.gsheetUrl) return toggleGoogleSheetModal(true);
+      updateSyncStatusUI("&#9679; Syncing Google Sheet...", true);
+      navigateTopWithParams(`gsheet_sync=${encodeURIComponent(CENTRAL_DB.gsheetUrl)}&replace=1`);
     }
 
     async function removeExistingDuplicatesNow() {
@@ -1748,33 +1644,6 @@
       const removed = current.length - cleaned.length;
       if (removed === 0) return alert("No duplicate rows found!");
       await saveInventory(cleaned);
-    }
-
-    async function handleGoogleSheetImport(e) {
-      e.preventDefault();
-      if (!isAdmin()) return;
-      const url = document.getElementById("gsheetUrlInput").value.trim();
-      const replaceExisting = document.getElementById("gsheetReplaceExisting").checked;
-      const statusEl = document.getElementById("gsheetStatusMsg");
-      const btn = document.getElementById("btnFetchGsheet");
-      btn.disabled = true; btn.textContent = "Fetching...";
-      statusEl.classList.add("hidden");
-      try {
-        await fetchAndProcessGoogleSheet(url, replaceExisting);
-      } catch (err) {
-        statusEl.textContent = err.message;
-        statusEl.className = "text-xs p-2.5 rounded-lg bg-red-50 text-red-700 border border-red-200";
-        statusEl.classList.remove("hidden");
-        btn.disabled = false; btn.textContent = "Fetch & Save to JSON";
-      }
-    }
-
-    async function syncSavedGoogleSheet() {
-      if (!isAdmin()) return;
-      if (!CENTRAL_DB.gsheetUrl) return toggleGoogleSheetModal(true);
-      try {
-        await fetchAndProcessGoogleSheet(CENTRAL_DB.gsheetUrl, true);
-      } catch (err) { alert(err.message); }
     }
 
     async function updateInventoryRowStatus(invId, newStatus) {
