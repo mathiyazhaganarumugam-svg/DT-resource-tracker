@@ -1,7 +1,9 @@
 import streamlit as st
 import streamlit.components.v1 as components
+import pandas as pd
 import json
 import os
+import re
 import threading
 import time
 
@@ -48,13 +50,7 @@ DEFAULT_DATA = {
             "tasks": ["All Task", "Accessibility(NVDA)"]
         }
     },
-    "inventory": [
-        {"id": "INV-05", "project": "P27335904_BH365_50Stars_Reading_Order", "isbn": "978-0-544-77210", "title": "BH365 50 Stars Anthology", "type": "Pages", "uom": 420, "stage": "Gold", "task": "Accessibility(NVDA)", "dueDate": "2026-12-05", "assignee": "", "startTime": "", "endTime": "", "target": 350, "status": "YTS"},
-        {"id": "INV-01", "project": "P16335375_Haremi Ltd : Haremi_FL_ePub_Remediation", "isbn": "978-1-789-44112", "title": "Florida Science Grade 6 WCAG", "type": "Pages", "uom": 208, "stage": "Alpha", "task": "Pagination", "dueDate": "2026-12-06", "assignee": "", "startTime": "", "endTime": "", "target": 80, "status": "YTS"},
-        {"id": "INV-02", "project": "P27335887_Canadian_Scholars_QTI_Oct2026", "isbn": "978-1-773-38101", "title": "Canadian Scholars Sociology QTI Pack", "type": "Questions", "uom": 120, "stage": "Alpha", "task": "Canvas", "dueDate": "2026-12-07", "assignee": "", "startTime": "", "endTime": "", "target": 100, "status": "YTS"},
-        {"id": "INV-03", "project": "P27335773_MHE_NA_B-Print_GK-G5_SC_FPL", "isbn": "978-0-076-88201", "title": "MHE GK-G5 Science Print-to-FPL", "type": "Pages", "uom": 320, "stage": "Alpha", "task": "Pagination", "dueDate": "2026-12-08", "assignee": "", "startTime": "", "endTime": "", "target": 150, "status": "YTS"},
-        {"id": "INV-04", "project": "P27335912_MHE_DL_FPL_eBook_CA_NA", "isbn": "978-0-076-99105", "title": "MHE DL FPL eBook CA/NA Grade 4", "type": "Pages", "uom": 280, "stage": "Beta", "task": "Image Popup", "dueDate": "2026-12-09", "assignee": "", "startTime": "", "endTime": "", "target": 150, "status": "YTS"}
-    ],
+    "inventory": [],
     "activeTasks": {},
     "logs": [],
     "gsheetUrl": ""
@@ -78,8 +74,124 @@ def save_json_db(new_data):
         with open(DATA_FILE, "w", encoding="utf-8") as f:
             json.dump(new_data, f, indent=2, ensure_ascii=False)
 
-# Handle Save/Sync requests cleanly
+def make_row_key(item):
+    return "||".join([
+        str(item.get("project", "")).strip().lower(),
+        str(item.get("isbn", "")).strip().lower(),
+        str(item.get("title", "")).strip().lower(),
+        str(item.get("stage", "")).strip().lower(),
+        str(item.get("task", "")).strip().lower()
+    ])
+
+def sync_google_sheet_server_side(sheet_url, replace_existing=True):
+    match = re.search(r"/spreadsheets/d/([a-zA-Z0-9-_]+)", sheet_url)
+    if not match:
+        raise ValueError("Invalid Google Sheet URL")
+    sheet_id = match.group(1)
+    gid_match = re.search(r"gid=([0-9]+)", sheet_url)
+    gid_param = f"&gid={gid_match.group(1)}" if gid_match else ""
+    csv_url = f"https://docs.google.com/spreadsheets/d/{sheet_id}/export?format=csv{gid_param}"
+
+    df = pd.read_csv(csv_url, dtype=str).fillna("")
+    cols_lower = {c.lower().strip(): c for c in df.columns}
+
+    def get_val(row, keywords, fallback_idx=None):
+        for k in keywords:
+            for col_l, orig_col in cols_lower.items():
+                if k in col_l:
+                    return str(row[orig_col]).strip()
+        if fallback_idx is not None and fallback_idx < len(row):
+            return str(row.iloc[fallback_idx]).strip()
+        return ""
+
+    db = load_json_db()
+    pm = db.get("projectMaster", {})
+    default_proj = next(iter(pm.keys()), "Default Project")
+    existing_map = {make_row_key(i): i for i in db.get("inventory", [])}
+    merged_map = {}
+
+    if not replace_existing:
+        merged_map.update(existing_map)
+    else:
+        for k, item in existing_map.items():
+            st_l = str(item.get("status", "")).strip().lower()
+            if st_l in ["r1 wip", "in progress"] or item.get("startTime"):
+                merged_map[k] = item
+
+    for idx, row in df.iterrows():
+        proj = get_val(row, ["project"], 0) or default_proj
+        isbn = get_val(row, ["isbn"], 1)
+        title = get_val(row, ["title"], 2)
+        if not isbn and not title:
+            continue
+
+        matched_proj = next((k for k in pm if k.strip().lower() == proj.lower()), proj)
+        target_val = pm.get(matched_proj, {}).get("target", 100)
+        def_task = (pm.get(matched_proj, {}).get("tasks") or ["All Task"])[0]
+
+        uom_raw = get_val(row, ["uom", "pages", "count"], 4)
+        try:
+            uom_val = int(float(uom_raw)) if uom_raw else 50
+        except Exception:
+            uom_val = 50
+
+        status_raw = ""
+        for k in ["qc current status", "qc status", "current status", "status"]:
+            status_raw = get_val(row, [k])
+            if status_raw:
+                break
+        if not status_raw:
+            status_raw = "YTS"
+
+        new_item = {
+            "id": f"INV-GS-{int(time.time()*1000)}-{idx}",
+            "project": matched_proj,
+            "isbn": isbn or "ISBN-NA",
+            "title": title or "Untitled",
+            "type": get_val(row, ["type"], 3) or "Pages",
+            "uom": uom_val,
+            "stage": get_val(row, ["stage"], 5) or "Alpha",
+            "task": get_val(row, ["task"], 6) or def_task,
+            "dueDate": get_val(row, ["client due", "due date", "due"], 7),
+            "assignee": get_val(row, ["r1 tested by", "r1 tested", "tested by", "assignee"]),
+            "startTime": "",
+            "endTime": "",
+            "target": target_val,
+            "status": status_raw
+        }
+        key = make_row_key(new_item)
+        if key in existing_map:
+            prev = existing_map[key]
+            prev_st = str(prev.get("status", "")).strip().lower()
+            is_wip = prev_st in ["r1 wip", "in progress"] or bool(prev.get("startTime"))
+            prev.update({
+                "type": new_item["type"] or prev.get("type"),
+                "uom": new_item["uom"] or prev.get("uom"),
+                "dueDate": new_item["dueDate"] or prev.get("dueDate"),
+                "target": new_item["target"] or prev.get("target"),
+                "assignee": new_item["assignee"] or prev.get("assignee"),
+                "status": prev.get("status") if is_wip else new_item["status"]
+            })
+            merged_map[key] = prev
+        else:
+            merged_map[key] = new_item
+
+    db["inventory"] = list(merged_map.values())
+    db["gsheetUrl"] = sheet_url
+    save_json_db(db)
+
+# --- HANDLE ACTIONS VIA QUERY PARAMS ---
 params = st.query_params
+if "gsheet_sync" in params:
+    try:
+        url_to_sync = params.get("gsheet_sync")
+        rep = params.get("replace", "1") == "1"
+        sync_google_sheet_server_side(url_to_sync, rep)
+    except Exception as e:
+        st.error(f"Google Sheet Sync Error: {e}")
+    st.query_params.clear()
+    st.rerun()
+
 if "save_payload" in params:
     try:
         incoming = json.loads(params.get("save_payload"))
@@ -109,12 +221,8 @@ st.markdown(
             max-width: 100% !important;
             height: 100dvh !important;
         }
-        [data-testid="stVerticalBlock"] {
-            gap: 0 !important;
-        }
-        [data-testid="stElementContainer"]:first-child {
-            display: none !important;
-        }
+        [data-testid="stVerticalBlock"] { gap: 0 !important; }
+        [data-testid="stElementContainer"]:first-child { display: none !important; }
         header, footer, #MainMenu, [data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecoration"] {
             display: none !important;
         }
@@ -130,7 +238,6 @@ st.markdown(
 )
 
 initial_db_json = json.dumps(load_json_db(), ensure_ascii=False)
-
 with open("index.html", "r", encoding="utf-8") as f:
     html_code = f.read().replace("__INITIAL_SERVER_JSON__", initial_db_json)
 
