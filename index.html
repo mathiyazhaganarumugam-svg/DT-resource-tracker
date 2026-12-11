@@ -50,15 +50,20 @@
       color: #0f172a;
       font-weight: 700;
       border: 1px solid #94a3b8;
-      padding: 6px 8px;
+      padding: 4px 5px;
       text-align: center;
-      font-size: 11px;
-      line-height: 1.25;
-      white-space: nowrap;
+      font-size: 10px;
+      line-height: 1.2;
+      white-space: normal;
+      word-break: break-word;
+      overflow-wrap: break-word;
+      min-width: 64px;
+      max-width: 115px;
+      vertical-align: middle;
     }
     .excel-td {
       border: 1px solid #cbd5e1;
-      padding: 5px 8px;
+      padding: 4px 6px;
       background-color: #ffffff;
       vertical-align: middle;
       font-size: 11px;
@@ -241,18 +246,18 @@
             <table class="w-full min-w-[1080px] border-collapse">
               <thead>
                 <tr>
-                  <th class="excel-th" style="min-width: 150px;">Project Name</th>
-                  <th class="excel-th" style="min-width: 105px;">Ebook_ISBN</th>
-                  <th class="excel-th" style="min-width: 140px;">Title Name</th>
-                  <th class="excel-th" style="min-width: 90px;">Type</th>
-                  <th class="excel-th" style="min-width: 68px;">Total UOM</th>
-                  <th class="excel-th" style="min-width: 80px;">Stage</th>
-                  <th class="excel-th" style="min-width: 115px;">Task</th>
-                  <th class="excel-th" style="min-width: 105px;">Client Due Date</th>
-                  <th class="excel-th" style="min-width: 100px;">Assignee</th>
-                  <th class="excel-th" style="min-width: 72px;">Start Time</th>
-                  <th class="excel-th" style="min-width: 90px;">Status</th>
-                  <th class="excel-th" style="min-width: 88px;">Action</th>
+                  <th class="excel-th" style="min-width: 150px; max-width: none;">Project Name</th>
+                  <th class="excel-th" style="min-width: 105px; max-width: none;">Ebook_ISBN</th>
+                  <th class="excel-th" style="min-width: 140px; max-width: none;">Title Name</th>
+                  <th class="excel-th" style="min-width: 90px; max-width: none;">Type</th>
+                  <th class="excel-th" style="min-width: 68px; max-width: none;">Total UOM</th>
+                  <th class="excel-th" style="min-width: 80px; max-width: none;">Stage</th>
+                  <th class="excel-th" style="min-width: 115px; max-width: none;">Task</th>
+                  <th class="excel-th" style="min-width: 105px; max-width: none;">Client Due Date</th>
+                  <th class="excel-th" style="min-width: 100px; max-width: none;">Assignee</th>
+                  <th class="excel-th" style="min-width: 72px; max-width: none;">Start Time</th>
+                  <th class="excel-th" style="min-width: 90px; max-width: none;">Status</th>
+                  <th class="excel-th" style="min-width: 88px; max-width: none;">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -469,7 +474,7 @@
             </button>
 
             <div id="inventoryScrollContainer" onscroll="updateHorizontalScrollButtons()" class="responsive-table-wrap">
-              <table id="inventoryMainTable" class="w-full min-w-[2950px] border-collapse">
+              <table id="inventoryMainTable" class="w-full min-w-[1950px] border-collapse">
                 <thead id="inventoryTableHead"></thead>
                 <tbody id="inventoryTableBody"></tbody>
               </table>
@@ -495,11 +500,11 @@
             <table class="w-full min-w-[680px] border-collapse text-xs">
               <thead>
                 <tr>
-                  <th class="excel-th text-left" style="width: 26%;">Assignee Name</th>
-                  <th class="excel-th text-left" style="width: 24%;">Role / Designation</th>
-                  <th class="excel-th" style="width: 14%;">Access Type</th>
-                  <th class="excel-th" style="width: 12%;">Login PIN</th>
-                  <th class="excel-th" style="width: 24%;">Admin Action</th>
+                  <th class="excel-th text-left" style="width: 26%; max-width: none;">Assignee Name</th>
+                  <th class="excel-th text-left" style="width: 24%; max-width: none;">Role / Designation</th>
+                  <th class="excel-th" style="width: 14%; max-width: none;">Access Type</th>
+                  <th class="excel-th" style="width: 12%; max-width: none;">Login PIN</th>
+                  <th class="excel-th" style="width: 24%; max-width: none;">Admin Action</th>
                 </tr>
               </thead>
               <tbody id="teamMasterTableBody"></tbody>
@@ -524,10 +529,10 @@
             <table class="w-full min-w-[780px] border-collapse text-xs">
               <thead>
                 <tr>
-                  <th class="excel-th text-left" style="width: 30%;">Project Name</th>
-                  <th class="excel-th" style="width: 12%;">1-Shift Target</th>
-                  <th class="excel-th text-left" style="width: 46%;">Allowed Tasks (Dropdown Options for this Project)</th>
-                  <th class="excel-th" style="width: 12%;">Admin Action</th>
+                  <th class="excel-th text-left" style="width: 30%; max-width: none;">Project Name</th>
+                  <th class="excel-th" style="width: 12%; max-width: none;">1-Shift Target</th>
+                  <th class="excel-th text-left" style="width: 46%; max-width: none;">Allowed Tasks (Dropdown Options for this Project)</th>
+                  <th class="excel-th" style="width: 12%; max-width: none;">Admin Action</th>
                 </tr>
               </thead>
               <tbody id="projectMasterTableBody"></tbody>
@@ -782,11 +787,11 @@
       if (showR3Columns) {
         btn.innerHTML = "&#128584; Hide R3 Columns (AA&ndash;AF)";
         btn.className = "px-3 py-1.5 text-xs font-semibold text-slate-800 bg-slate-200 hover:bg-slate-300 border border-slate-400 rounded-lg shadow-sm whitespace-nowrap transition";
-        if (tbl) tbl.style.minWidth = "3600px";
+        if (tbl) tbl.style.minWidth = "2350px";
       } else {
         btn.innerHTML = "&#128065; Show R3 Columns (AA&ndash;AF)";
         btn.className = "px-3 py-1.5 text-xs font-semibold text-purple-800 bg-purple-100 hover:bg-purple-200 border border-purple-300 rounded-lg shadow-sm whitespace-nowrap transition";
-        if (tbl) tbl.style.minWidth = "2950px";
+        if (tbl) tbl.style.minWidth = "1950px";
       }
     }
 
@@ -1894,7 +1899,7 @@
       await commitToServerJson({ inventory: cleanInv, activeTasks: activeTasks, logs: logs });
     }
 
-    // ==================== INVENTORY TABLE RENDERER (WITH AA-AF R3 HIDE/UNHIDE) ====================
+    // ==================== INVENTORY TABLE RENDERER (COMPACT WRAPPED HEADERS) ====================
     function renderInventoryTable() {
       const inv = getInventory();
       const search = document.getElementById("invSearch").value.toLowerCase();
@@ -1906,7 +1911,7 @@
         ? CENTRAL_DB.sheetHeaders.slice(0, 36)
         : FALLBACK_HEADERS_36;
 
-      // 1. Render Headers (Skip AA=26 to AF=31 when showR3Columns is false)
+      // 1. Render Compact Wrapped Headers (Skip AA=26 to AF=31 when showR3Columns is false)
       const thead = document.getElementById("inventoryTableHead");
       let headHtml = "<tr>";
       headers36.forEach((h, colIdx) => {
@@ -1916,16 +1921,26 @@
           ? String.fromCharCode(65 + colIdx)
           : "A" + String.fromCharCode(65 + (colIdx - 26));
         const r3Highlight = (colIdx >= 26 && colIdx <= 31) ? "bg-purple-100 text-purple-950" : "";
-        headHtml += `<th class="excel-th ${r3Highlight}" title="Column ${colLetter}: ${h}">
-          <div class="text-[9px] font-normal text-slate-500">${colLetter}</div>
-          <div>${h}</div>
+
+        // Custom compact width limits per column type so headers wrap cleanly
+        let widthStyle = "min-width: 68px; max-width: 110px;";
+        if (colIdx === 0) widthStyle = "min-width: 120px; max-width: 165px;";      // Project Name
+        else if (colIdx === 1) widthStyle = "min-width: 90px; max-width: 110px;";  // ISBN
+        else if (colIdx === 2) widthStyle = "min-width: 135px; max-width: 190px;"; // Title Name
+        else if (colIdx === 4 || colIdx === 5 || colIdx === 6 || colIdx === 15 || colIdx === 21 || colIdx === 34) {
+          widthStyle = "min-width: 52px; max-width: 72px;";                        // Short numeric/code cols
+        }
+
+        headHtml += `<th class="excel-th ${r3Highlight}" style="${widthStyle}" title="Column ${colLetter}: ${h}">
+          <div class="text-[9px] font-semibold text-slate-500 leading-none mb-0.5">${colLetter}</div>
+          <div class="leading-tight">${h}</div>
         </th>`;
       });
       headHtml += `
-        <th class="excel-th bg-blue-100">Tracker Task</th>
-        <th class="excel-th bg-blue-100">Live Start</th>
-        <th class="excel-th bg-blue-100">Live End</th>
-        ${adminUser ? '<th class="excel-th bg-rose-100">Admin Reset</th>' : ''}
+        <th class="excel-th bg-blue-100" style="min-width: 78px; max-width: 105px;">Tracker Task</th>
+        <th class="excel-th bg-blue-100" style="min-width: 62px; max-width: 76px;">Live Start</th>
+        <th class="excel-th bg-blue-100" style="min-width: 62px; max-width: 76px;">Live End</th>
+        ${adminUser ? '<th class="excel-th bg-rose-100" style="min-width: 78px; max-width: 92px;">Admin Reset</th>' : ''}
       </tr>`;
       thead.innerHTML = headHtml;
 
@@ -1940,7 +1955,7 @@
         return matchText && matchProj && matchStage && matchStat;
       });
 
-      // 3. Render Rows (Skip AA=26 to AF=31 when showR3Columns is false)
+      // 3. Render Rows
       const tbody = document.getElementById("inventoryTableBody");
       tbody.innerHTML = "";
 
@@ -1957,11 +1972,11 @@
           const r3CellBg = (c >= 26 && c <= 31) ? "bg-purple-50/40" : "";
 
           if (c === 0) {
-            rowCellsHtml += `<td class="excel-td font-medium text-slate-900 whitespace-nowrap">${val}</td>`;
+            rowCellsHtml += `<td class="excel-td font-medium text-slate-900 max-w-[165px]">${val}</td>`;
           } else if (c === 1) {
             rowCellsHtml += `<td class="excel-td font-mono text-slate-700 text-center whitespace-nowrap">${val}</td>`;
           } else if (c === 2) {
-            rowCellsHtml += `<td class="excel-td font-semibold text-slate-800 min-w-[200px]">${val}</td>`;
+            rowCellsHtml += `<td class="excel-td font-semibold text-slate-800 min-w-[140px] max-w-[195px]">${val}</td>`;
           } else if (c === 4) {
             rowCellsHtml += `<td class="excel-td text-right font-bold text-slate-900 whitespace-nowrap">${val}</td>`;
           } else if (c === 9) {
@@ -1970,7 +1985,7 @@
               const statusOptions = [...QC_STATUS_ORDER];
               if (curSt && !statusOptions.includes(curSt)) statusOptions.unshift(curSt);
               rowCellsHtml += `<td class="excel-td text-center whitespace-nowrap">
-                <select onchange="updateInventoryRowStatus('${item.id}', this.value)" class="px-1.5 py-1 rounded text-[10px] font-semibold border border-slate-300 ${getStatusBadgeClass(curSt)}">
+                <select onchange="updateInventoryRowStatus('${item.id}', this.value)" class="px-1 py-0.5 rounded text-[10px] font-semibold border border-slate-300 ${getStatusBadgeClass(curSt)}">
                   ${statusOptions.map(s => `<option value="${s}" ${curSt === s ? "selected" : ""}>${s}</option>`).join("")}
                 </select>
               </td>`;
@@ -1984,9 +1999,12 @@
           } else if (c === 13 || c === 18 || c === 28) {
             rowCellsHtml += `<td class="excel-td ${r3CellBg} text-center font-medium text-slate-800 whitespace-nowrap">${val}</td>`;
           } else if (c === 14 || c === 19 || c === 29 || c === 33) {
-            rowCellsHtml += `<td class="excel-td ${r3CellBg} text-center whitespace-nowrap">${val !== "-" ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${getStatusBadgeClass(val)}">${val}</span>` : "-"}</td>`;
+            rowCellsHtml += `<td class="excel-td ${r3CellBg} text-center whitespace-nowrap">${val !== "-" ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${getStatusBadgeClass(val)}">${val}</span>` : "-"}</td>`;
+          } else if (c === 35) {
+            // AJ: Remarks wraps cleanly
+            rowCellsHtml += `<td class="excel-td text-left text-slate-700 max-w-[140px]">${val}</td>`;
           } else {
-            rowCellsHtml += `<td class="excel-td ${r3CellBg} text-center text-slate-700 whitespace-nowrap">${val}</td>`;
+            rowCellsHtml += `<td class="excel-td ${r3CellBg} text-center text-slate-700 max-w-[115px]">${val}</td>`;
           }
         }
 
@@ -1996,10 +2014,10 @@
           resetColHtml = `<td class="excel-td text-center whitespace-nowrap">
             ${canReset
               ? `<button type="button" onclick="adminResetTitleToYts('${item.id}')" title="Reset this title back to YTS and clear accidental log"
-                   class="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-[10px] transition">
+                   class="px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-[10px] transition">
                    &#8634; Reset YTS
                  </button>`
-              : `<span class="text-[10px] text-slate-400">Ready (YTS)</span>`
+              : `<span class="text-[10px] text-slate-400">Ready</span>`
             }
           </td>`;
         }
@@ -2007,7 +2025,7 @@
         const tr = document.createElement("tr");
         tr.innerHTML = `
           ${rowCellsHtml}
-          <td class="excel-td text-center font-medium text-indigo-800 bg-blue-50/40 whitespace-nowrap">${item.task || "-"}</td>
+          <td class="excel-td text-center font-medium text-indigo-800 bg-blue-50/40 max-w-[105px]">${item.task || "-"}</td>
           <td class="excel-td text-center text-slate-600 bg-blue-50/40 whitespace-nowrap">${stFmt}</td>
           <td class="excel-td text-center text-slate-600 bg-blue-50/40 whitespace-nowrap">${etFmt}</td>
           ${resetColHtml}
