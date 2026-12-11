@@ -50,20 +50,15 @@
       color: #0f172a;
       font-weight: 700;
       border: 1px solid #94a3b8;
-      padding: 4px 5px;
+      padding: 6px 6px;
       text-align: center;
-      font-size: 10px;
-      line-height: 1.2;
-      white-space: normal;
-      word-break: break-word;
-      overflow-wrap: break-word;
-      min-width: 64px;
-      max-width: 115px;
-      vertical-align: middle;
+      font-size: 11px;
+      line-height: 1.25;
+      white-space: nowrap;
     }
     .excel-td {
       border: 1px solid #cbd5e1;
-      padding: 4px 6px;
+      padding: 5px 6px;
       background-color: #ffffff;
       vertical-align: middle;
       font-size: 11px;
@@ -89,26 +84,10 @@
       color: #475569;
       cursor: not-allowed;
     }
-    .cell-dropdown-select {
-      width: 100%;
-      border: 1px solid #cbd5e1;
-      border-radius: 4px;
-      padding: 2px 3px;
-      font-size: 10px;
-      font-weight: 600;
-      background-color: #ffffff;
-      color: #0f172a;
-      outline: none;
-      cursor: pointer;
-    }
-    .cell-dropdown-select:focus {
-      border-color: #2563eb;
-    }
     .responsive-table-wrap {
       width: 100%;
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
-      scroll-behavior: smooth;
     }
   </style>
 </head>
@@ -261,18 +240,18 @@
             <table class="w-full min-w-[1080px] border-collapse">
               <thead>
                 <tr>
-                  <th class="excel-th" style="min-width: 150px; max-width: none;">Project Name</th>
-                  <th class="excel-th" style="min-width: 105px; max-width: none;">Ebook_ISBN</th>
-                  <th class="excel-th" style="min-width: 140px; max-width: none;">Title Name</th>
-                  <th class="excel-th" style="min-width: 90px; max-width: none;">Type</th>
-                  <th class="excel-th" style="min-width: 68px; max-width: none;">Total UOM</th>
-                  <th class="excel-th" style="min-width: 80px; max-width: none;">Stage</th>
-                  <th class="excel-th" style="min-width: 115px; max-width: none;">Task</th>
-                  <th class="excel-th" style="min-width: 105px; max-width: none;">Client Due Date</th>
-                  <th class="excel-th" style="min-width: 100px; max-width: none;">Assignee</th>
-                  <th class="excel-th" style="min-width: 72px; max-width: none;">Start Time</th>
-                  <th class="excel-th" style="min-width: 90px; max-width: none;">Status</th>
-                  <th class="excel-th" style="min-width: 88px; max-width: none;">Action</th>
+                  <th class="excel-th" style="min-width: 150px;">Project Name</th>
+                  <th class="excel-th" style="min-width: 105px;">Ebook_ISBN</th>
+                  <th class="excel-th" style="min-width: 140px;">Title Name</th>
+                  <th class="excel-th" style="min-width: 90px;">Type</th>
+                  <th class="excel-th" style="min-width: 68px;">Total UOM</th>
+                  <th class="excel-th" style="min-width: 80px;">Stage</th>
+                  <th class="excel-th" style="min-width: 115px;">Task</th>
+                  <th class="excel-th" style="min-width: 105px;">Client Due Date</th>
+                  <th class="excel-th" style="min-width: 100px;">Assignee</th>
+                  <th class="excel-th" style="min-width: 72px;">Start Time</th>
+                  <th class="excel-th" style="min-width: 90px;">Status</th>
+                  <th class="excel-th" style="min-width: 88px;">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -314,7 +293,14 @@
                     --:--:--
                   </td>
                   <td class="excel-td">
-                    <select id="selStatus" class="excel-select font-semibold"></select>
+                    <select id="selStatus" class="excel-select font-semibold">
+                      <option value="YTS">YTS</option>
+                      <option value="R1 WIP">R1 WIP</option>
+                      <option value="R1 Sent for fixes">R1 Sent for fixes</option>
+                      <option value="R2 Sent for fixes">R2 Sent for fixes</option>
+                      <option value="RFD">RFD</option>
+                      <option value="Delivered">Delivered</option>
+                    </select>
                   </td>
                   <td class="excel-td text-center">
                     <button type="button" id="btnStartTask" onclick="startTask()" disabled
@@ -376,31 +362,24 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 2: INVENTORY SHEET (EXACT GOOGLE SHEET CONTENT & DROPDOWNS) ==================== -->
+      <!-- ==================== TAB 2: INVENTORY SHEET ==================== -->
       <section id="tab-inventory" class="hidden space-y-3">
         <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div>
-              <h2 class="text-base font-bold text-slate-900">Production Inventory Sheet (Exact Google Sheet Content &amp; Dropdowns: A &ndash; AJ)</h2>
-              <p class="text-xs text-slate-500">Every cell displays the exact content &amp; dropdown values from your Google Sheet. R3 columns (<strong>AA &ndash; AF</strong>) are hidden by default.</p>
+              <h2 class="text-base font-bold text-slate-900">Production Inventory Sheet</h2>
+              <p class="text-xs text-slate-500">Sorted automatically by status order: <strong>YTS &rarr; R1 WIP / WIP &rarr; R1 Sent for fixes &rarr; R2 Sent for fixes &rarr; RFD &rarr; Delivered</strong> (then by Client Due Date).</p>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" id="btnToggleR3Cols" onclick="toggleR3Columns()"
-                class="px-3 py-1.5 text-xs font-semibold text-purple-800 bg-purple-100 hover:bg-purple-200 border border-purple-300 rounded-lg shadow-sm whitespace-nowrap transition">
-                &#128065; Show R3 Columns (AA&ndash;AF)
+            <div id="adminInventoryControls" class="hidden flex flex-wrap items-center gap-2">
+              <button type="button" onclick="removeExistingDuplicatesNow()" class="px-3 py-1.5 text-xs font-semibold text-amber-800 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-lg whitespace-nowrap">
+                Clean Duplicates
               </button>
-
-              <div id="adminInventoryControls" class="hidden flex flex-wrap items-center gap-2">
-                <button type="button" onclick="removeExistingDuplicatesNow()" class="px-3 py-1.5 text-xs font-semibold text-amber-800 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-lg whitespace-nowrap">
-                  Clean Duplicates
-                </button>
-                <button type="button" onclick="toggleGoogleSheetModal(true)" class="px-3 py-1.5 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg shadow-sm whitespace-nowrap">
-                  Google Sheet Link
-                </button>
-                <button type="button" onclick="syncSavedGoogleSheet()" class="px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm whitespace-nowrap">
-                  &#8635; Sync Google Sheet Now
-                </button>
-              </div>
+              <button type="button" onclick="toggleGoogleSheetModal(true)" class="px-3 py-1.5 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg shadow-sm whitespace-nowrap">
+                Google Sheet Link
+              </button>
+              <button type="button" onclick="syncSavedGoogleSheet()" class="px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm whitespace-nowrap">
+                &#8635; Sync Google Sheet Now
+              </button>
             </div>
           </div>
 
@@ -414,8 +393,8 @@
             </button>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-2.5">
-            <input type="text" id="invSearch" onkeyup="renderInventoryTable()" placeholder="Search any column (Project, ISBN, Title, Batch, Tested by...)"
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-3">
+            <input type="text" id="invSearch" onkeyup="renderInventoryTable()" placeholder="Search Project, ISBN, Title, R1 Tested by, QC Status..."
               class="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
             <select id="invProjectFilter" onchange="renderInventoryTable()" class="px-3 py-2 rounded-lg border border-slate-300 text-xs">
               <option value="ALL">All Projects</option>
@@ -445,45 +424,36 @@
             </div>
           </div>
 
-          <!-- LEFT & RIGHT END QUICK-JUMP BAR -->
-          <div class="flex items-center justify-between gap-2 mb-2 px-2.5 py-1.5 rounded-lg bg-slate-100 border border-slate-200">
-            <button type="button" id="btnJumpLeftEnd" onclick="scrollInventoryHorizontal('left')"
-              class="px-3 py-1 rounded-md text-xs font-semibold bg-white hover:bg-blue-600 hover:text-white text-slate-800 border border-slate-300 shadow-sm transition flex items-center gap-1.5 disabled:opacity-40 disabled:pointer-events-none">
-              <span>&#8676;</span>
-              <span>Left End (Col A: Project)</span>
-            </button>
-
-            <span class="text-[11px] text-slate-500 hidden sm:inline font-medium">
-              Quick Horizontal Navigation
-            </span>
-
-            <button type="button" id="btnJumpRightEnd" onclick="scrollInventoryHorizontal('right')"
-              class="px-3 py-1 rounded-md text-xs font-semibold bg-white hover:bg-blue-600 hover:text-white text-slate-800 border border-slate-300 shadow-sm transition flex items-center gap-1.5 disabled:opacity-40 disabled:pointer-events-none">
-              <span>Right End (Col AJ: Remarks)</span>
-              <span>&#8677;</span>
-            </button>
-          </div>
-
-          <!-- TABLE CONTAINER WITH FLOATING LEFT & RIGHT EDGE TOGGLES -->
-          <div class="relative group">
-            <button type="button" id="floatJumpLeft" onclick="scrollInventoryHorizontal('left')"
-              title="Jump to Leftmost Column (A)"
-              class="hidden sm:flex items-center justify-center fixed left-3 bottom-6 z-40 w-10 h-10 rounded-full bg-blue-600/90 hover:bg-blue-700 text-white shadow-lg border border-white/40 transition disabled:opacity-30 disabled:pointer-events-none">
-              &#8676;
-            </button>
-
-            <button type="button" id="floatJumpRight" onclick="scrollInventoryHorizontal('right')"
-              title="Jump to Rightmost Column (AJ)"
-              class="hidden sm:flex items-center justify-center fixed right-3 bottom-6 z-40 w-10 h-10 rounded-full bg-blue-600/90 hover:bg-blue-700 text-white shadow-lg border border-white/40 transition disabled:opacity-30 disabled:pointer-events-none">
-              &#8677;
-            </button>
-
-            <div id="inventoryScrollContainer" onscroll="updateHorizontalScrollButtons()" class="responsive-table-wrap">
-              <table id="inventoryMainTable" class="w-full min-w-[1880px] border-collapse">
-                <thead id="inventoryTableHead"></thead>
-                <tbody id="inventoryTableBody"></tbody>
-              </table>
-            </div>
+          <div class="responsive-table-wrap">
+            <table class="w-full min-w-[1160px] border-collapse">
+              <thead>
+                <tr>
+                  <th class="excel-th">Client Due Date</th>
+                  <th class="excel-th">Project Name</th>
+                  <th class="excel-th">Ebook_ISBN</th>
+                  <th class="excel-th">Title Name</th>
+                  <th class="excel-th">Type</th>
+                  <th class="excel-th">Total UOM</th>
+                  <th class="excel-th">Stage</th>
+                  <th class="excel-th">Task</th>
+                  <th class="excel-th">R1 Tested by</th>
+                  <th class="excel-th">Start</th>
+                  <th class="excel-th">End</th>
+                  <th class="excel-th" style="min-width: 125px;">
+                    <div class="flex flex-col items-center gap-1">
+                      <span>QC Current Status &#9650;</span>
+                      <button type="button" onclick="toggleQcMultiMenu(event)"
+                        class="w-full text-[10px] font-medium px-1.5 py-0.5 rounded border border-slate-400 bg-white hover:bg-blue-50 text-slate-800 flex items-center justify-between gap-1">
+                        <span id="qcHeaderMultiLabel" class="truncate">All</span>
+                        <span class="text-[9px]">&#9660;</span>
+                      </button>
+                    </div>
+                  </th>
+                  <th id="thAdminResetCol" class="hidden excel-th" style="min-width: 100px;">Admin Reset</th>
+                </tr>
+              </thead>
+              <tbody id="inventoryTableBody"></tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -505,11 +475,11 @@
             <table class="w-full min-w-[680px] border-collapse text-xs">
               <thead>
                 <tr>
-                  <th class="excel-th text-left" style="width: 26%; max-width: none;">Assignee Name</th>
-                  <th class="excel-th text-left" style="width: 24%; max-width: none;">Role / Designation</th>
-                  <th class="excel-th" style="width: 14%; max-width: none;">Access Type</th>
-                  <th class="excel-th" style="width: 12%; max-width: none;">Login PIN</th>
-                  <th class="excel-th" style="width: 24%; max-width: none;">Admin Action</th>
+                  <th class="excel-th text-left" style="width: 26%;">Assignee Name</th>
+                  <th class="excel-th text-left" style="width: 24%;">Role / Designation</th>
+                  <th class="excel-th" style="width: 14%;">Access Type</th>
+                  <th class="excel-th" style="width: 12%;">Login PIN</th>
+                  <th class="excel-th" style="width: 24%;">Admin Action</th>
                 </tr>
               </thead>
               <tbody id="teamMasterTableBody"></tbody>
@@ -534,10 +504,10 @@
             <table class="w-full min-w-[780px] border-collapse text-xs">
               <thead>
                 <tr>
-                  <th class="excel-th text-left" style="width: 30%; max-width: none;">Project Name</th>
-                  <th class="excel-th" style="width: 12%; max-width: none;">1-Shift Target</th>
-                  <th class="excel-th text-left" style="width: 46%; max-width: none;">Allowed Tasks (Dropdown Options for this Project)</th>
-                  <th class="excel-th" style="width: 12%; max-width: none;">Admin Action</th>
+                  <th class="excel-th text-left" style="width: 30%;">Project Name</th>
+                  <th class="excel-th" style="width: 12%;">1-Shift Target</th>
+                  <th class="excel-th text-left" style="width: 46%;">Allowed Tasks (Dropdown Options for this Project)</th>
+                  <th class="excel-th" style="width: 12%;">Admin Action</th>
                 </tr>
               </thead>
               <tbody id="projectMasterTableBody"></tbody>
@@ -707,8 +677,8 @@
     <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-3">
         <div>
-          <h3 class="text-base font-bold text-slate-900">Sync Inventory from Google Sheet Link (Columns A &ndash; AJ)</h3>
-          <p class="text-xs text-slate-500">Imports all 36 columns &amp; exact cell values directly into Neon Postgres DB</p>
+          <h3 class="text-base font-bold text-slate-900">Sync Inventory from Google Sheet Link</h3>
+          <p class="text-xs text-slate-500">Fast Server-Side Sync directly into Neon Postgres DB</p>
         </div>
         <button type="button" onclick="toggleGoogleSheetModal(false)" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
       </div>
@@ -767,91 +737,13 @@
 
   <!-- ==================== CENTRAL NEON POSTGRES SYNC ENGINE ==================== -->
   <script>
+    // Immediately prevent login screen flash on Streamlit rerun if user is already signed in
     if (localStorage.getItem("dt_ebook_cloud_user")) {
       document.getElementById("loginScreen").classList.add("hidden");
       document.getElementById("appShell").classList.remove("hidden");
     }
 
     let CENTRAL_DB = __INITIAL_SERVER_JSON__;
-
-    // R3 Columns AA (index 26) to AF (index 31) hidden by default
-    let showR3Columns = localStorage.getItem("dt_ebook_show_r3") === "true";
-
-    function toggleR3Columns() {
-      showR3Columns = !showR3Columns;
-      localStorage.setItem("dt_ebook_show_r3", showR3Columns ? "true" : "false");
-      updateR3ToggleButtonUI();
-      renderInventoryTable();
-      setTimeout(updateHorizontalScrollButtons, 50);
-    }
-
-    function updateR3ToggleButtonUI() {
-      const btn = document.getElementById("btnToggleR3Cols");
-      const tbl = document.getElementById("inventoryMainTable");
-      if (!btn) return;
-      if (showR3Columns) {
-        btn.innerHTML = "&#128584; Hide R3 Columns (AA&ndash;AF)";
-        btn.className = "px-3 py-1.5 text-xs font-semibold text-slate-800 bg-slate-200 hover:bg-slate-300 border border-slate-400 rounded-lg shadow-sm whitespace-nowrap transition";
-        if (tbl) tbl.style.minWidth = "2250px";
-      } else {
-        btn.innerHTML = "&#128065; Show R3 Columns (AA&ndash;AF)";
-        btn.className = "px-3 py-1.5 text-xs font-semibold text-purple-800 bg-purple-100 hover:bg-purple-200 border border-purple-300 rounded-lg shadow-sm whitespace-nowrap transition";
-        if (tbl) tbl.style.minWidth = "1880px";
-      }
-    }
-
-    function scrollInventoryHorizontal(direction) {
-      const container = document.getElementById("inventoryScrollContainer");
-      if (!container) return;
-      if (direction === "left") {
-        container.scrollTo({ left: 0, behavior: "smooth" });
-      } else {
-        container.scrollTo({ left: container.scrollWidth, behavior: "smooth" });
-      }
-      setTimeout(updateHorizontalScrollButtons, 350);
-    }
-
-    function updateHorizontalScrollButtons() {
-      const container = document.getElementById("inventoryScrollContainer");
-      const btnLeft = document.getElementById("btnJumpLeftEnd");
-      const btnRight = document.getElementById("btnJumpRightEnd");
-      const floatLeft = document.getElementById("floatJumpLeft");
-      const floatRight = document.getElementById("floatJumpRight");
-      const invTab = document.getElementById("tab-inventory");
-
-      if (!container || !invTab || invTab.classList.contains("hidden")) {
-        if (floatLeft) floatLeft.classList.add("sm:hidden");
-        if (floatRight) floatRight.classList.add("sm:hidden");
-        return;
-      }
-
-      if (floatLeft) floatLeft.classList.remove("sm:hidden");
-      if (floatRight) floatRight.classList.remove("sm:hidden");
-
-      const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
-      const curScroll = container.scrollLeft;
-
-      const atLeft = curScroll <= 10;
-      const atRight = maxScroll <= 10 || curScroll >= (maxScroll - 10);
-
-      if (btnLeft) btnLeft.disabled = atLeft;
-      if (floatLeft) floatLeft.disabled = atLeft;
-      if (btnRight) btnRight.disabled = atRight;
-      if (floatRight) floatRight.disabled = atRight;
-    }
-
-    const FALLBACK_HEADERS_36 = [
-      "Project Name", "Ebook_ISBN", "Title Name", "Type", "Total UOM", "Stage",
-      "Batch #", "InHouse/Vendor", "Actual Effort", "QC Current Status", "Client Due Date",
-      "R1 Received from Development (Date & Time)", "R1 QC Completion (Date & Time)", "R1 Tested by", "R1 Status", "R1 Bug Count",
-      "R2 Received from Development (Date & Time)", "R2 QC Completion (Date & Time)", "R2 Tested by", "R2 Status",
-      "Introduced Defect by Dev Team", "ReOpen Defect", "Missed Defect By QC", "Deferred Defects", "Fixed Defects (R2)", "Invalid Defects (R2)",
-      "R3 Received from Development (Date & Time)", "R3 QC Completion (Date & Time)", "R3 Tested by", "R3 Status",
-      "Fixed Defects (R3)", "Invalid Defects (R3)", "Delivery Date & Time", "Delivery Status", "Vendor Billing Invoice (Y/N)", "Remarks"
-    ];
-
-    // Columns that render as Google Sheet Dropdowns in Inventory Sheet
-    const DROPDOWN_COL_INDICES = new Set([3, 5, 6, 7, 9, 13, 14, 18, 19, 28, 29, 33, 34]);
 
     function updateSyncStatusUI(text, ok) {
       const ind = document.getElementById("cloudStatusIndicator");
@@ -917,24 +809,14 @@
       URL.revokeObjectURL(url);
     }
 
-    // ==================== DATA ACCESSORS (PRESERVES EXACT GOOGLE SHEET CONTENT) ====================
-    const DEFAULT_TYPE_OPTIONS = [
+    // ==================== DATA ACCESSORS ====================
+    const TYPE_OPTIONS = [
       "Pages", "Slides", "Chapters", "Questions", "Assets - Audio/Video",
       "Assets - Audio", "Assets - Video", "Assets - Spreadsheets", "Corrections", "Activities"
     ];
-    const DEFAULT_STAGE_OPTIONS = ["Alpha", "Beta", "Gold", "Alpha Update"];
-    const DEFAULT_QC_STATUS_ORDER = ["YTS", "R1 WIP", "R1 Sent for fixes", "R2 Sent for fixes", "RFD", "Delivered"];
+    const STAGE_OPTIONS = ["Alpha", "Beta", "Gold", "Alpha Update"];
+    const QC_STATUS_ORDER = ["YTS", "R1 WIP", "R1 Sent for fixes", "R2 Sent for fixes", "RFD", "Delivered"];
     let selectedQcStatuses = new Set();
-
-    function getSheetDropdownOptions(colIdx, fallbackList = []) {
-      const sd = CENTRAL_DB.sheetDropdowns || {};
-      const sheetOpts = Array.isArray(sd[String(colIdx)]) ? sd[String(colIdx)] : [];
-      const merged = [...sheetOpts];
-      fallbackList.forEach(v => {
-        if (v && !merged.includes(v)) merged.push(v);
-      });
-      return merged;
-    }
 
     function getStatusSortRank(statusStr) {
       const s = (statusStr || "").trim().toLowerCase();
@@ -980,24 +862,6 @@
         }
       }
       return Array.from(seen.values());
-    }
-
-    // Preserves the exact cell content from Google Sheet without overwriting non-empty sheet values
-    function ensureRow36Array(item) {
-      let arr = Array.isArray(item.sheetCols) ? [...item.sheetCols] : new Array(36).fill("");
-      while (arr.length < 36) arr.push("");
-      if (!arr[0] && item.project) arr[0] = item.project;
-      if (!arr[1] && item.isbn) arr[1] = item.isbn;
-      if (!arr[2] && item.title) arr[2] = item.title;
-      if (!arr[3] && item.type) arr[3] = item.type;
-      if (!arr[4] && item.uom !== undefined && item.uom !== "") arr[4] = String(item.uom);
-      if (!arr[5] && item.stage) arr[5] = item.stage;
-      if (!arr[6] && item.batch) arr[6] = item.batch;
-      if (item.status) arr[9] = item.status;
-      if (!arr[10] && item.dueDate) arr[10] = item.dueDate;
-      if (item.assignee !== undefined && item.assignee !== null) arr[13] = item.assignee;
-      if (item.remarks) arr[35] = item.remarks;
-      return arr;
     }
 
     function getTeamMembers() { return CENTRAL_DB.teamMembers || []; }
@@ -1085,21 +949,12 @@
     }
 
     function populateStaticDropdowns() {
-      const typeOpts = getSheetDropdownOptions(3, DEFAULT_TYPE_OPTIONS);
-      const stageOpts = getSheetDropdownOptions(5, DEFAULT_STAGE_OPTIONS);
-      const statusOpts = getSheetDropdownOptions(9, DEFAULT_QC_STATUS_ORDER);
-
       const selType = document.getElementById("selType");
-      selType.innerHTML = typeOpts.map(tp => `<option value="${tp}">${tp}</option>`).join("");
-
+      selType.innerHTML = TYPE_OPTIONS.map(tp => `<option value="${tp}">${tp}</option>`).join("");
       const selStage = document.getElementById("selStage");
-      selStage.innerHTML = stageOpts.map(s => `<option value="${s}">${s}</option>`).join("");
-
-      const selStatus = document.getElementById("selStatus");
-      selStatus.innerHTML = statusOpts.map(st => `<option value="${st}">${st}</option>`).join("");
-
+      selStage.innerHTML = STAGE_OPTIONS.map(s => `<option value="${s}">${s}</option>`).join("");
       const invStageFilter = document.getElementById("invStageFilter");
-      invStageFilter.innerHTML = `<option value="ALL">All Stages</option>` + stageOpts.map(s => `<option value="${s}">${s}</option>`).join("");
+      invStageFilter.innerHTML = `<option value="ALL">All Stages</option>` + STAGE_OPTIONS.map(s => `<option value="${s}">${s}</option>`).join("");
     }
 
     function isYtsStatus(statusStr) {
@@ -1237,7 +1092,7 @@
       document.getElementById("currentUserRole").textContent = window.currentUser.role;
 
       const invTabBtn = document.getElementById("tabBtn-inventory");
-      const adminOnlyTabs = ["tabBtn-projects", "tabBtn-reports", "btnExportJsonBackup"];
+      const adminOnlyTabs = ["tabBtn-projects", "tabBtn-reports", "btnExportJsonBackup", "thAdminResetCol"];
       const adminInvControls = document.getElementById("adminInventoryControls");
       const gsheetBanner = document.getElementById("gsheetLinkedBanner");
 
@@ -1258,11 +1113,11 @@
         gsheetBanner.classList.add("hidden");
       }
 
-      updateR3ToggleButtonUI();
       populateStaticDropdowns();
       populateDynamicTeamDropdowns();
       window.refreshAllViews();
 
+      // Restore the exact tab the user was working on before reload
       const savedTab = localStorage.getItem("dt_ebook_active_tab");
       if (savedTab && (isAdmin() || savedTab === "workspace" || savedTab === "inventory")) {
         switchTab(savedTab);
@@ -1282,7 +1137,6 @@
       renderTeamMasterTable();
       renderProjectMasterTable();
       renderReports();
-      setTimeout(updateHorizontalScrollButtons, 50);
     };
 
     function switchTab(tabName) {
@@ -1304,10 +1158,7 @@
         activeBtn.classList.remove("nav-pill-inactive");
       }
       if (tabName === "reports") renderReports();
-      setTimeout(updateHorizontalScrollButtons, 50);
     }
-
-    window.addEventListener("resize", updateHorizontalScrollButtons);
 
     function getStatusBadgeClass(st) {
       const lower = (st || "").trim().toLowerCase();
@@ -1354,13 +1205,16 @@
     function updateQcMultiLabels() {
       const inv = getInventory();
       const topLbl = document.getElementById("qcMultiFilterLabel");
-      if (!topLbl) return;
+      const hdrLbl = document.getElementById("qcHeaderMultiLabel");
+      if (!topLbl || !hdrLbl) return;
       if (selectedQcStatuses.size === 0) {
         topLbl.textContent = `Filter: All QC Statuses (${inv.length})`;
+        hdrLbl.textContent = `All (${inv.length})`;
       } else {
         const chosen = Array.from(selectedQcStatuses);
         const matchedCount = inv.filter(i => selectedQcStatuses.has((i.status || "").trim())).length;
         topLbl.textContent = chosen.length <= 2 ? `${chosen.join(", ")} (${matchedCount})` : `${chosen.length} Statuses (${matchedCount})`;
+        hdrLbl.textContent = chosen.length === 1 ? `${chosen[0]} (${matchedCount})` : `${chosen.length} Selected (${matchedCount})`;
       }
     }
 
@@ -1475,19 +1329,9 @@
       const item = getInventory().find(i => i.id === invId);
       if (!item) return;
 
-      const selType = document.getElementById("selType");
-      if (item.type && ![...selType.options].some(o => o.value === item.type)) {
-        selType.innerHTML += `<option value="${item.type}">${item.type}</option>`;
-      }
-      selType.value = item.type || "Pages";
-
+      document.getElementById("selType").value = item.type || "Pages";
       document.getElementById("inpTotalUom").value = item.uom;
-
-      const selStage = document.getElementById("selStage");
-      if (item.stage && ![...selStage.options].some(o => o.value === item.stage)) {
-        selStage.innerHTML += `<option value="${item.stage}">${item.stage}</option>`;
-      }
-      selStage.value = item.stage || "Alpha";
+      document.getElementById("selStage").value = item.stage || "Alpha";
 
       const remaining = getRemainingTasksForTitle(item.project, item.isbn, item.title);
       const preferredTask = remaining.includes(item.task) ? item.task : (remaining[0] || null);
@@ -1497,7 +1341,7 @@
       document.getElementById("infoTargetInline").textContent = `${item.target} / shift`;
 
       const selStatus = document.getElementById("selStatus");
-      const currentStatus = isYtsStatus(item.status) ? "YTS" : (item.status || "R1 WIP");
+      const currentStatus = isYtsStatus(item.status) ? "YTS" : "R1 WIP";
       if (![...selStatus.options].some(o => o.value === currentStatus)) {
         selStatus.innerHTML += `<option value="${currentStatus}">${currentStatus}</option>`;
       }
@@ -1546,28 +1390,12 @@
       if (isBaseFree) {
         const idx = inv.findIndex(i => i.id === baseItem.id);
         Object.assign(inv[idx], { status: "R1 WIP", assignee, type: chosenType, uom: chosenUom, stage: chosenStage, task: chosenTask, dueDate: chosenDue, startTime: nowIso });
-        const arr36 = ensureRow36Array(inv[idx]);
-        arr36[3] = chosenType;
-        arr36[4] = String(chosenUom);
-        arr36[5] = chosenStage;
-        arr36[9] = "R1 WIP";
-        arr36[10] = chosenDue;
-        arr36[13] = assignee;
-        inv[idx].sheetCols = arr36;
       } else {
         targetRowId = "INV-TASK-" + Date.now();
-        const clonedCols = ensureRow36Array(baseItem);
-        clonedCols[3] = chosenType;
-        clonedCols[4] = String(chosenUom);
-        clonedCols[5] = chosenStage;
-        clonedCols[9] = "R1 WIP";
-        clonedCols[10] = chosenDue;
-        clonedCols[13] = assignee;
         inv.push({
           id: targetRowId, project: baseItem.project, isbn: baseItem.isbn, title: baseItem.title,
           type: chosenType, uom: chosenUom, stage: chosenStage, task: chosenTask, dueDate: chosenDue,
-          assignee, startTime: nowIso, endTime: "", target: baseItem.target, status: "R1 WIP",
-          sheetCols: clonedCols
+          assignee, startTime: nowIso, endTime: "", target: baseItem.target, status: "R1 WIP"
         });
       }
 
@@ -1670,16 +1498,6 @@
         inv[idx].status = finalStatus;
         inv[idx].uom = completedUom;
         inv[idx].endTime = endIso;
-        inv[idx].remarks = remarks;
-        const arr36 = ensureRow36Array(inv[idx]);
-        arr36[4] = String(completedUom);
-        arr36[8] = `${durationHours} hrs`;
-        arr36[9] = finalStatus;
-        arr36[12] = endObj.toLocaleString();
-        arr36[13] = assignee;
-        arr36[14] = finalStatus;
-        arr36[35] = remarks;
-        inv[idx].sheetCols = arr36;
       }
 
       delete activeTasks[assignee];
@@ -1842,7 +1660,7 @@
       await saveTeamMembers(members.filter(m => m.id !== memberId));
     }
 
-    // ==================== FAST SERVER-SIDE GOOGLE SHEET SYNC ====================
+    // ==================== FAST SERVER-SIDE GOOGLE SHEET SYNC VIA WEBSOCKET BRIDGE ====================
     function toggleGoogleSheetModal(show) {
       if (!isAdmin()) return;
       document.getElementById("googleSheetModal").classList.toggle("hidden", !show);
@@ -1856,8 +1674,8 @@
       const replaceExisting = document.getElementById("gsheetReplaceExisting").checked;
       const btn = document.getElementById("btnFetchGsheet");
       btn.disabled = true;
-      btn.textContent = "Syncing A-AJ via Neon DB...";
-      updateSyncStatusUI("&#9679; Syncing Google Sheet (A-AJ)...", true);
+      btn.textContent = "Syncing via Neon DB...";
+      updateSyncStatusUI("&#9679; Syncing Google Sheet...", true);
 
       sendCommandToStreamlitBridge({ action: "gsheet_sync", url: url, replace: replaceExisting });
     }
@@ -1865,7 +1683,7 @@
     async function syncSavedGoogleSheet() {
       if (!isAdmin()) return;
       if (!CENTRAL_DB.gsheetUrl) return toggleGoogleSheetModal(true);
-      updateSyncStatusUI("&#9679; Syncing Google Sheet (A-AJ)...", true);
+      updateSyncStatusUI("&#9679; Syncing Google Sheet...", true);
       sendCommandToStreamlitBridge({ action: "gsheet_sync", url: CENTRAL_DB.gsheetUrl, replace: true });
     }
 
@@ -1878,36 +1696,22 @@
       await saveInventory(cleaned);
     }
 
-    // Update any cell's Google Sheet Dropdown value directly and save to Neon DB
-    async function updateInventoryCellDropdown(invId, colIdx, newValue) {
+    async function updateInventoryRowStatus(invId, newStatus) {
       if (!isAdmin()) return;
       const inv = getInventory();
       const idx = inv.findIndex(i => i.id === invId);
-      if (idx === -1) return;
-
-      const arr36 = ensureRow36Array(inv[idx]);
-      arr36[colIdx] = newValue;
-      inv[idx].sheetCols = arr36;
-
-      // Sync corresponding top-level fields if applicable
-      if (colIdx === 3) inv[idx].type = newValue;
-      else if (colIdx === 5) inv[idx].stage = newValue;
-      else if (colIdx === 6) inv[idx].batch = newValue;
-      else if (colIdx === 9) {
-        inv[idx].status = newValue;
-        if (isYtsStatus(newValue)) {
+      if (idx !== -1) {
+        inv[idx].status = newStatus;
+        if (isYtsStatus(newStatus)) {
           inv[idx].assignee = "";
           inv[idx].startTime = "";
           inv[idx].endTime = "";
-          arr36[13] = "";
         }
-      } else if (colIdx === 13) {
-        inv[idx].assignee = newValue;
+        await saveInventory(inv);
       }
-
-      await saveInventory(inv);
     }
 
+    // Admin Option: Reset mistakenly taken/completed title back to clean YTS state
     async function adminResetTitleToYts(invId) {
       if (!isAdmin()) return;
       const inv = getInventory();
@@ -1947,164 +1751,71 @@
         inv[idx].assignee = "";
         inv[idx].startTime = "";
         inv[idx].endTime = "";
-        const arr36 = ensureRow36Array(inv[idx]);
-        arr36[9] = "YTS";
-        arr36[13] = "";
-        inv[idx].sheetCols = arr36;
       }
 
       const cleanInv = sortInventoryByWorkflowAndDueDate(deduplicateInventoryList(inv));
       await commitToServerJson({ inventory: cleanInv, activeTasks: activeTasks, logs: logs });
     }
 
-    // ==================== INVENTORY TABLE RENDERER (EXACT GOOGLE SHEET CELL CONTENT + DROPDOWNS) ====================
     function renderInventoryTable() {
       const inv = getInventory();
       const search = document.getElementById("invSearch").value.toLowerCase();
       const projFilter = document.getElementById("invProjectFilter").value;
       const stageFilter = document.getElementById("invStageFilter").value;
-      const adminUser = isAdmin();
 
-      const headers36 = (Array.isArray(CENTRAL_DB.sheetHeaders) && CENTRAL_DB.sheetHeaders.length >= 36)
-        ? CENTRAL_DB.sheetHeaders.slice(0, 36)
-        : FALLBACK_HEADERS_36;
-
-      // 1. Render Compact Wrapped Headers
-      const thead = document.getElementById("inventoryTableHead");
-      let headHtml = "<tr>";
-      headers36.forEach((h, colIdx) => {
-        if (!showR3Columns && colIdx >= 26 && colIdx <= 31) return;
-
-        const colLetter = colIdx < 26
-          ? String.fromCharCode(65 + colIdx)
-          : "A" + String.fromCharCode(65 + (colIdx - 26));
-        const r3Highlight = (colIdx >= 26 && colIdx <= 31) ? "bg-purple-100 text-purple-950" : "";
-
-        let widthStyle = "min-width: 68px; max-width: 110px;";
-        if (colIdx === 0) widthStyle = "min-width: 120px; max-width: 165px;";      // A: Project Name
-        else if (colIdx === 1) widthStyle = "min-width: 90px; max-width: 110px;";  // B: ISBN
-        else if (colIdx === 2) widthStyle = "min-width: 135px; max-width: 190px;"; // C: Title Name
-        else if (colIdx === 13 || colIdx === 18 || colIdx === 28) {
-          widthStyle = "min-width: 74px; max-width: 94px;";                        // N, S, AC: R1/R2/R3 Tested by
-        }
-        else if (colIdx === 4 || colIdx === 5 || colIdx === 6 || colIdx === 15 || colIdx === 21 || colIdx === 34) {
-          widthStyle = "min-width: 54px; max-width: 74px;";                        // Short numeric/code cols
-        }
-
-        headHtml += `<th class="excel-th ${r3Highlight}" style="${widthStyle}" title="Column ${colLetter}: ${h}">
-          <div class="text-[9px] font-semibold text-slate-500 leading-none mb-0.5">${colLetter}</div>
-          <div class="leading-tight">${h}</div>
-        </th>`;
-      });
-      headHtml += `
-        <th class="excel-th bg-blue-100" style="min-width: 78px; max-width: 105px;">Tracker Task</th>
-        <th class="excel-th bg-blue-100" style="min-width: 62px; max-width: 76px;">Live Start</th>
-        <th class="excel-th bg-blue-100" style="min-width: 62px; max-width: 76px;">Live End</th>
-        ${adminUser ? '<th class="excel-th bg-rose-100" style="min-width: 78px; max-width: 92px;">Admin Reset</th>' : ''}
-      </tr>`;
-      thead.innerHTML = headHtml;
-
-      // 2. Filter Rows
       const filtered = inv.filter(item => {
-        const arr36 = ensureRow36Array(item);
-        const allColsText = arr36.join(" ");
-        const matchText = `${allColsText} ${item.task || ""}`.toLowerCase().includes(search);
+        const matchText = `${item.project} ${item.isbn} ${item.title} ${item.assignee} ${item.dueDate} ${item.status}`.toLowerCase().includes(search);
         const matchProj = projFilter === "ALL" || item.project === projFilter;
         const matchStage = stageFilter === "ALL" || item.stage === stageFilter;
         const matchStat = selectedQcStatuses.size === 0 || selectedQcStatuses.has((item.status || "").trim());
         return matchText && matchProj && matchStage && matchStat;
       });
 
-      // 3. Render Rows with Exact Google Sheet Cell Content & Dropdown Options
       const tbody = document.getElementById("inventoryTableBody");
       tbody.innerHTML = "";
+      const adminUser = isAdmin();
 
       filtered.forEach(item => {
-        const arr36 = ensureRow36Array(item);
         const stFmt = item.startTime ? new Date(item.startTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "-";
         const etFmt = item.endTime ? new Date(item.endTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "-";
-
-        let rowCellsHtml = "";
-        for (let c = 0; c < 36; c++) {
-          if (!showR3Columns && c >= 26 && c <= 31) continue;
-
-          const exactCellVal = arr36[c] !== undefined && arr36[c] !== null ? String(arr36[c]).trim() : "";
-          const displayVal = exactCellVal !== "" ? exactCellVal : "-";
-          const r3CellBg = (c >= 26 && c <= 31) ? "bg-purple-50/40" : "";
-
-          // Check if this column is a Dropdown column from Google Sheet
-          if (DROPDOWN_COL_INDICES.has(c)) {
-            let fallbacks = [];
-            if (c === 3) fallbacks = DEFAULT_TYPE_OPTIONS;
-            else if (c === 5) fallbacks = DEFAULT_STAGE_OPTIONS;
-            else if (c === 9) fallbacks = DEFAULT_QC_STATUS_ORDER;
-            else if (c === 13 || c === 18 || c === 28) fallbacks = getAssigneeNames();
-
-            const opts = getSheetDropdownOptions(c, fallbacks);
-            if (exactCellVal && !opts.includes(exactCellVal)) {
-              opts.unshift(exactCellVal);
-            }
-
-            const isStatusCol = (c === 9 || c === 14 || c === 19 || c === 29 || c === 33);
-            const badgeCls = (isStatusCol && exactCellVal) ? getStatusBadgeClass(exactCellVal) : "";
-            const widthClass = (c === 13 || c === 18 || c === 28) ? "min-w-[74px] max-w-[94px]" : "max-w-[115px]";
-
-            if (adminUser) {
-              const optionsHtml = [`<option value="" ${exactCellVal === "" ? "selected" : ""}>-</option>`]
-                .concat(opts.map(o => `<option value="${o.replace(/"/g, "&quot;")}" ${exactCellVal === o ? "selected" : ""}>${o}</option>`))
-                .join("");
-
-              rowCellsHtml += `<td class="excel-td ${r3CellBg} text-center ${widthClass}">
-                <select onchange="updateInventoryCellDropdown('${item.id}', ${c}, this.value)" class="cell-dropdown-select ${badgeCls}">
-                  ${optionsHtml}
-                </select>
-              </td>`;
-            } else {
-              if (isStatusCol && exactCellVal) {
-                rowCellsHtml += `<td class="excel-td ${r3CellBg} text-center ${widthClass}">
-                  <span class="inline-block px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${badgeCls}">${exactCellVal}</span>
-                </td>`;
-              } else {
-                rowCellsHtml += `<td class="excel-td ${r3CellBg} text-center font-medium text-slate-800 ${widthClass} break-words leading-tight">${displayVal}</td>`;
-              }
-            }
-          } else if (c === 0) {
-            rowCellsHtml += `<td class="excel-td font-medium text-slate-900 max-w-[165px]">${displayVal}</td>`;
-          } else if (c === 1) {
-            rowCellsHtml += `<td class="excel-td font-mono text-slate-700 text-center whitespace-nowrap">${displayVal}</td>`;
-          } else if (c === 2) {
-            rowCellsHtml += `<td class="excel-td font-semibold text-slate-800 min-w-[140px] max-w-[195px]">${displayVal}</td>`;
-          } else if (c === 4) {
-            rowCellsHtml += `<td class="excel-td text-right font-bold text-slate-900 whitespace-nowrap">${displayVal}</td>`;
-          } else if (c === 10) {
-            rowCellsHtml += `<td class="excel-td text-center font-semibold text-blue-800 whitespace-nowrap">${displayVal}</td>`;
-          } else if (c === 35) {
-            rowCellsHtml += `<td class="excel-td text-left text-slate-700 max-w-[140px]">${displayVal}</td>`;
-          } else {
-            rowCellsHtml += `<td class="excel-td ${r3CellBg} text-center text-slate-700 max-w-[115px]">${displayVal}</td>`;
-          }
-        }
-
+        let statusCellHtml = "";
         let resetColHtml = "";
+
         if (adminUser) {
+          const statusOptions = [...QC_STATUS_ORDER];
+          if (item.status && !statusOptions.includes(item.status)) statusOptions.unshift(item.status);
+          statusCellHtml = `<select onchange="updateInventoryRowStatus('${item.id}', this.value)" class="px-1.5 py-1 rounded text-[10px] font-semibold border border-slate-300 ${getStatusBadgeClass(item.status)}">
+            ${statusOptions.map(s => `<option value="${s}" ${item.status === s ? "selected" : ""}>${s}</option>`).join("")}
+          </select>`;
+
           const canReset = !isYtsStatus(item.status) || Boolean(item.assignee) || Boolean(item.startTime);
           resetColHtml = `<td class="excel-td text-center whitespace-nowrap">
             ${canReset
               ? `<button type="button" onclick="adminResetTitleToYts('${item.id}')" title="Reset this title back to YTS and clear accidental log"
-                   class="px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-[10px] transition">
+                   class="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-[10px] transition">
                    &#8634; Reset YTS
                  </button>`
-              : `<span class="text-[10px] text-slate-400">Ready</span>`
+              : `<span class="text-[10px] text-slate-400">Ready (YTS)</span>`
             }
           </td>`;
+        } else {
+          statusCellHtml = `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap ${getStatusBadgeClass(item.status)}">${item.status || "YTS"}</span>`;
         }
 
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          ${rowCellsHtml}
-          <td class="excel-td text-center font-medium text-indigo-800 bg-blue-50/40 max-w-[105px]">${item.task || "-"}</td>
-          <td class="excel-td text-center text-slate-600 bg-blue-50/40 whitespace-nowrap">${stFmt}</td>
-          <td class="excel-td text-center text-slate-600 bg-blue-50/40 whitespace-nowrap">${etFmt}</td>
+          <td class="excel-td text-center font-semibold text-blue-800 whitespace-nowrap">${item.dueDate || "-"}</td>
+          <td class="excel-td font-medium text-slate-900">${item.project}</td>
+          <td class="excel-td font-mono text-slate-700 text-center whitespace-nowrap">${item.isbn}</td>
+          <td class="excel-td font-semibold text-slate-800">${item.title}</td>
+          <td class="excel-td text-center text-slate-600 whitespace-nowrap">${item.type}</td>
+          <td class="excel-td text-right font-bold text-slate-900 whitespace-nowrap">${item.uom}</td>
+          <td class="excel-td text-center whitespace-nowrap">${item.stage}</td>
+          <td class="excel-td text-center text-slate-700 whitespace-nowrap">${item.task}</td>
+          <td class="excel-td text-center font-medium text-slate-800 whitespace-nowrap">${item.assignee || "-"}</td>
+          <td class="excel-td text-center text-slate-600 whitespace-nowrap">${stFmt}</td>
+          <td class="excel-td text-center text-slate-600 whitespace-nowrap">${etFmt}</td>
+          <td class="excel-td text-center">${statusCellHtml}</td>
           ${resetColHtml}
         `;
         tbody.appendChild(tr);
