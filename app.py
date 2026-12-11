@@ -13,6 +13,21 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
+DEFAULT_WORKSPACE_HEADERS = [
+    {"id": "project", "label": "Project Name", "visible": True, "isCustom": False},
+    {"id": "isbn", "label": "Ebook_ISBN", "visible": True, "isCustom": False},
+    {"id": "title", "label": "Title Name", "visible": True, "isCustom": False},
+    {"id": "type", "label": "Type", "visible": True, "isCustom": False},
+    {"id": "uom", "label": "Total UOM", "visible": True, "isCustom": False},
+    {"id": "stage", "label": "Stage", "visible": True, "isCustom": False},
+    {"id": "task", "label": "Task", "visible": True, "isCustom": False},
+    {"id": "dueDate", "label": "Client Due Date", "visible": True, "isCustom": False},
+    {"id": "assignee", "label": "Assignee", "visible": True, "isCustom": False},
+    {"id": "startTime", "label": "Start Time", "visible": True, "isCustom": False},
+    {"id": "status", "label": "Status", "visible": True, "isCustom": False},
+    {"id": "action", "label": "Action", "visible": True, "isCustom": False}
+]
+
 DEFAULT_DATA = {
     "updatedAt": int(time.time() * 1000),
     "teamMembers": [
@@ -47,6 +62,7 @@ DEFAULT_DATA = {
             "tasks": ["All Task", "Accessibility(NVDA)"]
         }
     },
+    "workspaceHeaders": DEFAULT_WORKSPACE_HEADERS,
     "inventory": [],
     "activeTasks": {},
     "logs": [],
@@ -95,10 +111,14 @@ def load_pg_db():
 def save_pg_partial(partial_dict):
     init_postgres_table()
     now_ms = int(time.time() * 1000)
+    allowed_keys = [
+        "teamMembers", "projectMaster", "workspaceHeaders",
+        "inventory", "activeTasks", "logs", "gsheetUrl"
+    ]
     with get_db_connection() as conn:
         with conn.cursor() as cur:
             for k, v in partial_dict.items():
-                if k in ["teamMembers", "projectMaster", "inventory", "activeTasks", "logs", "gsheetUrl"]:
+                if k in allowed_keys:
                     cur.execute("""
                         INSERT INTO tracker_store (store_key, store_val, updated_at)
                         VALUES (%s, %s::jsonb, %s)
@@ -116,6 +136,26 @@ def make_row_key(item):
         str(item.get("task", "")).strip().lower()
     ])
 
+def normalize_sheet_date(raw_date):
+    s = str(raw_date or "").strip()
+    if not s or s.lower() in ["nan", "none", "nat", "-"]:
+        return ""
+    if re.match(r"^\d{4}-\d{2}-\d{2}$", s):
+        return s
+    try:
+        dt = pd.to_datetime(s, dayfirst=True, errors="coerce")
+        if pd.notna(dt):
+            return dt.strftime("%Y-%m-%d")
+    except Exception:
+        pass
+    try:
+        dt = pd.to_datetime(s, dayfirst=False, errors="coerce")
+        if pd.notna(dt):
+            return dt.strftime("%Y-%m-%d")
+    except Exception:
+        pass
+    return s
+
 def sync_google_sheet_to_pg(sheet_url, replace_existing=True):
     match = re.search(r"/spreadsheets/d/([a-zA-Z0-9-_]+)", sheet_url)
     if not match:
@@ -126,7 +166,7 @@ def sync_google_sheet_to_pg(sheet_url, replace_existing=True):
     csv_url = f"https://docs.google.com/spreadsheets/d/{sheet_id}/export?format=csv{gid_param}"
 
     df = pd.read_csv(csv_url, dtype=str).fillna("")
-    cols_lower = {c.lower().strip(): c for c in df.columns}
+    cols_lower = {re.sub(r"\s+", " ", c.lower().strip()): c for c in df.columns}
 
     def get_val(row, keywords, fallback_idx=None):
         for k in keywords:
@@ -176,6 +216,10 @@ def sync_google_sheet_to_pg(sheet_url, replace_existing=True):
         if not status_raw:
             status_raw = "YTS"
 
+        # Google Sheet-ல் உள்ள Client Due Date-ஐ சரியான YYYY-MM-DD வடிவத்திற்கு மாற்றுதல்
+        raw_due = get_val(row, ["client due date", "client due", "due date", "due"], 10)
+        parsed_due = normalize_sheet_date(raw_due)
+
         new_item = {
             "id": f"INV-GS-{int(time.time()*1000)}-{idx}",
             "project": matched_proj,
@@ -185,7 +229,7 @@ def sync_google_sheet_to_pg(sheet_url, replace_existing=True):
             "uom": uom_val,
             "stage": get_val(row, ["stage"], 5) or "Alpha",
             "task": get_val(row, ["task"], 6) or def_task,
-            "dueDate": get_val(row, ["client due", "due date", "due"], 7),
+            "dueDate": parsed_due,
             "assignee": get_val(row, ["r1 tested by", "r1 tested", "tested by", "assignee"]),
             "startTime": "",
             "endTime": "",
@@ -248,7 +292,6 @@ st.markdown(
             height: 100dvh !important;
         }
         [data-testid="stVerticalBlock"] { gap: 0 !important; }
-        /* Hide the Streamlit bridge text input completely */
         [data-testid="stTextInput"] {
             position: fixed !important;
             top: -500px !important;
