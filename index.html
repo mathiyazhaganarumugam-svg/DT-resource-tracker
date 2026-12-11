@@ -229,9 +229,13 @@
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
             <div>
               <h3 class="text-sm font-bold text-slate-900">Task Entry Sheet (Single Horizontal Row)</h3>
-              <p class="text-[11px] text-slate-500">Selecting <strong>All Task</strong> removes the title from Workspace; selecting any specific task hides <strong>All Task</strong> and already-taken tasks, showing only remaining tasks.</p>
+              <p class="text-[11px] text-slate-500">Client Due Date is auto-fetched from Google Sheet when you choose a Title. Admin can add/edit headers in Project &amp; Team Master.</p>
             </div>
             <div class="flex items-center gap-2">
+              <button type="button" id="btnQuickEditWsHeaders" onclick="switchTab('projects')"
+                class="hidden px-2.5 py-1 text-[11px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition">
+                &#9998; Edit / Add Workspace Headers
+              </button>
               <span class="text-xs text-slate-500">1-Shift Target: <strong id="infoTargetInline" class="text-slate-800">-</strong></span>
             </div>
           </div>
@@ -239,60 +243,60 @@
           <div class="responsive-table-wrap">
             <table class="w-full min-w-[1080px] border-collapse">
               <thead>
-                <tr>
-                  <th class="excel-th" style="min-width: 150px;">Project Name</th>
-                  <th class="excel-th" style="min-width: 105px;">Ebook_ISBN</th>
-                  <th class="excel-th" style="min-width: 140px;">Title Name</th>
-                  <th class="excel-th" style="min-width: 90px;">Type</th>
-                  <th class="excel-th" style="min-width: 68px;">Total UOM</th>
-                  <th class="excel-th" style="min-width: 80px;">Stage</th>
-                  <th class="excel-th" style="min-width: 115px;">Task</th>
-                  <th class="excel-th" style="min-width: 105px;">Client Due Date</th>
-                  <th class="excel-th" style="min-width: 100px;">Assignee</th>
-                  <th class="excel-th" style="min-width: 72px;">Start Time</th>
-                  <th class="excel-th" style="min-width: 90px;">Status</th>
-                  <th class="excel-th" style="min-width: 88px;">Action</th>
+                <tr id="workspaceTableHeadRow">
+                  <th class="excel-th" data-ws-col="project" style="min-width: 150px;">Project Name</th>
+                  <th class="excel-th" data-ws-col="isbn" style="min-width: 105px;">Ebook_ISBN</th>
+                  <th class="excel-th" data-ws-col="title" style="min-width: 140px;">Title Name</th>
+                  <th class="excel-th" data-ws-col="type" style="min-width: 90px;">Type</th>
+                  <th class="excel-th" data-ws-col="uom" style="min-width: 68px;">Total UOM</th>
+                  <th class="excel-th" data-ws-col="stage" style="min-width: 80px;">Stage</th>
+                  <th class="excel-th" data-ws-col="task" style="min-width: 115px;">Task</th>
+                  <th class="excel-th" data-ws-col="dueDate" style="min-width: 105px;">Client Due Date</th>
+                  <th class="excel-th" data-ws-col="assignee" style="min-width: 100px;">Assignee</th>
+                  <th class="excel-th" data-ws-col="startTime" style="min-width: 72px;">Start Time</th>
+                  <th class="excel-th" data-ws-col="status" style="min-width: 90px;">Status</th>
+                  <th class="excel-th" data-ws-col="action" style="min-width: 88px;">Action</th>
                 </tr>
               </thead>
               <tbody>
-                <tr>
-                  <td class="excel-td">
+                <tr id="workspaceTableBodyRow">
+                  <td class="excel-td" data-ws-col="project">
                     <select id="selProject" onchange="onProjectChange()" class="excel-select" title="Select Project">
                       <option value="">-- Project --</option>
                     </select>
                   </td>
-                  <td class="excel-td">
+                  <td class="excel-td" data-ws-col="isbn">
                     <select id="selIsbn" onchange="onIsbnChange()" class="excel-select font-mono" title="Select ISBN">
                       <option value="">-- ISBN --</option>
                     </select>
                   </td>
-                  <td class="excel-td">
+                  <td class="excel-td" data-ws-col="title">
                     <select id="selTitleItem" onchange="onTitleItemChange()" class="excel-select" title="Select Title">
                       <option value="">-- Title --</option>
                     </select>
                   </td>
-                  <td class="excel-td">
+                  <td class="excel-td" data-ws-col="type">
                     <select id="selType" class="excel-select"></select>
                   </td>
-                  <td class="excel-td">
+                  <td class="excel-td" data-ws-col="uom">
                     <input type="number" id="inpTotalUom" min="1" placeholder="0" class="excel-input text-right font-bold text-blue-700" style="min-width: 56px;" />
                   </td>
-                  <td class="excel-td">
+                  <td class="excel-td" data-ws-col="stage">
                     <select id="selStage" class="excel-select"></select>
                   </td>
-                  <td class="excel-td">
+                  <td class="excel-td" data-ws-col="task">
                     <select id="selTaskType" class="excel-select"></select>
                   </td>
-                  <td class="excel-td">
-                    <input type="date" id="inpDueDate" class="excel-input" />
+                  <td class="excel-td" data-ws-col="dueDate">
+                    <input type="text" id="inpDueDate" placeholder="Auto from Sheet" class="excel-input font-semibold text-blue-800 text-center" />
                   </td>
-                  <td class="excel-td">
+                  <td class="excel-td" data-ws-col="assignee">
                     <select id="taskResourceSelect" onchange="onAssigneeChange()" class="excel-select font-semibold bg-slate-50"></select>
                   </td>
-                  <td class="excel-td text-center font-mono font-semibold text-slate-700 whitespace-nowrap" id="cellStartTime">
+                  <td class="excel-td text-center font-mono font-semibold text-slate-700 whitespace-nowrap" data-ws-col="startTime" id="cellStartTime">
                     --:--:--
                   </td>
-                  <td class="excel-td">
+                  <td class="excel-td" data-ws-col="status">
                     <select id="selStatus" class="excel-select font-semibold">
                       <option value="YTS">YTS</option>
                       <option value="R1 WIP">R1 WIP</option>
@@ -302,7 +306,7 @@
                       <option value="Delivered">Delivered</option>
                     </select>
                   </td>
-                  <td class="excel-td text-center">
+                  <td class="excel-td text-center" data-ws-col="action">
                     <button type="button" id="btnStartTask" onclick="startTask()" disabled
                       class="w-full py-1.5 px-2 bg-blue-600 disabled:bg-slate-300 disabled:cursor-not-allowed hover:bg-blue-700 text-white font-semibold rounded text-[11px] transition whitespace-nowrap">
                       Start Task
@@ -458,8 +462,37 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 3: PROJECT & TEAM MASTER (ADMIN) ==================== -->
+      <!-- ==================== TAB 3: PROJECT, TEAM & WORKSPACE HEADER MASTER (ADMIN) ==================== -->
       <section id="tab-projects" class="hidden space-y-4">
+        <!-- SECTION A: TASK WORKSPACE HEADERS ADMIN MANAGER -->
+        <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Task Workspace Table Headers Master (Admin Only)</h2>
+              <p class="text-xs text-slate-500">Add new custom columns, rename existing headers, reorder, or hide/show columns in <strong>Task Workspace</strong>. Saved in <strong>Neon Postgres DB</strong>.</p>
+            </div>
+            <button type="button" onclick="openWorkspaceHeaderModal(null)" class="px-3.5 py-1.5 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg shadow-sm whitespace-nowrap">
+              + Add Workspace Header
+            </button>
+          </div>
+
+          <div class="responsive-table-wrap">
+            <table class="w-full min-w-[680px] border-collapse text-xs">
+              <thead>
+                <tr>
+                  <th class="excel-th" style="width: 10%;">Order</th>
+                  <th class="excel-th text-left" style="width: 34%;">Header Display Title</th>
+                  <th class="excel-th" style="width: 18%;">Column Type</th>
+                  <th class="excel-th" style="width: 14%;">Visibility</th>
+                  <th class="excel-th" style="width: 24%;">Admin Action</th>
+                </tr>
+              </thead>
+              <tbody id="workspaceHeadersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- SECTION B: TEAM RESOURCES MASTER -->
         <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div>
@@ -487,6 +520,7 @@
           </div>
         </div>
 
+        <!-- SECTION C: PROJECT & TASK MASTER -->
         <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div>
@@ -617,6 +651,36 @@
     </main>
   </div>
 
+  <!-- ==================== MODAL: ADMIN ADD / EDIT WORKSPACE HEADER ==================== -->
+  <div id="workspaceHeaderModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="wsHeaderModalTitle" class="text-base font-bold text-slate-900">Edit Workspace Header</h3>
+        <button type="button" onclick="closeWorkspaceHeaderModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
+      </div>
+      <form onsubmit="handleSaveWorkspaceHeader(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="wsHeaderEditId" />
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Header Title (Column Name)</label>
+          <input type="text" id="wsHeaderLabel" placeholder="e.g., Batch # or Priority" required class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+        </div>
+        <div id="wsHeaderOptionsWrap">
+          <label class="block font-semibold text-slate-700 mb-1">Dropdown Options (Optional - comma separated)</label>
+          <input type="text" id="wsHeaderOptions" placeholder="Leave blank for free text box, or e.g.: High, Medium, Low" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          <p class="text-[10px] text-slate-500 mt-1">If left empty, team members get a text input box in this column.</p>
+        </div>
+        <div class="flex items-center gap-2 pt-1">
+          <input type="checkbox" id="wsHeaderVisible" checked class="rounded border-slate-300" />
+          <label for="wsHeaderVisible" class="font-semibold text-slate-700">Show this column in Task Workspace</label>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeWorkspaceHeaderModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 font-semibold">Cancel</button>
+          <button type="submit" id="btnSaveWsHeader" class="px-4 py-2 rounded-lg bg-teal-600 text-white font-semibold hover:bg-teal-700">Save to Neon DB</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: ADMIN EDIT / ADD TEAM RESOURCE ==================== -->
   <div id="teamMemberModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
@@ -737,13 +801,38 @@
 
   <!-- ==================== CENTRAL NEON POSTGRES SYNC ENGINE ==================== -->
   <script>
-    // Immediately prevent login screen flash on Streamlit rerun if user is already signed in
     if (localStorage.getItem("dt_ebook_cloud_user")) {
       document.getElementById("loginScreen").classList.add("hidden");
       document.getElementById("appShell").classList.remove("hidden");
     }
 
     let CENTRAL_DB = __INITIAL_SERVER_JSON__;
+
+    const FALLBACK_WS_HEADERS = [
+      { id: "project", label: "Project Name", visible: true, isCustom: false },
+      { id: "isbn", label: "Ebook_ISBN", visible: true, isCustom: false },
+      { id: "title", label: "Title Name", visible: true, isCustom: false },
+      { id: "type", label: "Type", visible: true, isCustom: false },
+      { id: "uom", label: "Total UOM", visible: true, isCustom: false },
+      { id: "stage", label: "Stage", visible: true, isCustom: false },
+      { id: "task", label: "Task", visible: true, isCustom: false },
+      { id: "dueDate", label: "Client Due Date", visible: true, isCustom: false },
+      { id: "assignee", label: "Assignee", visible: true, isCustom: false },
+      { id: "startTime", label: "Start Time", visible: true, isCustom: false },
+      { id: "status", label: "Status", visible: true, isCustom: false },
+      { id: "action", label: "Action", visible: true, isCustom: false }
+    ];
+
+    function getWorkspaceHeaders() {
+      if (Array.isArray(CENTRAL_DB.workspaceHeaders) && CENTRAL_DB.workspaceHeaders.length > 0) {
+        return CENTRAL_DB.workspaceHeaders;
+      }
+      return FALLBACK_WS_HEADERS;
+    }
+
+    async function saveWorkspaceHeaders(list) {
+      return commitToServerJson({ workspaceHeaders: list });
+    }
 
     function updateSyncStatusUI(text, ok) {
       const ind = document.getElementById("cloudStatusIndicator");
@@ -1078,6 +1167,66 @@
       if (prevRep && (prevRep === "ALL" || names.includes(prevRep))) repFilter.value = prevRep;
     }
 
+    // ==================== DYNAMIC WORKSPACE HEADERS RENDERING ====================
+    function applyWorkspaceHeadersLayout() {
+      const headers = getWorkspaceHeaders();
+      const headRow = document.getElementById("workspaceTableHeadRow");
+      const bodyRow = document.getElementById("workspaceTableBodyRow");
+      if (!headRow || !bodyRow) return;
+
+      // Remove previously added custom columns before re-syncing
+      headRow.querySelectorAll("[data-ws-custom='true']").forEach(el => el.remove());
+      bodyRow.querySelectorAll("[data-ws-custom='true']").forEach(el => el.remove());
+
+      const builtInThMap = {};
+      const builtInTdMap = {};
+      headRow.querySelectorAll("th[data-ws-col]").forEach(th => { builtInThMap[th.getAttribute("data-ws-col")] = th; });
+      bodyRow.querySelectorAll("td[data-ws-col]").forEach(td => { builtInTdMap[td.getAttribute("data-ws-col")] = td; });
+
+      // Hide all built-ins first; show & reorder according to Admin config
+      Object.values(builtInThMap).forEach(th => th.classList.add("hidden"));
+      Object.values(builtInTdMap).forEach(td => td.classList.add("hidden"));
+
+      headers.forEach(cfg => {
+        if (!cfg.isCustom && builtInThMap[cfg.id]) {
+          const th = builtInThMap[cfg.id];
+          const td = builtInTdMap[cfg.id];
+          th.textContent = cfg.label;
+          if (cfg.visible !== false) {
+            th.classList.remove("hidden");
+            td.classList.remove("hidden");
+          }
+          headRow.appendChild(th);
+          bodyRow.appendChild(td);
+        } else if (cfg.isCustom && cfg.visible !== false) {
+          const th = document.createElement("th");
+          th.className = "excel-th";
+          th.setAttribute("data-ws-col", cfg.id);
+          th.setAttribute("data-ws-custom", "true");
+          th.style.minWidth = "95px";
+          th.textContent = cfg.label;
+
+          const td = document.createElement("td");
+          td.className = "excel-td";
+          td.setAttribute("data-ws-col", cfg.id);
+          td.setAttribute("data-ws-custom", "true");
+
+          const opts = Array.isArray(cfg.options) ? cfg.options.filter(Boolean) : [];
+          if (opts.length > 0) {
+            td.innerHTML = `<select id="wsCustomInput_${cfg.id}" class="excel-select">
+              <option value="">-- Select --</option>
+              ${opts.map(o => `<option value="${o}">${o}</option>`).join("")}
+            </select>`;
+          } else {
+            td.innerHTML = `<input type="text" id="wsCustomInput_${cfg.id}" placeholder="${cfg.label}" class="excel-input" />`;
+          }
+
+          headRow.appendChild(th);
+          bodyRow.appendChild(td);
+        }
+      });
+    }
+
     function initAppShell() {
       const freshMember = getTeamMembers().find(m => m.id === window.currentUser.id);
       if (freshMember) {
@@ -1092,7 +1241,7 @@
       document.getElementById("currentUserRole").textContent = window.currentUser.role;
 
       const invTabBtn = document.getElementById("tabBtn-inventory");
-      const adminOnlyTabs = ["tabBtn-projects", "tabBtn-reports", "btnExportJsonBackup", "thAdminResetCol"];
+      const adminOnlyTabs = ["tabBtn-projects", "tabBtn-reports", "btnExportJsonBackup", "thAdminResetCol", "btnQuickEditWsHeaders"];
       const adminInvControls = document.getElementById("adminInventoryControls");
       const gsheetBanner = document.getElementById("gsheetLinkedBanner");
 
@@ -1113,11 +1262,11 @@
         gsheetBanner.classList.add("hidden");
       }
 
+      applyWorkspaceHeadersLayout();
       populateStaticDropdowns();
       populateDynamicTeamDropdowns();
       window.refreshAllViews();
 
-      // Restore the exact tab the user was working on before reload
       const savedTab = localStorage.getItem("dt_ebook_active_tab");
       if (savedTab && (isAdmin() || savedTab === "workspace" || savedTab === "inventory")) {
         switchTab(savedTab);
@@ -1129,11 +1278,13 @@
     function onAssigneeChange() { checkRunningTaskUI(); }
 
     window.refreshAllViews = function (preserveSelections = false) {
+      applyWorkspaceHeadersLayout();
       populateDynamicTeamDropdowns();
       populateProjectDropdowns(preserveSelections);
       checkRunningTaskUI();
       renderOccupancyTable();
       renderInventoryTable();
+      renderWorkspaceHeadersMasterTable();
       renderTeamMasterTable();
       renderProjectMasterTable();
       renderReports();
@@ -1337,6 +1488,7 @@
       const preferredTask = remaining.includes(item.task) ? item.task : (remaining[0] || null);
       const hasAvailable = populateTaskDropdownForProject(item.project, "selTaskType", preferredTask, null, item.isbn, item.title);
 
+      // Google Sheet-லிருந்து வந்த Client Due Date-ஐ அப்படியே நிரப்புதல்
       document.getElementById("inpDueDate").value = item.dueDate || "";
       document.getElementById("infoTargetInline").textContent = `${item.target} / shift`;
 
@@ -1358,7 +1510,7 @@
       const chosenUom = parseFloat(document.getElementById("inpTotalUom").value) || 1;
       const chosenStage = document.getElementById("selStage").value;
       const chosenTask = document.getElementById("selTaskType").value;
-      const chosenDue = document.getElementById("inpDueDate").value;
+      const chosenDue = document.getElementById("inpDueDate").value.trim();
       if (!assignee || !invId || !chosenTask) return;
 
       const activeTasks = getActiveTasks();
@@ -1383,26 +1535,35 @@
         return;
       }
 
+      // Collect any custom Admin columns entered in Task Workspace
+      const customFields = {};
+      getWorkspaceHeaders().forEach(cfg => {
+        if (cfg.isCustom && cfg.visible !== false) {
+          const inp = document.getElementById(`wsCustomInput_${cfg.id}`);
+          if (inp) customFields[cfg.label] = inp.value.trim();
+        }
+      });
+
       const nowIso = new Date().toISOString();
       let targetRowId = baseItem.id;
       const isBaseFree = isYtsStatus(baseItem.status) && !Object.values(activeTasks).some(t => t.invId === baseItem.id);
 
       if (isBaseFree) {
         const idx = inv.findIndex(i => i.id === baseItem.id);
-        Object.assign(inv[idx], { status: "R1 WIP", assignee, type: chosenType, uom: chosenUom, stage: chosenStage, task: chosenTask, dueDate: chosenDue, startTime: nowIso });
+        Object.assign(inv[idx], { status: "R1 WIP", assignee, type: chosenType, uom: chosenUom, stage: chosenStage, task: chosenTask, dueDate: chosenDue || baseItem.dueDate, startTime: nowIso, customFields });
       } else {
         targetRowId = "INV-TASK-" + Date.now();
         inv.push({
           id: targetRowId, project: baseItem.project, isbn: baseItem.isbn, title: baseItem.title,
-          type: chosenType, uom: chosenUom, stage: chosenStage, task: chosenTask, dueDate: chosenDue,
-          assignee, startTime: nowIso, endTime: "", target: baseItem.target, status: "R1 WIP"
+          type: chosenType, uom: chosenUom, stage: chosenStage, task: chosenTask, dueDate: chosenDue || baseItem.dueDate,
+          assignee, startTime: nowIso, endTime: "", target: baseItem.target, status: "R1 WIP", customFields
         });
       }
 
       activeTasks[assignee] = {
         invId: targetRowId, project: baseItem.project, isbn: baseItem.isbn, title: baseItem.title,
-        type: chosenType, uom: chosenUom, stage: chosenStage, task: chosenTask, dueDate: chosenDue,
-        target: baseItem.target, startTime: nowIso
+        type: chosenType, uom: chosenUom, stage: chosenStage, task: chosenTask, dueDate: chosenDue || baseItem.dueDate,
+        target: baseItem.target, startTime: nowIso, customFields
       };
 
       const cleanInv = sortInventoryByWorkflowAndDueDate(deduplicateInventoryList(inv));
@@ -1439,6 +1600,18 @@
         document.getElementById("inpDueDate").value = task.dueDate || "";
         document.getElementById("infoTargetInline").textContent = `${task.target} / shift`;
 
+        if (task.customFields) {
+          getWorkspaceHeaders().forEach(cfg => {
+            if (cfg.isCustom && cfg.visible !== false) {
+              const inp = document.getElementById(`wsCustomInput_${cfg.id}`);
+              if (inp) {
+                inp.value = task.customFields[cfg.label] || "";
+                inp.disabled = true;
+              }
+            }
+          });
+        }
+
         rowInputs.forEach(id => document.getElementById(id).disabled = true);
         selStatus.disabled = false;
         if (isYtsStatus(selStatus.value)) selStatus.value = "RFD";
@@ -1451,6 +1624,12 @@
         updateLiveTimerDisplay();
       } else {
         rowInputs.forEach(id => document.getElementById(id).disabled = false);
+        getWorkspaceHeaders().forEach(cfg => {
+          if (cfg.isCustom) {
+            const inp = document.getElementById(`wsCustomInput_${cfg.id}`);
+            if (inp) inp.disabled = false;
+          }
+        });
         selStatus.disabled = false;
         cellStart.textContent = "--:--:--";
         btnStart.classList.remove("hidden");
@@ -1489,7 +1668,8 @@
       logs.unshift({
         id: "LOG-" + Date.now(), invId: task.invId, date: endIso.split("T")[0], project: task.project, isbn: task.isbn, title: task.title,
         type: task.type, uom: completedUom, stage: task.stage, task: task.task, dueDate: task.dueDate,
-        assignee, startTime: task.startTime, endTime: endIso, status: finalStatus, durationHours, shiftTarget: task.target, efficiency, remarks
+        assignee, startTime: task.startTime, endTime: endIso, status: finalStatus, durationHours, shiftTarget: task.target, efficiency, remarks,
+        customFields: task.customFields || {}
       });
 
       const inv = getInventory();
@@ -1559,6 +1739,133 @@
       document.getElementById("kpiOccupied").textContent = occupiedCount;
       document.getElementById("kpiOccupiedPct").textContent = `${Math.round((occupiedCount / totalProdResources) * 100)}% Active`;
       document.getElementById("kpiIdle").textContent = Math.max(0, totalProdResources - occupiedCount);
+    }
+
+    // ==================== ADMIN: TASK WORKSPACE HEADERS MASTER ====================
+    function renderWorkspaceHeadersMasterTable() {
+      if (!isAdmin()) return;
+      const tbody = document.getElementById("workspaceHeadersTableBody");
+      if (!tbody) return;
+      const list = getWorkspaceHeaders();
+      tbody.innerHTML = "";
+
+      list.forEach((col, idx) => {
+        const typeBadge = col.isCustom
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-teal-100 text-teal-800">Custom Column</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700">Core Column</span>`;
+        const visBadge = col.visible !== false
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800">Visible</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800">Hidden</span>`;
+
+        const moveBtns = `
+          <button type="button" onclick="moveWorkspaceHeader(${idx}, -1)" ${idx === 0 ? "disabled" : ""} class="px-1.5 py-0.5 rounded border border-slate-300 bg-slate-50 hover:bg-slate-200 disabled:opacity-30">&#9650;</button>
+          <button type="button" onclick="moveWorkspaceHeader(${idx}, 1)" ${idx === list.length - 1 ? "disabled" : ""} class="px-1.5 py-0.5 rounded border border-slate-300 bg-slate-50 hover:bg-slate-200 disabled:opacity-30">&#9660;</button>
+        `;
+        const delBtn = col.isCustom
+          ? `<button type="button" onclick="deleteWorkspaceHeader('${col.id}')" class="text-red-600 hover:underline font-semibold ml-3">Delete</button>`
+          : "";
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="excel-td text-center whitespace-nowrap">${moveBtns}</td>
+          <td class="excel-td font-bold text-slate-900">${col.label}</td>
+          <td class="excel-td text-center">${typeBadge}</td>
+          <td class="excel-td text-center">${visBadge}</td>
+          <td class="excel-td text-center whitespace-nowrap">
+            <button type="button" onclick="openWorkspaceHeaderModal('${col.id}')" class="text-blue-600 hover:underline font-semibold">Edit Header</button>
+            ${delBtn}
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function moveWorkspaceHeader(index, direction) {
+      if (!isAdmin()) return;
+      const list = [...getWorkspaceHeaders()];
+      const targetIdx = index + direction;
+      if (targetIdx < 0 || targetIdx >= list.length) return;
+      const temp = list[index];
+      list[index] = list[targetIdx];
+      list[targetIdx] = temp;
+      await saveWorkspaceHeaders(list);
+    }
+
+    function openWorkspaceHeaderModal(colId) {
+      if (!isAdmin()) return;
+      const modal = document.getElementById("workspaceHeaderModal");
+      const titleEl = document.getElementById("wsHeaderModalTitle");
+      const optsWrap = document.getElementById("wsHeaderOptionsWrap");
+
+      if (colId) {
+        const col = getWorkspaceHeaders().find(x => x.id === colId);
+        if (!col) return;
+        titleEl.textContent = "Edit Task Workspace Header";
+        document.getElementById("wsHeaderEditId").value = col.id;
+        document.getElementById("wsHeaderLabel").value = col.label;
+        document.getElementById("wsHeaderVisible").checked = col.visible !== false;
+        if (col.isCustom) {
+          optsWrap.classList.remove("hidden");
+          document.getElementById("wsHeaderOptions").value = (col.options || []).join(", ");
+        } else {
+          optsWrap.classList.add("hidden");
+          document.getElementById("wsHeaderOptions").value = "";
+        }
+      } else {
+        titleEl.textContent = "Add New Task Workspace Header";
+        document.getElementById("wsHeaderEditId").value = "";
+        document.getElementById("wsHeaderLabel").value = "";
+        document.getElementById("wsHeaderOptions").value = "";
+        document.getElementById("wsHeaderVisible").checked = true;
+        optsWrap.classList.remove("hidden");
+      }
+      modal.classList.remove("hidden");
+    }
+
+    function closeWorkspaceHeaderModal() {
+      document.getElementById("workspaceHeaderModal").classList.add("hidden");
+    }
+
+    async function handleSaveWorkspaceHeader(e) {
+      e.preventDefault();
+      if (!isAdmin()) return;
+      const editId = document.getElementById("wsHeaderEditId").value.trim();
+      const label = document.getElementById("wsHeaderLabel").value.trim();
+      const visible = document.getElementById("wsHeaderVisible").checked;
+      const optionsRaw = document.getElementById("wsHeaderOptions").value;
+      const options = optionsRaw.split(",").map(s => s.trim()).filter(Boolean);
+      if (!label) return;
+
+      const btn = document.getElementById("btnSaveWsHeader");
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+
+      const list = [...getWorkspaceHeaders()];
+      if (editId) {
+        const idx = list.findIndex(x => x.id === editId);
+        if (idx !== -1) {
+          list[idx].label = label;
+          list[idx].visible = visible;
+          if (list[idx].isCustom) list[idx].options = options;
+        }
+      } else {
+        // Insert before the "action" column if present
+        const newCol = { id: "ws_custom_" + Date.now(), label, visible, isCustom: true, options };
+        const actIdx = list.findIndex(x => x.id === "action");
+        if (actIdx !== -1) list.splice(actIdx, 0, newCol);
+        else list.push(newCol);
+      }
+
+      await saveWorkspaceHeaders(list);
+    }
+
+    async function deleteWorkspaceHeader(colId) {
+      if (!isAdmin()) return;
+      const list = getWorkspaceHeaders();
+      const target = list.find(x => x.id === colId);
+      if (!target || !target.isCustom) return;
+      if (!confirm(`Delete custom Workspace header "${target.label}"?`)) return;
+      await saveWorkspaceHeaders(list.filter(x => x.id !== colId));
     }
 
     // ==================== TEAM RESOURCES & ROLES MASTER (ADMIN) ====================
@@ -1660,7 +1967,7 @@
       await saveTeamMembers(members.filter(m => m.id !== memberId));
     }
 
-    // ==================== FAST SERVER-SIDE GOOGLE SHEET SYNC VIA WEBSOCKET BRIDGE ====================
+    // ==================== FAST SERVER-SIDE GOOGLE SHEET SYNC ====================
     function toggleGoogleSheetModal(show) {
       if (!isAdmin()) return;
       document.getElementById("googleSheetModal").classList.toggle("hidden", !show);
@@ -1711,7 +2018,6 @@
       }
     }
 
-    // Admin Option: Reset mistakenly taken/completed title back to clean YTS state
     async function adminResetTitleToYts(invId) {
       if (!isAdmin()) return;
       const inv = getInventory();
