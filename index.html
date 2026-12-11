@@ -474,7 +474,7 @@
             </button>
 
             <div id="inventoryScrollContainer" onscroll="updateHorizontalScrollButtons()" class="responsive-table-wrap">
-              <table id="inventoryMainTable" class="w-full min-w-[1950px] border-collapse">
+              <table id="inventoryMainTable" class="w-full min-w-[1880px] border-collapse">
                 <thead id="inventoryTableHead"></thead>
                 <tbody id="inventoryTableBody"></tbody>
               </table>
@@ -787,11 +787,11 @@
       if (showR3Columns) {
         btn.innerHTML = "&#128584; Hide R3 Columns (AA&ndash;AF)";
         btn.className = "px-3 py-1.5 text-xs font-semibold text-slate-800 bg-slate-200 hover:bg-slate-300 border border-slate-400 rounded-lg shadow-sm whitespace-nowrap transition";
-        if (tbl) tbl.style.minWidth = "2350px";
+        if (tbl) tbl.style.minWidth = "2250px";
       } else {
         btn.innerHTML = "&#128065; Show R3 Columns (AA&ndash;AF)";
         btn.className = "px-3 py-1.5 text-xs font-semibold text-purple-800 bg-purple-100 hover:bg-purple-200 border border-purple-300 rounded-lg shadow-sm whitespace-nowrap transition";
-        if (tbl) tbl.style.minWidth = "1950px";
+        if (tbl) tbl.style.minWidth = "1880px";
       }
     }
 
@@ -1899,7 +1899,7 @@
       await commitToServerJson({ inventory: cleanInv, activeTasks: activeTasks, logs: logs });
     }
 
-    // ==================== INVENTORY TABLE RENDERER (COMPACT WRAPPED HEADERS) ====================
+    // ==================== INVENTORY TABLE RENDERER (COMPACT WRAPPED HEADERS + NARROW N/S/AC) ====================
     function renderInventoryTable() {
       const inv = getInventory();
       const search = document.getElementById("invSearch").value.toLowerCase();
@@ -1924,9 +1924,12 @@
 
         // Custom compact width limits per column type so headers wrap cleanly
         let widthStyle = "min-width: 68px; max-width: 110px;";
-        if (colIdx === 0) widthStyle = "min-width: 120px; max-width: 165px;";      // Project Name
-        else if (colIdx === 1) widthStyle = "min-width: 90px; max-width: 110px;";  // ISBN
-        else if (colIdx === 2) widthStyle = "min-width: 135px; max-width: 190px;"; // Title Name
+        if (colIdx === 0) widthStyle = "min-width: 120px; max-width: 165px;";      // A: Project Name
+        else if (colIdx === 1) widthStyle = "min-width: 90px; max-width: 110px;";  // B: ISBN
+        else if (colIdx === 2) widthStyle = "min-width: 135px; max-width: 190px;"; // C: Title Name
+        else if (colIdx === 13 || colIdx === 18 || colIdx === 28) {
+          widthStyle = "min-width: 72px; max-width: 92px;";                        // N, S, AC: R1/R2/R3 Tested by
+        }
         else if (colIdx === 4 || colIdx === 5 || colIdx === 6 || colIdx === 15 || colIdx === 21 || colIdx === 34) {
           widthStyle = "min-width: 52px; max-width: 72px;";                        // Short numeric/code cols
         }
@@ -1997,7 +2000,8 @@
           } else if (c === 10) {
             rowCellsHtml += `<td class="excel-td text-center font-semibold text-blue-800 whitespace-nowrap">${val}</td>`;
           } else if (c === 13 || c === 18 || c === 28) {
-            rowCellsHtml += `<td class="excel-td ${r3CellBg} text-center font-medium text-slate-800 whitespace-nowrap">${val}</td>`;
+            // N, S, AC: R1/R2/R3 Tested by — capped narrow width with clean wrapping
+            rowCellsHtml += `<td class="excel-td ${r3CellBg} text-center font-medium text-slate-800 min-w-[72px] max-w-[92px] break-words leading-tight">${val}</td>`;
           } else if (c === 14 || c === 19 || c === 29 || c === 33) {
             rowCellsHtml += `<td class="excel-td ${r3CellBg} text-center whitespace-nowrap">${val !== "-" ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${getStatusBadgeClass(val)}">${val}</span>` : "-"}</td>`;
           } else if (c === 35) {
