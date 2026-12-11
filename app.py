@@ -90,7 +90,8 @@ DEFAULT_DATA = {
     "activeTasks": {},
     "logs": [],
     "gsheetUrl": "",
-    "sheetHeaders": DEFAULT_SHEET_HEADERS
+    "sheetHeaders": DEFAULT_SHEET_HEADERS,
+    "sheetDropdowns": {}
 }
 
 def get_db_connection():
@@ -135,10 +136,14 @@ def load_pg_db():
 def save_pg_partial(partial_dict):
     init_postgres_table()
     now_ms = int(time.time() * 1000)
+    allowed_keys = [
+        "teamMembers", "projectMaster", "inventory", "activeTasks",
+        "logs", "gsheetUrl", "sheetHeaders", "sheetDropdowns"
+    ]
     with get_db_connection() as conn:
         with conn.cursor() as cur:
             for k, v in partial_dict.items():
-                if k in ["teamMembers", "projectMaster", "inventory", "activeTasks", "logs", "gsheetUrl", "sheetHeaders"]:
+                if k in allowed_keys:
                     cur.execute("""
                         INSERT INTO tracker_store (store_key, store_val, updated_at)
                         VALUES (%s, %s::jsonb, %s)
@@ -157,7 +162,6 @@ def make_row_key(item):
     ])
 
 def clean_header_text(h):
-    # Enter/Newline மற்றும் கூடுதல் இடைவெளிகளை நீக்கி சுத்தமான Header தரும்
     return re.sub(r"\s+", " ", str(h)).strip()
 
 def sync_google_sheet_to_pg(sheet_url, replace_existing=True):
@@ -170,11 +174,9 @@ def sync_google_sheet_to_pg(sheet_url, replace_existing=True):
     csv_url = f"https://docs.google.com/spreadsheets/d/{sheet_id}/export?format=csv{gid_param}"
 
     df = pd.read_csv(csv_url, dtype=str).fillna("")
-    # A முதல் AJ வரை (முதல் 36 Columns) மட்டும் எடுத்துக்கொள்ளும்
     df = df.iloc[:, :36]
 
     raw_headers = [clean_header_text(c) for c in df.columns]
-    # மீண்டும் வரும் Header பெயர்களுக்கு (உதா: Fixed Defects) தெளிவான Label கொடுத்தல்
     seen_counts = {}
     unique_headers = []
     for h in raw_headers:
@@ -186,9 +188,23 @@ def sync_google_sheet_to_pg(sheet_url, replace_existing=True):
             seen_counts[base_h] = 1
             unique_headers.append(base_h)
 
-    # 36 Columns வரை குறைவாக இருந்தால் மீதமுள்ள DEFAULT_SHEET_HEADERS நிரப்பப்படும்
     while len(unique_headers) < 36:
         unique_headers.append(DEFAULT_SHEET_HEADERS[len(unique_headers)])
+
+    # ஒவ்வொரு Column-லும் உள்ள Unique Dropdown மதிப்புகளைச் சேகரித்தல்
+    col_dropdowns = {}
+    for c_idx in range(36):
+        if c_idx < df.shape[1]:
+            vals = []
+            seen_v = set()
+            for raw_v in df.iloc[:, c_idx]:
+                clean_v = str(raw_v).strip()
+                if clean_v and clean_v not in seen_v:
+                    seen_v.add(clean_v)
+                    vals.append(clean_v)
+            col_dropdowns[str(c_idx)] = vals
+        else:
+            col_dropdowns[str(c_idx)] = []
 
     def get_cell(row, idx):
         if idx < len(row):
@@ -210,8 +226,9 @@ def sync_google_sheet_to_pg(sheet_url, replace_existing=True):
                 merged_map[k] = item
 
     for idx, row in df.iterrows():
-        # A=0: Project Name, B=1: Ebook_ISBN, C=2: Title Name
-        proj = get_cell(row, 0) or default_proj
+        # Google Sheet-ல் உள்ள exact content அப்படியே எடுத்துக்கொள்ளப்படும்
+        raw_proj = get_cell(row, 0)
+        proj = raw_proj or default_proj
         isbn = get_cell(row, 1)
         title = get_cell(row, 2)
         if not isbn and not title:
@@ -221,31 +238,27 @@ def sync_google_sheet_to_pg(sheet_url, replace_existing=True):
         target_val = pm.get(matched_proj, {}).get("target", 100)
         def_task = (pm.get(matched_proj, {}).get("tasks") or ["All Task"])[0]
 
-        # D=3: Type, E=4: Total UOM, F=5: Stage, G=6: Batch #
-        item_type = get_cell(row, 3) or "Pages"
+        item_type = get_cell(row, 3)
         uom_raw = get_cell(row, 4)
         try:
-            uom_val = int(float(uom_raw)) if uom_raw else 50
+            uom_val = int(float(uom_raw)) if uom_raw else 0
         except Exception:
-            uom_val = 50
-        stage_val = get_cell(row, 5) or "Alpha"
+            uom_val = 0
+        stage_val = get_cell(row, 5)
         batch_val = get_cell(row, 6)
-
-        # J=9: QC Current Status, K=10: Client Due Date, N=13: R1 Tested by, AJ=35: Remarks
         status_raw = get_cell(row, 9) or "YTS"
         due_date_val = get_cell(row, 10)
         r1_tested_by = get_cell(row, 13)
         remarks_val = get_cell(row, 35)
 
-        # A முதல் AJ வரையிலான 36 மதிப்புகளையும் Array-ஆக சேமித்தல்
+        # A முதல் AJ வரையிலான 36 Cell-களின் Exact Content
         row_36_values = [get_cell(row, c_i) for c_i in range(36)]
-        row_36_values[0] = matched_proj
 
         new_item = {
             "id": f"INV-GS-{int(time.time()*1000)}-{idx}",
-            "project": matched_proj,
-            "isbn": isbn or "ISBN-NA",
-            "title": title or "Untitled",
+            "project": row_36_values[0] or matched_proj,
+            "isbn": isbn,
+            "title": title,
             "type": item_type,
             "uom": uom_val,
             "stage": stage_val,
@@ -267,22 +280,22 @@ def sync_google_sheet_to_pg(sheet_url, replace_existing=True):
             prev_st = str(prev.get("status", "")).strip().lower()
             is_wip = prev_st in ["r1 wip", "in progress"] or bool(prev.get("startTime"))
 
-            # WIP நிலையில் இருந்தால் Live Status & Assignee-ஐ பாதுகாத்தல்
             if is_wip:
                 row_36_values[9] = prev.get("status") or status_raw
                 if prev.get("assignee"):
                     row_36_values[13] = prev.get("assignee")
 
             prev.update({
-                "type": new_item["type"] or prev.get("type"),
-                "uom": new_item["uom"] or prev.get("uom"),
-                "stage": new_item["stage"] or prev.get("stage"),
-                "batch": new_item["batch"] or prev.get("batch", ""),
-                "dueDate": new_item["dueDate"] or prev.get("dueDate"),
-                "target": new_item["target"] or prev.get("target"),
-                "assignee": prev.get("assignee") if is_wip else (new_item["assignee"] or prev.get("assignee")),
-                "status": prev.get("status") if is_wip else new_item["status"],
-                "remarks": new_item["remarks"] or prev.get("remarks", ""),
+                "project": row_36_values[0] or prev.get("project"),
+                "type": row_36_values[3],
+                "uom": uom_val,
+                "stage": row_36_values[5],
+                "batch": row_36_values[6],
+                "dueDate": row_36_values[10],
+                "target": target_val,
+                "assignee": prev.get("assignee") if is_wip else row_36_values[13],
+                "status": prev.get("status") if is_wip else row_36_values[9],
+                "remarks": row_36_values[35],
                 "sheetCols": row_36_values
             })
             merged_map[key] = prev
@@ -292,7 +305,8 @@ def sync_google_sheet_to_pg(sheet_url, replace_existing=True):
     save_pg_partial({
         "inventory": list(merged_map.values()),
         "gsheetUrl": sheet_url,
-        "sheetHeaders": unique_headers
+        "sheetHeaders": unique_headers,
+        "sheetDropdowns": col_dropdowns
     })
 
 # --- HIDDEN STREAMLIT BRIDGE INPUT (100% SANDBOX-PROOF) ---
