@@ -13,6 +13,45 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
+DEFAULT_SHEET_HEADERS = [
+    "Project Name",
+    "Ebook_ISBN",
+    "Title Name",
+    "Type",
+    "Total UOM",
+    "Stage",
+    "Batch #",
+    "InHouse/Vendor",
+    "Actual Effort",
+    "QC Current Status",
+    "Client Due Date",
+    "R1 Received from Development (Date & Time)",
+    "R1 QC Completion (Date & Time)",
+    "R1 Tested by",
+    "R1 Status",
+    "R1 Bug Count",
+    "R2 Received from Development (Date & Time)",
+    "R2 QC Completion (Date & Time)",
+    "R2 Tested by",
+    "R2 Status",
+    "Introduced Defect by Dev Team",
+    "ReOpen Defect",
+    "Missed Defect By QC",
+    "Deferred Defects",
+    "Fixed Defects (R2)",
+    "Invalid Defects (R2)",
+    "R3 Received from Development (Date & Time)",
+    "R3 QC Completion (Date & Time)",
+    "R3 Tested by",
+    "R3 Status",
+    "Fixed Defects (R3)",
+    "Invalid Defects (R3)",
+    "Delivery Date & Time",
+    "Delivery Status",
+    "Vendor Billing Invoice (Y/N)",
+    "Remarks"
+]
+
 DEFAULT_WORKSPACE_HEADERS = [
     {"id": "project", "label": "Project Name", "visible": True, "isCustom": False},
     {"id": "isbn", "label": "Ebook_ISBN", "visible": True, "isCustom": False},
@@ -66,7 +105,9 @@ DEFAULT_DATA = {
     "inventory": [],
     "activeTasks": {},
     "logs": [],
-    "gsheetUrl": ""
+    "gsheetUrl": "",
+    "sheetHeaders": DEFAULT_SHEET_HEADERS,
+    "sheetDropdowns": {}
 }
 
 def get_db_connection():
@@ -113,7 +154,8 @@ def save_pg_partial(partial_dict):
     now_ms = int(time.time() * 1000)
     allowed_keys = [
         "teamMembers", "projectMaster", "workspaceHeaders",
-        "inventory", "activeTasks", "logs", "gsheetUrl"
+        "inventory", "activeTasks", "logs", "gsheetUrl",
+        "sheetHeaders", "sheetDropdowns"
     ]
     with get_db_connection() as conn:
         with conn.cursor() as cur:
@@ -136,6 +178,9 @@ def make_row_key(item):
         str(item.get("task", "")).strip().lower()
     ])
 
+def clean_header_text(h):
+    return re.sub(r"\s+", " ", str(h)).strip()
+
 def normalize_sheet_date(raw_date):
     s = str(raw_date or "").strip()
     if not s or s.lower() in ["nan", "none", "nat", "-"]:
@@ -156,6 +201,20 @@ def normalize_sheet_date(raw_date):
         pass
     return s
 
+def map_qc_to_r1_status(qc_status, existing_r1=""):
+    s = str(qc_status or "").strip().lower()
+    if s in ["yet to start", "yts"]:
+        return "YTS"
+    elif s == "r1 sent for fixes":
+        return "Completed"
+    elif s == "rfd":
+        return "Finalized"
+    elif s == "r2 sent for fixes":
+        return "Completed"
+    elif s == "delivered":
+        return "RFD"
+    return existing_r1
+
 def sync_google_sheet_to_pg(sheet_url, replace_existing=True):
     match = re.search(r"/spreadsheets/d/([a-zA-Z0-9-_]+)", sheet_url)
     if not match:
@@ -166,15 +225,40 @@ def sync_google_sheet_to_pg(sheet_url, replace_existing=True):
     csv_url = f"https://docs.google.com/spreadsheets/d/{sheet_id}/export?format=csv{gid_param}"
 
     df = pd.read_csv(csv_url, dtype=str).fillna("")
-    cols_lower = {re.sub(r"\s+", " ", c.lower().strip()): c for c in df.columns}
+    df = df.iloc[:, :36]
 
-    def get_val(row, keywords, fallback_idx=None):
-        for k in keywords:
-            for col_l, orig_col in cols_lower.items():
-                if k in col_l:
-                    return str(row[orig_col]).strip()
-        if fallback_idx is not None and fallback_idx < len(row):
-            return str(row.iloc[fallback_idx]).strip()
+    raw_headers = [clean_header_text(c) for c in df.columns]
+    seen_counts = {}
+    unique_headers = []
+    for h in raw_headers:
+        base_h = h if h else "Column"
+        if base_h in seen_counts:
+            seen_counts[base_h] += 1
+            unique_headers.append(f"{base_h} ({seen_counts[base_h]})")
+        else:
+            seen_counts[base_h] = 1
+            unique_headers.append(base_h)
+
+    while len(unique_headers) < 36:
+        unique_headers.append(DEFAULT_SHEET_HEADERS[len(unique_headers)])
+
+    col_dropdowns = {}
+    for c_idx in range(36):
+        if c_idx < df.shape[1]:
+            vals = []
+            seen_v = set()
+            for raw_v in df.iloc[:, c_idx]:
+                clean_v = str(raw_v).strip()
+                if clean_v and clean_v not in seen_v:
+                    seen_v.add(clean_v)
+                    vals.append(clean_v)
+            col_dropdowns[str(c_idx)] = vals
+        else:
+            col_dropdowns[str(c_idx)] = []
+
+    def get_cell(row, idx):
+        if idx < len(row):
+            return str(row.iloc[idx]).strip()
         return ""
 
     db = load_pg_db()
@@ -192,9 +276,10 @@ def sync_google_sheet_to_pg(sheet_url, replace_existing=True):
                 merged_map[k] = item
 
     for idx, row in df.iterrows():
-        proj = get_val(row, ["project"], 0) or default_proj
-        isbn = get_val(row, ["isbn"], 1)
-        title = get_val(row, ["title"], 2)
+        raw_proj = get_cell(row, 0)
+        proj = raw_proj or default_proj
+        isbn = get_cell(row, 1)
+        title = get_cell(row, 2)
         if not isbn and not title:
             continue
 
@@ -202,52 +287,69 @@ def sync_google_sheet_to_pg(sheet_url, replace_existing=True):
         target_val = pm.get(matched_proj, {}).get("target", 100)
         def_task = (pm.get(matched_proj, {}).get("tasks") or ["All Task"])[0]
 
-        uom_raw = get_val(row, ["uom", "pages", "count"], 4)
+        item_type = get_cell(row, 3)
+        uom_raw = get_cell(row, 4)
         try:
-            uom_val = int(float(uom_raw)) if uom_raw else 50
+            uom_val = int(float(uom_raw)) if uom_raw else 0
         except Exception:
-            uom_val = 50
+            uom_val = 0
+        stage_val = get_cell(row, 5)
+        batch_val = get_cell(row, 6)
+        status_raw = get_cell(row, 9) or "YTS"
+        raw_due = get_cell(row, 10)
+        due_date_val = normalize_sheet_date(raw_due)
+        r1_tested_by = get_cell(row, 13)
+        remarks_val = get_cell(row, 35)
 
-        status_raw = ""
-        for k in ["qc current status", "qc status", "current status", "status"]:
-            status_raw = get_val(row, [k])
-            if status_raw:
-                break
-        if not status_raw:
-            status_raw = "YTS"
-
-        # Google Sheet-ல் உள்ள Client Due Date-ஐ சரியான YYYY-MM-DD வடிவத்திற்கு மாற்றுதல்
-        raw_due = get_val(row, ["client due date", "client due", "due date", "due"], 10)
-        parsed_due = normalize_sheet_date(raw_due)
+        row_36_values = [get_cell(row, c_i) for c_i in range(36)]
+        row_36_values[10] = due_date_val or raw_due
+        # Auto-map QC Current Status (J=9) -> R1 Status (O=14)
+        row_36_values[14] = map_qc_to_r1_status(status_raw, row_36_values[14])
 
         new_item = {
             "id": f"INV-GS-{int(time.time()*1000)}-{idx}",
-            "project": matched_proj,
-            "isbn": isbn or "ISBN-NA",
-            "title": title or "Untitled",
-            "type": get_val(row, ["type"], 3) or "Pages",
+            "project": row_36_values[0] or matched_proj,
+            "isbn": isbn,
+            "title": title,
+            "type": item_type,
             "uom": uom_val,
-            "stage": get_val(row, ["stage"], 5) or "Alpha",
-            "task": get_val(row, ["task"], 6) or def_task,
-            "dueDate": parsed_due,
-            "assignee": get_val(row, ["r1 tested by", "r1 tested", "tested by", "assignee"]),
+            "stage": stage_val,
+            "batch": batch_val,
+            "task": def_task,
+            "dueDate": due_date_val,
+            "assignee": r1_tested_by,
             "startTime": "",
             "endTime": "",
             "target": target_val,
-            "status": status_raw
+            "status": status_raw,
+            "remarks": remarks_val,
+            "sheetCols": row_36_values
         }
+
         key = make_row_key(new_item)
         if key in existing_map:
             prev = existing_map[key]
             prev_st = str(prev.get("status", "")).strip().lower()
             is_wip = prev_st in ["r1 wip", "in progress"] or bool(prev.get("startTime"))
+
+            if is_wip:
+                row_36_values[9] = prev.get("status") or status_raw
+                row_36_values[14] = map_qc_to_r1_status(row_36_values[9], row_36_values[14])
+                if prev.get("assignee"):
+                    row_36_values[13] = prev.get("assignee")
+
             prev.update({
-                "type": new_item["type"] or prev.get("type"),
-                "uom": new_item["uom"] or prev.get("uom"),
-                "dueDate": new_item["dueDate"] or prev.get("dueDate"),
-                "target": new_item["target"] or prev.get("target"),
-                "assignee": new_item["assignee"] or prev.get("assignee"),
-                "status": prev.get("status") if is_wip else new_item["status"]
+                "project": row_36_values[0] or prev.get("project"),
+                "type": row_36_values[3],
+                "uom": uom_val,
+                "stage": row_36_values[5],
+                "batch": row_36_values[6],
+                "dueDate": due_date_val or prev.get("dueDate"),
+                "target": target_val,
+                "assignee": prev.get("assignee") if is_wip else row_36_values[13],
+                "status": prev.get("status") if is_wip else row_36_values[9],
+                "remarks": row_36_values[35],
+                "sheetCols": row_36_values
             })
             merged_map[key] = prev
         else:
@@ -255,7 +357,9 @@ def sync_google_sheet_to_pg(sheet_url, replace_existing=True):
 
     save_pg_partial({
         "inventory": list(merged_map.values()),
-        "gsheetUrl": sheet_url
+        "gsheetUrl": sheet_url,
+        "sheetHeaders": unique_headers,
+        "sheetDropdowns": col_dropdowns
     })
 
 # --- HIDDEN STREAMLIT BRIDGE INPUT (100% SANDBOX-PROOF) ---
