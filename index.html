@@ -88,6 +88,7 @@
       width: 100%;
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
+      scroll-behavior: smooth;
     }
   </style>
 </head>
@@ -362,16 +363,16 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 2: INVENTORY SHEET (A - AJ WITH R3 AA-AF TOGGLE) ==================== -->
+      <!-- ==================== TAB 2: INVENTORY SHEET (A - AJ WITH R3 AA-AF TOGGLE & LEFT/RIGHT JUMP) ==================== -->
       <section id="tab-inventory" class="hidden space-y-3">
         <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div>
               <h2 class="text-base font-bold text-slate-900">Production Inventory Sheet (Columns A &ndash; AJ)</h2>
-              <p class="text-xs text-slate-500">R3 columns (<strong>AA &ndash; AF</strong>) are hidden by default. Use the toggle button below whenever you need to view or hide R3 columns.</p>
+              <p class="text-xs text-slate-500">R3 columns (<strong>AA &ndash; AF</strong>) are hidden by default. Use the toggle button to show/hide R3 or jump to Left/Right ends.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <!-- R3 AA - AF HIDE / UNHIDE TOGGLE BUTTON (AVAILABLE FOR ALL USERS) -->
+              <!-- R3 AA - AF HIDE / UNHIDE TOGGLE BUTTON -->
               <button type="button" id="btnToggleR3Cols" onclick="toggleR3Columns()"
                 class="px-3 py-1.5 text-xs font-semibold text-purple-800 bg-purple-100 hover:bg-purple-200 border border-purple-300 rounded-lg shadow-sm whitespace-nowrap transition">
                 &#128065; Show R3 Columns (AA&ndash;AF)
@@ -401,7 +402,7 @@
             </button>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-2.5">
             <input type="text" id="invSearch" onkeyup="renderInventoryTable()" placeholder="Search any column (Project, ISBN, Title, Batch, Tested by...)"
               class="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
             <select id="invProjectFilter" onchange="renderInventoryTable()" class="px-3 py-2 rounded-lg border border-slate-300 text-xs">
@@ -432,11 +433,47 @@
             </div>
           </div>
 
-          <div class="responsive-table-wrap">
-            <table id="inventoryMainTable" class="w-full min-w-[2950px] border-collapse">
-              <thead id="inventoryTableHead"></thead>
-              <tbody id="inventoryTableBody"></tbody>
-            </table>
+          <!-- LEFT & RIGHT END QUICK-JUMP BAR -->
+          <div class="flex items-center justify-between gap-2 mb-2 px-2.5 py-1.5 rounded-lg bg-slate-100 border border-slate-200">
+            <button type="button" id="btnJumpLeftEnd" onclick="scrollInventoryHorizontal('left')"
+              class="px-3 py-1 rounded-md text-xs font-semibold bg-white hover:bg-blue-600 hover:text-white text-slate-800 border border-slate-300 shadow-sm transition flex items-center gap-1.5 disabled:opacity-40 disabled:pointer-events-none">
+              <span>&#8676;</span>
+              <span>Left End (Col A: Project)</span>
+            </button>
+
+            <span class="text-[11px] text-slate-500 hidden sm:inline font-medium">
+              Quick Horizontal Navigation
+            </span>
+
+            <button type="button" id="btnJumpRightEnd" onclick="scrollInventoryHorizontal('right')"
+              class="px-3 py-1 rounded-md text-xs font-semibold bg-white hover:bg-blue-600 hover:text-white text-slate-800 border border-slate-300 shadow-sm transition flex items-center gap-1.5 disabled:opacity-40 disabled:pointer-events-none">
+              <span>Right End (Col AJ: Remarks)</span>
+              <span>&#8677;</span>
+            </button>
+          </div>
+
+          <!-- TABLE CONTAINER WITH FLOATING LEFT & RIGHT EDGE TOGGLES -->
+          <div class="relative group">
+            <!-- Floating Left Edge Button -->
+            <button type="button" id="floatJumpLeft" onclick="scrollInventoryHorizontal('left')"
+              title="Jump to Leftmost Column (A)"
+              class="hidden sm:flex items-center justify-center fixed left-3 bottom-6 z-40 w-10 h-10 rounded-full bg-blue-600/90 hover:bg-blue-700 text-white shadow-lg border border-white/40 transition disabled:opacity-30 disabled:pointer-events-none">
+              &#8676;
+            </button>
+
+            <!-- Floating Right Edge Button -->
+            <button type="button" id="floatJumpRight" onclick="scrollInventoryHorizontal('right')"
+              title="Jump to Rightmost Column (AJ)"
+              class="hidden sm:flex items-center justify-center fixed right-3 bottom-6 z-40 w-10 h-10 rounded-full bg-blue-600/90 hover:bg-blue-700 text-white shadow-lg border border-white/40 transition disabled:opacity-30 disabled:pointer-events-none">
+              &#8677;
+            </button>
+
+            <div id="inventoryScrollContainer" onscroll="updateHorizontalScrollButtons()" class="responsive-table-wrap">
+              <table id="inventoryMainTable" class="w-full min-w-[2950px] border-collapse">
+                <thead id="inventoryTableHead"></thead>
+                <tbody id="inventoryTableBody"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
@@ -735,6 +772,7 @@
       localStorage.setItem("dt_ebook_show_r3", showR3Columns ? "true" : "false");
       updateR3ToggleButtonUI();
       renderInventoryTable();
+      setTimeout(updateHorizontalScrollButtons, 50);
     }
 
     function updateR3ToggleButtonUI() {
@@ -750,6 +788,47 @@
         btn.className = "px-3 py-1.5 text-xs font-semibold text-purple-800 bg-purple-100 hover:bg-purple-200 border border-purple-300 rounded-lg shadow-sm whitespace-nowrap transition";
         if (tbl) tbl.style.minWidth = "2950px";
       }
+    }
+
+    // ==================== LEFT & RIGHT END QUICK-SCROLL LOGIC ====================
+    function scrollInventoryHorizontal(direction) {
+      const container = document.getElementById("inventoryScrollContainer");
+      if (!container) return;
+      if (direction === "left") {
+        container.scrollTo({ left: 0, behavior: "smooth" });
+      } else {
+        container.scrollTo({ left: container.scrollWidth, behavior: "smooth" });
+      }
+      setTimeout(updateHorizontalScrollButtons, 350);
+    }
+
+    function updateHorizontalScrollButtons() {
+      const container = document.getElementById("inventoryScrollContainer");
+      const btnLeft = document.getElementById("btnJumpLeftEnd");
+      const btnRight = document.getElementById("btnJumpRightEnd");
+      const floatLeft = document.getElementById("floatJumpLeft");
+      const floatRight = document.getElementById("floatJumpRight");
+      const invTab = document.getElementById("tab-inventory");
+
+      if (!container || !invTab || invTab.classList.contains("hidden")) {
+        if (floatLeft) floatLeft.classList.add("sm:hidden");
+        if (floatRight) floatRight.classList.add("sm:hidden");
+        return;
+      }
+
+      if (floatLeft) floatLeft.classList.remove("sm:hidden");
+      if (floatRight) floatRight.classList.remove("sm:hidden");
+
+      const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+      const curScroll = container.scrollLeft;
+
+      const atLeft = curScroll <= 10;
+      const atRight = maxScroll <= 10 || curScroll >= (maxScroll - 10);
+
+      if (btnLeft) btnLeft.disabled = atLeft;
+      if (floatLeft) floatLeft.disabled = atLeft;
+      if (btnRight) btnRight.disabled = atRight;
+      if (floatRight) floatRight.disabled = atRight;
     }
 
     const FALLBACK_HEADERS_36 = [
@@ -1171,6 +1250,7 @@
       renderTeamMasterTable();
       renderProjectMasterTable();
       renderReports();
+      setTimeout(updateHorizontalScrollButtons, 50);
     };
 
     function switchTab(tabName) {
@@ -1192,7 +1272,10 @@
         activeBtn.classList.remove("nav-pill-inactive");
       }
       if (tabName === "reports") renderReports();
+      setTimeout(updateHorizontalScrollButtons, 50);
     }
+
+    window.addEventListener("resize", updateHorizontalScrollButtons);
 
     function getStatusBadgeClass(st) {
       const lower = (st || "").trim().toLowerCase();
