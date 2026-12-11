@@ -425,7 +425,7 @@
           </div>
 
           <div class="responsive-table-wrap">
-            <table class="w-full min-w-[1160px] border-collapse">
+            <table class="w-full min-w-[1100px] border-collapse">
               <thead>
                 <tr>
                   <th class="excel-th">Client Due Date</th>
@@ -436,7 +436,7 @@
                   <th class="excel-th">Total UOM</th>
                   <th class="excel-th">Stage</th>
                   <th class="excel-th">Task</th>
-                  <th class="excel-th">R1 Tested by</th>
+                  <th class="excel-th" style="width: 82px; max-width: 88px; white-space: normal;">R1 Tested by</th>
                   <th class="excel-th">Start</th>
                   <th class="excel-th">End</th>
                   <th class="excel-th" style="min-width: 125px;">
@@ -1812,7 +1812,7 @@
           <td class="excel-td text-right font-bold text-slate-900 whitespace-nowrap">${item.uom}</td>
           <td class="excel-td text-center whitespace-nowrap">${item.stage}</td>
           <td class="excel-td text-center text-slate-700 whitespace-nowrap">${item.task}</td>
-          <td class="excel-td text-center font-medium text-slate-800 whitespace-nowrap">${item.assignee || "-"}</td>
+          <td class="excel-td text-center font-medium text-slate-800 leading-tight" style="width: 82px; max-width: 88px;">${item.assignee || "-"}</td>
           <td class="excel-td text-center text-slate-600 whitespace-nowrap">${stFmt}</td>
           <td class="excel-td text-center text-slate-600 whitespace-nowrap">${etFmt}</td>
           <td class="excel-td text-center">${statusCellHtml}</td>
