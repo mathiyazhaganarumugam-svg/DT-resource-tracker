@@ -89,6 +89,21 @@
       color: #475569;
       cursor: not-allowed;
     }
+    .cell-dropdown-select {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 2px 3px;
+      font-size: 10px;
+      font-weight: 600;
+      background-color: #ffffff;
+      color: #0f172a;
+      outline: none;
+      cursor: pointer;
+    }
+    .cell-dropdown-select:focus {
+      border-color: #2563eb;
+    }
     .responsive-table-wrap {
       width: 100%;
       overflow-x: auto;
@@ -299,14 +314,7 @@
                     --:--:--
                   </td>
                   <td class="excel-td">
-                    <select id="selStatus" class="excel-select font-semibold">
-                      <option value="YTS">YTS</option>
-                      <option value="R1 WIP">R1 WIP</option>
-                      <option value="R1 Sent for fixes">R1 Sent for fixes</option>
-                      <option value="R2 Sent for fixes">R2 Sent for fixes</option>
-                      <option value="RFD">RFD</option>
-                      <option value="Delivered">Delivered</option>
-                    </select>
+                    <select id="selStatus" class="excel-select font-semibold"></select>
                   </td>
                   <td class="excel-td text-center">
                     <button type="button" id="btnStartTask" onclick="startTask()" disabled
@@ -368,16 +376,15 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 2: INVENTORY SHEET (A - AJ WITH R3 AA-AF TOGGLE & LEFT/RIGHT JUMP) ==================== -->
+      <!-- ==================== TAB 2: INVENTORY SHEET (EXACT GOOGLE SHEET CONTENT & DROPDOWNS) ==================== -->
       <section id="tab-inventory" class="hidden space-y-3">
         <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div>
-              <h2 class="text-base font-bold text-slate-900">Production Inventory Sheet (Columns A &ndash; AJ)</h2>
-              <p class="text-xs text-slate-500">R3 columns (<strong>AA &ndash; AF</strong>) are hidden by default. Use the toggle button to show/hide R3 or jump to Left/Right ends.</p>
+              <h2 class="text-base font-bold text-slate-900">Production Inventory Sheet (Exact Google Sheet Content &amp; Dropdowns: A &ndash; AJ)</h2>
+              <p class="text-xs text-slate-500">Every cell displays the exact content &amp; dropdown values from your Google Sheet. R3 columns (<strong>AA &ndash; AF</strong>) are hidden by default.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <!-- R3 AA - AF HIDE / UNHIDE TOGGLE BUTTON -->
               <button type="button" id="btnToggleR3Cols" onclick="toggleR3Columns()"
                 class="px-3 py-1.5 text-xs font-semibold text-purple-800 bg-purple-100 hover:bg-purple-200 border border-purple-300 rounded-lg shadow-sm whitespace-nowrap transition">
                 &#128065; Show R3 Columns (AA&ndash;AF)
@@ -459,14 +466,12 @@
 
           <!-- TABLE CONTAINER WITH FLOATING LEFT & RIGHT EDGE TOGGLES -->
           <div class="relative group">
-            <!-- Floating Left Edge Button -->
             <button type="button" id="floatJumpLeft" onclick="scrollInventoryHorizontal('left')"
               title="Jump to Leftmost Column (A)"
               class="hidden sm:flex items-center justify-center fixed left-3 bottom-6 z-40 w-10 h-10 rounded-full bg-blue-600/90 hover:bg-blue-700 text-white shadow-lg border border-white/40 transition disabled:opacity-30 disabled:pointer-events-none">
               &#8676;
             </button>
 
-            <!-- Floating Right Edge Button -->
             <button type="button" id="floatJumpRight" onclick="scrollInventoryHorizontal('right')"
               title="Jump to Rightmost Column (AJ)"
               class="hidden sm:flex items-center justify-center fixed right-3 bottom-6 z-40 w-10 h-10 rounded-full bg-blue-600/90 hover:bg-blue-700 text-white shadow-lg border border-white/40 transition disabled:opacity-30 disabled:pointer-events-none">
@@ -703,7 +708,7 @@
       <div class="flex items-center justify-between mb-3">
         <div>
           <h3 class="text-base font-bold text-slate-900">Sync Inventory from Google Sheet Link (Columns A &ndash; AJ)</h3>
-          <p class="text-xs text-slate-500">Imports all 36 columns directly into Neon Postgres DB</p>
+          <p class="text-xs text-slate-500">Imports all 36 columns &amp; exact cell values directly into Neon Postgres DB</p>
         </div>
         <button type="button" onclick="toggleGoogleSheetModal(false)" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
       </div>
@@ -795,7 +800,6 @@
       }
     }
 
-    // ==================== LEFT & RIGHT END QUICK-SCROLL LOGIC ====================
     function scrollInventoryHorizontal(direction) {
       const container = document.getElementById("inventoryScrollContainer");
       if (!container) return;
@@ -845,6 +849,9 @@
       "R3 Received from Development (Date & Time)", "R3 QC Completion (Date & Time)", "R3 Tested by", "R3 Status",
       "Fixed Defects (R3)", "Invalid Defects (R3)", "Delivery Date & Time", "Delivery Status", "Vendor Billing Invoice (Y/N)", "Remarks"
     ];
+
+    // Columns that render as Google Sheet Dropdowns in Inventory Sheet
+    const DROPDOWN_COL_INDICES = new Set([3, 5, 6, 7, 9, 13, 14, 18, 19, 28, 29, 33, 34]);
 
     function updateSyncStatusUI(text, ok) {
       const ind = document.getElementById("cloudStatusIndicator");
@@ -910,14 +917,24 @@
       URL.revokeObjectURL(url);
     }
 
-    // ==================== DATA ACCESSORS ====================
-    const TYPE_OPTIONS = [
+    // ==================== DATA ACCESSORS (PRESERVES EXACT GOOGLE SHEET CONTENT) ====================
+    const DEFAULT_TYPE_OPTIONS = [
       "Pages", "Slides", "Chapters", "Questions", "Assets - Audio/Video",
       "Assets - Audio", "Assets - Video", "Assets - Spreadsheets", "Corrections", "Activities"
     ];
-    const STAGE_OPTIONS = ["Alpha", "Beta", "Gold", "Alpha Update"];
-    const QC_STATUS_ORDER = ["YTS", "R1 WIP", "R1 Sent for fixes", "R2 Sent for fixes", "RFD", "Delivered"];
+    const DEFAULT_STAGE_OPTIONS = ["Alpha", "Beta", "Gold", "Alpha Update"];
+    const DEFAULT_QC_STATUS_ORDER = ["YTS", "R1 WIP", "R1 Sent for fixes", "R2 Sent for fixes", "RFD", "Delivered"];
     let selectedQcStatuses = new Set();
+
+    function getSheetDropdownOptions(colIdx, fallbackList = []) {
+      const sd = CENTRAL_DB.sheetDropdowns || {};
+      const sheetOpts = Array.isArray(sd[String(colIdx)]) ? sd[String(colIdx)] : [];
+      const merged = [...sheetOpts];
+      fallbackList.forEach(v => {
+        if (v && !merged.includes(v)) merged.push(v);
+      });
+      return merged;
+    }
 
     function getStatusSortRank(statusStr) {
       const s = (statusStr || "").trim().toLowerCase();
@@ -965,19 +982,20 @@
       return Array.from(seen.values());
     }
 
+    // Preserves the exact cell content from Google Sheet without overwriting non-empty sheet values
     function ensureRow36Array(item) {
       let arr = Array.isArray(item.sheetCols) ? [...item.sheetCols] : new Array(36).fill("");
       while (arr.length < 36) arr.push("");
-      arr[0] = item.project || arr[0] || "";
-      arr[1] = item.isbn || arr[1] || "";
-      arr[2] = item.title || arr[2] || "";
-      arr[3] = item.type || arr[3] || "";
-      arr[4] = item.uom !== undefined ? String(item.uom) : (arr[4] || "");
-      arr[5] = item.stage || arr[5] || "";
-      if (item.batch) arr[6] = item.batch;
-      arr[9] = item.status || arr[9] || "YTS";
-      arr[10] = item.dueDate || arr[10] || "";
-      if (item.assignee) arr[13] = item.assignee;
+      if (!arr[0] && item.project) arr[0] = item.project;
+      if (!arr[1] && item.isbn) arr[1] = item.isbn;
+      if (!arr[2] && item.title) arr[2] = item.title;
+      if (!arr[3] && item.type) arr[3] = item.type;
+      if (!arr[4] && item.uom !== undefined && item.uom !== "") arr[4] = String(item.uom);
+      if (!arr[5] && item.stage) arr[5] = item.stage;
+      if (!arr[6] && item.batch) arr[6] = item.batch;
+      if (item.status) arr[9] = item.status;
+      if (!arr[10] && item.dueDate) arr[10] = item.dueDate;
+      if (item.assignee !== undefined && item.assignee !== null) arr[13] = item.assignee;
       if (item.remarks) arr[35] = item.remarks;
       return arr;
     }
@@ -1067,12 +1085,21 @@
     }
 
     function populateStaticDropdowns() {
+      const typeOpts = getSheetDropdownOptions(3, DEFAULT_TYPE_OPTIONS);
+      const stageOpts = getSheetDropdownOptions(5, DEFAULT_STAGE_OPTIONS);
+      const statusOpts = getSheetDropdownOptions(9, DEFAULT_QC_STATUS_ORDER);
+
       const selType = document.getElementById("selType");
-      selType.innerHTML = TYPE_OPTIONS.map(tp => `<option value="${tp}">${tp}</option>`).join("");
+      selType.innerHTML = typeOpts.map(tp => `<option value="${tp}">${tp}</option>`).join("");
+
       const selStage = document.getElementById("selStage");
-      selStage.innerHTML = STAGE_OPTIONS.map(s => `<option value="${s}">${s}</option>`).join("");
+      selStage.innerHTML = stageOpts.map(s => `<option value="${s}">${s}</option>`).join("");
+
+      const selStatus = document.getElementById("selStatus");
+      selStatus.innerHTML = statusOpts.map(st => `<option value="${st}">${st}</option>`).join("");
+
       const invStageFilter = document.getElementById("invStageFilter");
-      invStageFilter.innerHTML = `<option value="ALL">All Stages</option>` + STAGE_OPTIONS.map(s => `<option value="${s}">${s}</option>`).join("");
+      invStageFilter.innerHTML = `<option value="ALL">All Stages</option>` + stageOpts.map(s => `<option value="${s}">${s}</option>`).join("");
     }
 
     function isYtsStatus(statusStr) {
@@ -1448,9 +1475,19 @@
       const item = getInventory().find(i => i.id === invId);
       if (!item) return;
 
-      document.getElementById("selType").value = item.type || "Pages";
+      const selType = document.getElementById("selType");
+      if (item.type && ![...selType.options].some(o => o.value === item.type)) {
+        selType.innerHTML += `<option value="${item.type}">${item.type}</option>`;
+      }
+      selType.value = item.type || "Pages";
+
       document.getElementById("inpTotalUom").value = item.uom;
-      document.getElementById("selStage").value = item.stage || "Alpha";
+
+      const selStage = document.getElementById("selStage");
+      if (item.stage && ![...selStage.options].some(o => o.value === item.stage)) {
+        selStage.innerHTML += `<option value="${item.stage}">${item.stage}</option>`;
+      }
+      selStage.value = item.stage || "Alpha";
 
       const remaining = getRemainingTasksForTitle(item.project, item.isbn, item.title);
       const preferredTask = remaining.includes(item.task) ? item.task : (remaining[0] || null);
@@ -1460,7 +1497,7 @@
       document.getElementById("infoTargetInline").textContent = `${item.target} / shift`;
 
       const selStatus = document.getElementById("selStatus");
-      const currentStatus = isYtsStatus(item.status) ? "YTS" : "R1 WIP";
+      const currentStatus = isYtsStatus(item.status) ? "YTS" : (item.status || "R1 WIP");
       if (![...selStatus.options].some(o => o.value === currentStatus)) {
         selStatus.innerHTML += `<option value="${currentStatus}">${currentStatus}</option>`;
       }
@@ -1509,7 +1546,14 @@
       if (isBaseFree) {
         const idx = inv.findIndex(i => i.id === baseItem.id);
         Object.assign(inv[idx], { status: "R1 WIP", assignee, type: chosenType, uom: chosenUom, stage: chosenStage, task: chosenTask, dueDate: chosenDue, startTime: nowIso });
-        inv[idx].sheetCols = ensureRow36Array(inv[idx]);
+        const arr36 = ensureRow36Array(inv[idx]);
+        arr36[3] = chosenType;
+        arr36[4] = String(chosenUom);
+        arr36[5] = chosenStage;
+        arr36[9] = "R1 WIP";
+        arr36[10] = chosenDue;
+        arr36[13] = assignee;
+        inv[idx].sheetCols = arr36;
       } else {
         targetRowId = "INV-TASK-" + Date.now();
         const clonedCols = ensureRow36Array(baseItem);
@@ -1834,20 +1878,34 @@
       await saveInventory(cleaned);
     }
 
-    async function updateInventoryRowStatus(invId, newStatus) {
+    // Update any cell's Google Sheet Dropdown value directly and save to Neon DB
+    async function updateInventoryCellDropdown(invId, colIdx, newValue) {
       if (!isAdmin()) return;
       const inv = getInventory();
       const idx = inv.findIndex(i => i.id === invId);
-      if (idx !== -1) {
-        inv[idx].status = newStatus;
-        if (isYtsStatus(newStatus)) {
+      if (idx === -1) return;
+
+      const arr36 = ensureRow36Array(inv[idx]);
+      arr36[colIdx] = newValue;
+      inv[idx].sheetCols = arr36;
+
+      // Sync corresponding top-level fields if applicable
+      if (colIdx === 3) inv[idx].type = newValue;
+      else if (colIdx === 5) inv[idx].stage = newValue;
+      else if (colIdx === 6) inv[idx].batch = newValue;
+      else if (colIdx === 9) {
+        inv[idx].status = newValue;
+        if (isYtsStatus(newValue)) {
           inv[idx].assignee = "";
           inv[idx].startTime = "";
           inv[idx].endTime = "";
+          arr36[13] = "";
         }
-        inv[idx].sheetCols = ensureRow36Array(inv[idx]);
-        await saveInventory(inv);
+      } else if (colIdx === 13) {
+        inv[idx].assignee = newValue;
       }
+
+      await saveInventory(inv);
     }
 
     async function adminResetTitleToYts(invId) {
@@ -1899,7 +1957,7 @@
       await commitToServerJson({ inventory: cleanInv, activeTasks: activeTasks, logs: logs });
     }
 
-    // ==================== INVENTORY TABLE RENDERER (COMPACT WRAPPED HEADERS + NARROW N/S/AC) ====================
+    // ==================== INVENTORY TABLE RENDERER (EXACT GOOGLE SHEET CELL CONTENT + DROPDOWNS) ====================
     function renderInventoryTable() {
       const inv = getInventory();
       const search = document.getElementById("invSearch").value.toLowerCase();
@@ -1911,7 +1969,7 @@
         ? CENTRAL_DB.sheetHeaders.slice(0, 36)
         : FALLBACK_HEADERS_36;
 
-      // 1. Render Compact Wrapped Headers (Skip AA=26 to AF=31 when showR3Columns is false)
+      // 1. Render Compact Wrapped Headers
       const thead = document.getElementById("inventoryTableHead");
       let headHtml = "<tr>";
       headers36.forEach((h, colIdx) => {
@@ -1922,16 +1980,15 @@
           : "A" + String.fromCharCode(65 + (colIdx - 26));
         const r3Highlight = (colIdx >= 26 && colIdx <= 31) ? "bg-purple-100 text-purple-950" : "";
 
-        // Custom compact width limits per column type so headers wrap cleanly
         let widthStyle = "min-width: 68px; max-width: 110px;";
         if (colIdx === 0) widthStyle = "min-width: 120px; max-width: 165px;";      // A: Project Name
         else if (colIdx === 1) widthStyle = "min-width: 90px; max-width: 110px;";  // B: ISBN
         else if (colIdx === 2) widthStyle = "min-width: 135px; max-width: 190px;"; // C: Title Name
         else if (colIdx === 13 || colIdx === 18 || colIdx === 28) {
-          widthStyle = "min-width: 72px; max-width: 92px;";                        // N, S, AC: R1/R2/R3 Tested by
+          widthStyle = "min-width: 74px; max-width: 94px;";                        // N, S, AC: R1/R2/R3 Tested by
         }
         else if (colIdx === 4 || colIdx === 5 || colIdx === 6 || colIdx === 15 || colIdx === 21 || colIdx === 34) {
-          widthStyle = "min-width: 52px; max-width: 72px;";                        // Short numeric/code cols
+          widthStyle = "min-width: 54px; max-width: 74px;";                        // Short numeric/code cols
         }
 
         headHtml += `<th class="excel-th ${r3Highlight}" style="${widthStyle}" title="Column ${colLetter}: ${h}">
@@ -1947,7 +2004,7 @@
       </tr>`;
       thead.innerHTML = headHtml;
 
-      // 2. Search across columns
+      // 2. Filter Rows
       const filtered = inv.filter(item => {
         const arr36 = ensureRow36Array(item);
         const allColsText = arr36.join(" ");
@@ -1958,7 +2015,7 @@
         return matchText && matchProj && matchStage && matchStat;
       });
 
-      // 3. Render Rows
+      // 3. Render Rows with Exact Google Sheet Cell Content & Dropdown Options
       const tbody = document.getElementById("inventoryTableBody");
       tbody.innerHTML = "";
 
@@ -1971,44 +2028,60 @@
         for (let c = 0; c < 36; c++) {
           if (!showR3Columns && c >= 26 && c <= 31) continue;
 
-          const val = arr36[c] || "-";
+          const exactCellVal = arr36[c] !== undefined && arr36[c] !== null ? String(arr36[c]).trim() : "";
+          const displayVal = exactCellVal !== "" ? exactCellVal : "-";
           const r3CellBg = (c >= 26 && c <= 31) ? "bg-purple-50/40" : "";
 
-          if (c === 0) {
-            rowCellsHtml += `<td class="excel-td font-medium text-slate-900 max-w-[165px]">${val}</td>`;
-          } else if (c === 1) {
-            rowCellsHtml += `<td class="excel-td font-mono text-slate-700 text-center whitespace-nowrap">${val}</td>`;
-          } else if (c === 2) {
-            rowCellsHtml += `<td class="excel-td font-semibold text-slate-800 min-w-[140px] max-w-[195px]">${val}</td>`;
-          } else if (c === 4) {
-            rowCellsHtml += `<td class="excel-td text-right font-bold text-slate-900 whitespace-nowrap">${val}</td>`;
-          } else if (c === 9) {
-            const curSt = item.status || arr36[9] || "YTS";
+          // Check if this column is a Dropdown column from Google Sheet
+          if (DROPDOWN_COL_INDICES.has(c)) {
+            let fallbacks = [];
+            if (c === 3) fallbacks = DEFAULT_TYPE_OPTIONS;
+            else if (c === 5) fallbacks = DEFAULT_STAGE_OPTIONS;
+            else if (c === 9) fallbacks = DEFAULT_QC_STATUS_ORDER;
+            else if (c === 13 || c === 18 || c === 28) fallbacks = getAssigneeNames();
+
+            const opts = getSheetDropdownOptions(c, fallbacks);
+            if (exactCellVal && !opts.includes(exactCellVal)) {
+              opts.unshift(exactCellVal);
+            }
+
+            const isStatusCol = (c === 9 || c === 14 || c === 19 || c === 29 || c === 33);
+            const badgeCls = (isStatusCol && exactCellVal) ? getStatusBadgeClass(exactCellVal) : "";
+            const widthClass = (c === 13 || c === 18 || c === 28) ? "min-w-[74px] max-w-[94px]" : "max-w-[115px]";
+
             if (adminUser) {
-              const statusOptions = [...QC_STATUS_ORDER];
-              if (curSt && !statusOptions.includes(curSt)) statusOptions.unshift(curSt);
-              rowCellsHtml += `<td class="excel-td text-center whitespace-nowrap">
-                <select onchange="updateInventoryRowStatus('${item.id}', this.value)" class="px-1 py-0.5 rounded text-[10px] font-semibold border border-slate-300 ${getStatusBadgeClass(curSt)}">
-                  ${statusOptions.map(s => `<option value="${s}" ${curSt === s ? "selected" : ""}>${s}</option>`).join("")}
+              const optionsHtml = [`<option value="" ${exactCellVal === "" ? "selected" : ""}>-</option>`]
+                .concat(opts.map(o => `<option value="${o.replace(/"/g, "&quot;")}" ${exactCellVal === o ? "selected" : ""}>${o}</option>`))
+                .join("");
+
+              rowCellsHtml += `<td class="excel-td ${r3CellBg} text-center ${widthClass}">
+                <select onchange="updateInventoryCellDropdown('${item.id}', ${c}, this.value)" class="cell-dropdown-select ${badgeCls}">
+                  ${optionsHtml}
                 </select>
               </td>`;
             } else {
-              rowCellsHtml += `<td class="excel-td text-center whitespace-nowrap">
-                <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold ${getStatusBadgeClass(curSt)}">${curSt}</span>
-              </td>`;
+              if (isStatusCol && exactCellVal) {
+                rowCellsHtml += `<td class="excel-td ${r3CellBg} text-center ${widthClass}">
+                  <span class="inline-block px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${badgeCls}">${exactCellVal}</span>
+                </td>`;
+              } else {
+                rowCellsHtml += `<td class="excel-td ${r3CellBg} text-center font-medium text-slate-800 ${widthClass} break-words leading-tight">${displayVal}</td>`;
+              }
             }
+          } else if (c === 0) {
+            rowCellsHtml += `<td class="excel-td font-medium text-slate-900 max-w-[165px]">${displayVal}</td>`;
+          } else if (c === 1) {
+            rowCellsHtml += `<td class="excel-td font-mono text-slate-700 text-center whitespace-nowrap">${displayVal}</td>`;
+          } else if (c === 2) {
+            rowCellsHtml += `<td class="excel-td font-semibold text-slate-800 min-w-[140px] max-w-[195px]">${displayVal}</td>`;
+          } else if (c === 4) {
+            rowCellsHtml += `<td class="excel-td text-right font-bold text-slate-900 whitespace-nowrap">${displayVal}</td>`;
           } else if (c === 10) {
-            rowCellsHtml += `<td class="excel-td text-center font-semibold text-blue-800 whitespace-nowrap">${val}</td>`;
-          } else if (c === 13 || c === 18 || c === 28) {
-            // N, S, AC: R1/R2/R3 Tested by — capped narrow width with clean wrapping
-            rowCellsHtml += `<td class="excel-td ${r3CellBg} text-center font-medium text-slate-800 min-w-[72px] max-w-[92px] break-words leading-tight">${val}</td>`;
-          } else if (c === 14 || c === 19 || c === 29 || c === 33) {
-            rowCellsHtml += `<td class="excel-td ${r3CellBg} text-center whitespace-nowrap">${val !== "-" ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${getStatusBadgeClass(val)}">${val}</span>` : "-"}</td>`;
+            rowCellsHtml += `<td class="excel-td text-center font-semibold text-blue-800 whitespace-nowrap">${displayVal}</td>`;
           } else if (c === 35) {
-            // AJ: Remarks wraps cleanly
-            rowCellsHtml += `<td class="excel-td text-left text-slate-700 max-w-[140px]">${val}</td>`;
+            rowCellsHtml += `<td class="excel-td text-left text-slate-700 max-w-[140px]">${displayVal}</td>`;
           } else {
-            rowCellsHtml += `<td class="excel-td ${r3CellBg} text-center text-slate-700 max-w-[115px]">${val}</td>`;
+            rowCellsHtml += `<td class="excel-td ${r3CellBg} text-center text-slate-700 max-w-[115px]">${displayVal}</td>`;
           }
         }
 
