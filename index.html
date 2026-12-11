@@ -50,7 +50,7 @@
       color: #0f172a;
       font-weight: 700;
       border: 1px solid #94a3b8;
-      padding: 6px 6px;
+      padding: 6px 8px;
       text-align: center;
       font-size: 11px;
       line-height: 1.25;
@@ -58,7 +58,7 @@
     }
     .excel-td {
       border: 1px solid #cbd5e1;
-      padding: 5px 6px;
+      padding: 5px 8px;
       background-color: #ffffff;
       vertical-align: middle;
       font-size: 11px;
@@ -362,13 +362,13 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 2: INVENTORY SHEET ==================== -->
+      <!-- ==================== TAB 2: INVENTORY SHEET (FULL A - AJ 36 COLUMNS) ==================== -->
       <section id="tab-inventory" class="hidden space-y-3">
         <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div>
-              <h2 class="text-base font-bold text-slate-900">Production Inventory Sheet</h2>
-              <p class="text-xs text-slate-500">Sorted automatically by status order: <strong>YTS &rarr; R1 WIP / WIP &rarr; R1 Sent for fixes &rarr; R2 Sent for fixes &rarr; RFD &rarr; Delivered</strong> (then by Client Due Date).</p>
+              <h2 class="text-base font-bold text-slate-900">Production Inventory Sheet (Full Google Sheet View: Columns A &ndash; AJ)</h2>
+              <p class="text-xs text-slate-500">Displays all <strong>36 Columns (A &ndash; AJ)</strong> from Google Sheet + Live Tracker Controls. Scroll horizontally to inspect R1, R2, R3, Defects, Delivery &amp; Billing columns.</p>
             </div>
             <div id="adminInventoryControls" class="hidden flex flex-wrap items-center gap-2">
               <button type="button" onclick="removeExistingDuplicatesNow()" class="px-3 py-1.5 text-xs font-semibold text-amber-800 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-lg whitespace-nowrap">
@@ -394,7 +394,7 @@
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-3">
-            <input type="text" id="invSearch" onkeyup="renderInventoryTable()" placeholder="Search Project, ISBN, Title, R1 Tested by, QC Status..."
+            <input type="text" id="invSearch" onkeyup="renderInventoryTable()" placeholder="Search any column (A-AJ: Project, ISBN, Title, Batch, Tested by...)"
               class="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
             <select id="invProjectFilter" onchange="renderInventoryTable()" class="px-3 py-2 rounded-lg border border-slate-300 text-xs">
               <option value="ALL">All Projects</option>
@@ -425,33 +425,8 @@
           </div>
 
           <div class="responsive-table-wrap">
-            <table class="w-full min-w-[1160px] border-collapse">
-              <thead>
-                <tr>
-                  <th class="excel-th">Client Due Date</th>
-                  <th class="excel-th">Project Name</th>
-                  <th class="excel-th">Ebook_ISBN</th>
-                  <th class="excel-th">Title Name</th>
-                  <th class="excel-th">Type</th>
-                  <th class="excel-th">Total UOM</th>
-                  <th class="excel-th">Stage</th>
-                  <th class="excel-th">Task</th>
-                  <th class="excel-th">R1 Tested by</th>
-                  <th class="excel-th">Start</th>
-                  <th class="excel-th">End</th>
-                  <th class="excel-th" style="min-width: 125px;">
-                    <div class="flex flex-col items-center gap-1">
-                      <span>QC Current Status &#9650;</span>
-                      <button type="button" onclick="toggleQcMultiMenu(event)"
-                        class="w-full text-[10px] font-medium px-1.5 py-0.5 rounded border border-slate-400 bg-white hover:bg-blue-50 text-slate-800 flex items-center justify-between gap-1">
-                        <span id="qcHeaderMultiLabel" class="truncate">All</span>
-                        <span class="text-[9px]">&#9660;</span>
-                      </button>
-                    </div>
-                  </th>
-                  <th id="thAdminResetCol" class="hidden excel-th" style="min-width: 100px;">Admin Reset</th>
-                </tr>
-              </thead>
+            <table class="w-full min-w-[3600px] border-collapse">
+              <thead id="inventoryTableHead"></thead>
               <tbody id="inventoryTableBody"></tbody>
             </table>
           </div>
@@ -677,8 +652,8 @@
     <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-3">
         <div>
-          <h3 class="text-base font-bold text-slate-900">Sync Inventory from Google Sheet Link</h3>
-          <p class="text-xs text-slate-500">Fast Server-Side Sync directly into Neon Postgres DB</p>
+          <h3 class="text-base font-bold text-slate-900">Sync Inventory from Google Sheet Link (Columns A &ndash; AJ)</h3>
+          <p class="text-xs text-slate-500">Imports all 36 columns directly into Neon Postgres DB</p>
         </div>
         <button type="button" onclick="toggleGoogleSheetModal(false)" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
       </div>
@@ -737,13 +712,22 @@
 
   <!-- ==================== CENTRAL NEON POSTGRES SYNC ENGINE ==================== -->
   <script>
-    // Immediately prevent login screen flash on Streamlit rerun if user is already signed in
     if (localStorage.getItem("dt_ebook_cloud_user")) {
       document.getElementById("loginScreen").classList.add("hidden");
       document.getElementById("appShell").classList.remove("hidden");
     }
 
     let CENTRAL_DB = __INITIAL_SERVER_JSON__;
+
+    const FALLBACK_HEADERS_36 = [
+      "Project Name", "Ebook_ISBN", "Title Name", "Type", "Total UOM", "Stage",
+      "Batch #", "InHouse/Vendor", "Actual Effort", "QC Current Status", "Client Due Date",
+      "R1 Received from Development (Date & Time)", "R1 QC Completion (Date & Time)", "R1 Tested by", "R1 Status", "R1 Bug Count",
+      "R2 Received from Development (Date & Time)", "R2 QC Completion (Date & Time)", "R2 Tested by", "R2 Status",
+      "Introduced Defect by Dev Team", "ReOpen Defect", "Missed Defect By QC", "Deferred Defects", "Fixed Defects (R2)", "Invalid Defects (R2)",
+      "R3 Received from Development (Date & Time)", "R3 QC Completion (Date & Time)", "R3 Tested by", "R3 Status",
+      "Fixed Defects (R3)", "Invalid Defects (R3)", "Delivery Date & Time", "Delivery Status", "Vendor Billing Invoice (Y/N)", "Remarks"
+    ];
 
     function updateSyncStatusUI(text, ok) {
       const ind = document.getElementById("cloudStatusIndicator");
@@ -862,6 +846,23 @@
         }
       }
       return Array.from(seen.values());
+    }
+
+    function ensureRow36Array(item) {
+      let arr = Array.isArray(item.sheetCols) ? [...item.sheetCols] : new Array(36).fill("");
+      while (arr.length < 36) arr.push("");
+      arr[0] = item.project || arr[0] || "";
+      arr[1] = item.isbn || arr[1] || "";
+      arr[2] = item.title || arr[2] || "";
+      arr[3] = item.type || arr[3] || "";
+      arr[4] = item.uom !== undefined ? String(item.uom) : (arr[4] || "");
+      arr[5] = item.stage || arr[5] || "";
+      if (item.batch) arr[6] = item.batch;
+      arr[9] = item.status || arr[9] || "YTS";
+      arr[10] = item.dueDate || arr[10] || "";
+      if (item.assignee) arr[13] = item.assignee;
+      if (item.remarks) arr[35] = item.remarks;
+      return arr;
     }
 
     function getTeamMembers() { return CENTRAL_DB.teamMembers || []; }
@@ -1092,13 +1093,13 @@
       document.getElementById("currentUserRole").textContent = window.currentUser.role;
 
       const invTabBtn = document.getElementById("tabBtn-inventory");
-      const adminOnlyTabs = ["tabBtn-projects", "tabBtn-reports", "btnExportJsonBackup", "thAdminResetCol"];
+      const adminOnlyTabs = ["tabBtn-projects", "tabBtn-reports", "btnExportJsonBackup"];
       const adminInvControls = document.getElementById("adminInventoryControls");
       const gsheetBanner = document.getElementById("gsheetLinkedBanner");
 
       invTabBtn.classList.remove("hidden");
       if (isAdmin()) {
-        invTabBtn.textContent = "Inventory Sheet (Google Sheet Sync)";
+        invTabBtn.textContent = "Inventory Sheet (Google Sheet A-AJ)";
         adminOnlyTabs.forEach(id => document.getElementById(id).classList.remove("hidden"));
         adminInvControls.classList.remove("hidden");
         if (CENTRAL_DB.gsheetUrl) {
@@ -1117,7 +1118,6 @@
       populateDynamicTeamDropdowns();
       window.refreshAllViews();
 
-      // Restore the exact tab the user was working on before reload
       const savedTab = localStorage.getItem("dt_ebook_active_tab");
       if (savedTab && (isAdmin() || savedTab === "workspace" || savedTab === "inventory")) {
         switchTab(savedTab);
@@ -1205,16 +1205,13 @@
     function updateQcMultiLabels() {
       const inv = getInventory();
       const topLbl = document.getElementById("qcMultiFilterLabel");
-      const hdrLbl = document.getElementById("qcHeaderMultiLabel");
-      if (!topLbl || !hdrLbl) return;
+      if (!topLbl) return;
       if (selectedQcStatuses.size === 0) {
         topLbl.textContent = `Filter: All QC Statuses (${inv.length})`;
-        hdrLbl.textContent = `All (${inv.length})`;
       } else {
         const chosen = Array.from(selectedQcStatuses);
         const matchedCount = inv.filter(i => selectedQcStatuses.has((i.status || "").trim())).length;
         topLbl.textContent = chosen.length <= 2 ? `${chosen.join(", ")} (${matchedCount})` : `${chosen.length} Statuses (${matchedCount})`;
-        hdrLbl.textContent = chosen.length === 1 ? `${chosen[0]} (${matchedCount})` : `${chosen.length} Selected (${matchedCount})`;
       }
     }
 
@@ -1390,12 +1387,21 @@
       if (isBaseFree) {
         const idx = inv.findIndex(i => i.id === baseItem.id);
         Object.assign(inv[idx], { status: "R1 WIP", assignee, type: chosenType, uom: chosenUom, stage: chosenStage, task: chosenTask, dueDate: chosenDue, startTime: nowIso });
+        inv[idx].sheetCols = ensureRow36Array(inv[idx]);
       } else {
         targetRowId = "INV-TASK-" + Date.now();
+        const clonedCols = ensureRow36Array(baseItem);
+        clonedCols[3] = chosenType;
+        clonedCols[4] = String(chosenUom);
+        clonedCols[5] = chosenStage;
+        clonedCols[9] = "R1 WIP";
+        clonedCols[10] = chosenDue;
+        clonedCols[13] = assignee;
         inv.push({
           id: targetRowId, project: baseItem.project, isbn: baseItem.isbn, title: baseItem.title,
           type: chosenType, uom: chosenUom, stage: chosenStage, task: chosenTask, dueDate: chosenDue,
-          assignee, startTime: nowIso, endTime: "", target: baseItem.target, status: "R1 WIP"
+          assignee, startTime: nowIso, endTime: "", target: baseItem.target, status: "R1 WIP",
+          sheetCols: clonedCols
         });
       }
 
@@ -1498,6 +1504,16 @@
         inv[idx].status = finalStatus;
         inv[idx].uom = completedUom;
         inv[idx].endTime = endIso;
+        inv[idx].remarks = remarks;
+        const arr36 = ensureRow36Array(inv[idx]);
+        arr36[4] = String(completedUom);
+        arr36[8] = `${durationHours} hrs`; // I: Actual Effort
+        arr36[9] = finalStatus;             // J: QC Current Status
+        arr36[12] = endObj.toLocaleString();// M: R1 QC Completion (Date & Time)
+        arr36[13] = assignee;               // N: R1 Tested by
+        arr36[14] = finalStatus;            // O: R1 Status
+        arr36[35] = remarks;                // AJ: Remarks
+        inv[idx].sheetCols = arr36;
       }
 
       delete activeTasks[assignee];
@@ -1660,7 +1676,7 @@
       await saveTeamMembers(members.filter(m => m.id !== memberId));
     }
 
-    // ==================== FAST SERVER-SIDE GOOGLE SHEET SYNC VIA WEBSOCKET BRIDGE ====================
+    // ==================== FAST SERVER-SIDE GOOGLE SHEET SYNC ====================
     function toggleGoogleSheetModal(show) {
       if (!isAdmin()) return;
       document.getElementById("googleSheetModal").classList.toggle("hidden", !show);
@@ -1674,8 +1690,8 @@
       const replaceExisting = document.getElementById("gsheetReplaceExisting").checked;
       const btn = document.getElementById("btnFetchGsheet");
       btn.disabled = true;
-      btn.textContent = "Syncing via Neon DB...";
-      updateSyncStatusUI("&#9679; Syncing Google Sheet...", true);
+      btn.textContent = "Syncing A-AJ via Neon DB...";
+      updateSyncStatusUI("&#9679; Syncing Google Sheet (A-AJ)...", true);
 
       sendCommandToStreamlitBridge({ action: "gsheet_sync", url: url, replace: replaceExisting });
     }
@@ -1683,7 +1699,7 @@
     async function syncSavedGoogleSheet() {
       if (!isAdmin()) return;
       if (!CENTRAL_DB.gsheetUrl) return toggleGoogleSheetModal(true);
-      updateSyncStatusUI("&#9679; Syncing Google Sheet...", true);
+      updateSyncStatusUI("&#9679; Syncing Google Sheet (A-AJ)...", true);
       sendCommandToStreamlitBridge({ action: "gsheet_sync", url: CENTRAL_DB.gsheetUrl, replace: true });
     }
 
@@ -1707,11 +1723,11 @@
           inv[idx].startTime = "";
           inv[idx].endTime = "";
         }
+        inv[idx].sheetCols = ensureRow36Array(inv[idx]);
         await saveInventory(inv);
       }
     }
 
-    // Admin Option: Reset mistakenly taken/completed title back to clean YTS state
     async function adminResetTitleToYts(invId) {
       if (!isAdmin()) return;
       const inv = getInventory();
@@ -1751,43 +1767,115 @@
         inv[idx].assignee = "";
         inv[idx].startTime = "";
         inv[idx].endTime = "";
+        const arr36 = ensureRow36Array(inv[idx]);
+        arr36[9] = "YTS";
+        arr36[13] = "";
+        inv[idx].sheetCols = arr36;
       }
 
       const cleanInv = sortInventoryByWorkflowAndDueDate(deduplicateInventoryList(inv));
       await commitToServerJson({ inventory: cleanInv, activeTasks: activeTasks, logs: logs });
     }
 
+    // ==================== FULL 36-COLUMN (A - AJ) INVENTORY TABLE RENDERER ====================
     function renderInventoryTable() {
       const inv = getInventory();
       const search = document.getElementById("invSearch").value.toLowerCase();
       const projFilter = document.getElementById("invProjectFilter").value;
       const stageFilter = document.getElementById("invStageFilter").value;
+      const adminUser = isAdmin();
 
+      const headers36 = (Array.isArray(CENTRAL_DB.sheetHeaders) && CENTRAL_DB.sheetHeaders.length >= 36)
+        ? CENTRAL_DB.sheetHeaders.slice(0, 36)
+        : FALLBACK_HEADERS_36;
+
+      // 1. Render A - AJ Headers + Live Tracker Start/End/Reset
+      const thead = document.getElementById("inventoryTableHead");
+      let headHtml = "<tr>";
+      headers36.forEach((h, colIdx) => {
+        const colLetter = colIdx < 26
+          ? String.fromCharCode(65 + colIdx)
+          : "A" + String.fromCharCode(65 + (colIdx - 26));
+        headHtml += `<th class="excel-th" title="Column ${colLetter}: ${h}">
+          <div class="text-[9px] font-normal text-slate-500">${colLetter}</div>
+          <div>${h}</div>
+        </th>`;
+      });
+      headHtml += `
+        <th class="excel-th bg-blue-100">Tracker Task</th>
+        <th class="excel-th bg-blue-100">Live Start</th>
+        <th class="excel-th bg-blue-100">Live End</th>
+        ${adminUser ? '<th class="excel-th bg-rose-100">Admin Reset</th>' : ''}
+      </tr>`;
+      thead.innerHTML = headHtml;
+
+      // 2. Search across all 36 columns + metadata
       const filtered = inv.filter(item => {
-        const matchText = `${item.project} ${item.isbn} ${item.title} ${item.assignee} ${item.dueDate} ${item.status}`.toLowerCase().includes(search);
+        const arr36 = ensureRow36Array(item);
+        const allColsText = arr36.join(" ");
+        const matchText = `${allColsText} ${item.task || ""}`.toLowerCase().includes(search);
         const matchProj = projFilter === "ALL" || item.project === projFilter;
         const matchStage = stageFilter === "ALL" || item.stage === stageFilter;
         const matchStat = selectedQcStatuses.size === 0 || selectedQcStatuses.has((item.status || "").trim());
         return matchText && matchProj && matchStage && matchStat;
       });
 
+      // 3. Render 36 Columns per Row
       const tbody = document.getElementById("inventoryTableBody");
       tbody.innerHTML = "";
-      const adminUser = isAdmin();
 
       filtered.forEach(item => {
+        const arr36 = ensureRow36Array(item);
         const stFmt = item.startTime ? new Date(item.startTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "-";
         const etFmt = item.endTime ? new Date(item.endTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "-";
-        let statusCellHtml = "";
+
+        let rowCellsHtml = "";
+        for (let c = 0; c < 36; c++) {
+          const val = arr36[c] || "-";
+          if (c === 0) {
+            // A: Project Name
+            rowCellsHtml += `<td class="excel-td font-medium text-slate-900 whitespace-nowrap">${val}</td>`;
+          } else if (c === 1) {
+            // B: Ebook_ISBN
+            rowCellsHtml += `<td class="excel-td font-mono text-slate-700 text-center whitespace-nowrap">${val}</td>`;
+          } else if (c === 2) {
+            // C: Title Name
+            rowCellsHtml += `<td class="excel-td font-semibold text-slate-800 min-w-[200px]">${val}</td>`;
+          } else if (c === 4) {
+            // E: Total UOM
+            rowCellsHtml += `<td class="excel-td text-right font-bold text-slate-900 whitespace-nowrap">${val}</td>`;
+          } else if (c === 9) {
+            // J: QC Current Status (Interactive dropdown for Admin, Badge for Resource)
+            const curSt = item.status || arr36[9] || "YTS";
+            if (adminUser) {
+              const statusOptions = [...QC_STATUS_ORDER];
+              if (curSt && !statusOptions.includes(curSt)) statusOptions.unshift(curSt);
+              rowCellsHtml += `<td class="excel-td text-center whitespace-nowrap">
+                <select onchange="updateInventoryRowStatus('${item.id}', this.value)" class="px-1.5 py-1 rounded text-[10px] font-semibold border border-slate-300 ${getStatusBadgeClass(curSt)}">
+                  ${statusOptions.map(s => `<option value="${s}" ${curSt === s ? "selected" : ""}>${s}</option>`).join("")}
+                </select>
+              </td>`;
+            } else {
+              rowCellsHtml += `<td class="excel-td text-center whitespace-nowrap">
+                <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold ${getStatusBadgeClass(curSt)}">${curSt}</span>
+              </td>`;
+            }
+          } else if (c === 10) {
+            // K: Client Due Date
+            rowCellsHtml += `<td class="excel-td text-center font-semibold text-blue-800 whitespace-nowrap">${val}</td>`;
+          } else if (c === 13 || c === 18 || c === 28) {
+            // N, S, AC: R1/R2/R3 Tested by
+            rowCellsHtml += `<td class="excel-td text-center font-medium text-slate-800 whitespace-nowrap">${val}</td>`;
+          } else if (c === 14 || c === 19 || c === 29 || c === 33) {
+            // O, T, AD, AH: Status columns
+            rowCellsHtml += `<td class="excel-td text-center whitespace-nowrap">${val !== "-" ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${getStatusBadgeClass(val)}">${val}</span>` : "-"}</td>`;
+          } else {
+            rowCellsHtml += `<td class="excel-td text-center text-slate-700 whitespace-nowrap">${val}</td>`;
+          }
+        }
+
         let resetColHtml = "";
-
         if (adminUser) {
-          const statusOptions = [...QC_STATUS_ORDER];
-          if (item.status && !statusOptions.includes(item.status)) statusOptions.unshift(item.status);
-          statusCellHtml = `<select onchange="updateInventoryRowStatus('${item.id}', this.value)" class="px-1.5 py-1 rounded text-[10px] font-semibold border border-slate-300 ${getStatusBadgeClass(item.status)}">
-            ${statusOptions.map(s => `<option value="${s}" ${item.status === s ? "selected" : ""}>${s}</option>`).join("")}
-          </select>`;
-
           const canReset = !isYtsStatus(item.status) || Boolean(item.assignee) || Boolean(item.startTime);
           resetColHtml = `<td class="excel-td text-center whitespace-nowrap">
             ${canReset
@@ -1798,24 +1886,14 @@
               : `<span class="text-[10px] text-slate-400">Ready (YTS)</span>`
             }
           </td>`;
-        } else {
-          statusCellHtml = `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap ${getStatusBadgeClass(item.status)}">${item.status || "YTS"}</span>`;
         }
 
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td class="excel-td text-center font-semibold text-blue-800 whitespace-nowrap">${item.dueDate || "-"}</td>
-          <td class="excel-td font-medium text-slate-900">${item.project}</td>
-          <td class="excel-td font-mono text-slate-700 text-center whitespace-nowrap">${item.isbn}</td>
-          <td class="excel-td font-semibold text-slate-800">${item.title}</td>
-          <td class="excel-td text-center text-slate-600 whitespace-nowrap">${item.type}</td>
-          <td class="excel-td text-right font-bold text-slate-900 whitespace-nowrap">${item.uom}</td>
-          <td class="excel-td text-center whitespace-nowrap">${item.stage}</td>
-          <td class="excel-td text-center text-slate-700 whitespace-nowrap">${item.task}</td>
-          <td class="excel-td text-center font-medium text-slate-800 whitespace-nowrap">${item.assignee || "-"}</td>
-          <td class="excel-td text-center text-slate-600 whitespace-nowrap">${stFmt}</td>
-          <td class="excel-td text-center text-slate-600 whitespace-nowrap">${etFmt}</td>
-          <td class="excel-td text-center">${statusCellHtml}</td>
+          ${rowCellsHtml}
+          <td class="excel-td text-center font-medium text-indigo-800 bg-blue-50/40 whitespace-nowrap">${item.task || "-"}</td>
+          <td class="excel-td text-center text-slate-600 bg-blue-50/40 whitespace-nowrap">${stFmt}</td>
+          <td class="excel-td text-center text-slate-600 bg-blue-50/40 whitespace-nowrap">${etFmt}</td>
           ${resetColHtml}
         `;
         tbody.appendChild(tr);
